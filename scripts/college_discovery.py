@@ -45,7 +45,8 @@ DISTRICT_LOCALITIES: Dict[str, Set[str]] = {
 PUNE_SPECIAL_CODES: Set[str] = {
     "06006", "6006",  # COEP Technological University
     "06271", "6271",  # Pune Institute of Computer Technology
-    "06273", "6273",  # Cummins College of Engineering for Women
+    "06273", "6273",  # Vishwakarma Institute of Technology (VIT Pune)
+    "06276", "6276",  # MKSSS's Cummins College of Engineering for Women
     "06274", "6274",  # Pune Vidyarthi Griha's CET
     "06284", "6284",  # Vidya Pratishthan's Kamalnayan Bajaj (Baramati/Pune)
     "06004", "6004",  # Govt College of Engineering & Research, Avasari Khurd
@@ -275,11 +276,12 @@ class StructuredCollegeDiscoveryService:
                         if cut_pct is not None:
                             break
 
-                # If score filter is active, check attainability
-                if percentile is not None and cut_pct is not None:
-                    # Include if within reasonable discovery window (percentile + 6.0 to -25.0)
-                    if cut_pct > percentile + 6.0:
-                        continue
+                # Principal Architectural Rule (Principle 1 & Section 6):
+                # Discover first, evaluate second. Do not discard institutes during
+                # candidate pool discovery based on student score. Retain all candidates
+                # offering the matching course; feasibility tiering (Reach/Target/Safety)
+                # is computed downstream by the evaluation and orchestrator layers.
+                # (Previous premature filter `cut_pct > percentile + 6.0` removed).
 
                 branch_info = DiscoveredBranchInfo(
                     raw_name=raw_b_name,
@@ -335,7 +337,53 @@ class StructuredCollegeDiscoveryService:
         )
 
         total_matching_unique_institutes = len(discovered_institutes)
-        shortlist = discovered_institutes[:limit]
+
+        # Balanced Option-Form Stratification:
+        # When a candidate's merit percentile is provided, a realistic CAP recommendation
+        # should include a balanced distribution across all three feasibility tiers:
+        # Reach (Aspirational, e.g. COEP, VJTI, SPIT, PICT), Target (Core realistic choices),
+        # and Safety (Attainable backups), rather than exclusively picking the top 20 state colleges.
+        if percentile is not None and len(discovered_institutes) > limit:
+            reach_pool = []
+            target_pool = []
+            safety_pool = []
+            insufficient_pool = []
+
+            for inst in discovered_institutes:
+                cut = inst.best_cutoff_percentile
+                if cut is None:
+                    insufficient_pool.append(inst)
+                else:
+                    delta = percentile - cut
+                    if delta < -2.0:
+                        reach_pool.append(inst)
+                    elif -2.0 <= delta <= 2.5:
+                        target_pool.append(inst)
+                    else:
+                        safety_pool.append(inst)
+
+            # Standard CAP form allocation (e.g. 5 Reach, 9 Target, 6 Safety for 20 colleges)
+            reach_quota = max(3, int(round(limit * 0.25)))
+            target_quota = max(4, int(round(limit * 0.45)))
+            safety_quota = max(3, limit - reach_quota - target_quota)
+
+            selected_reach = reach_pool[:reach_quota]
+            selected_target = target_pool[:target_quota]
+            selected_safety = safety_pool[:safety_quota]
+
+            combined = selected_reach + selected_target + selected_safety
+            # If any pool was underfilled, backfill from available pools
+            if len(combined) < limit:
+                already_ids = {c.institute_code for c in combined}
+                for candidate in (target_pool + safety_pool + reach_pool + insufficient_pool):
+                    if candidate.institute_code not in already_ids:
+                        combined.append(candidate)
+                        already_ids.add(candidate.institute_code)
+                        if len(combined) >= limit:
+                            break
+            shortlist = combined[:limit]
+        else:
+            shortlist = discovered_institutes[:limit]
 
         # Bug-Fix-6: attach historical cutoffs (all years) for each shortlisted college
         for inst in shortlist:

@@ -880,11 +880,14 @@ class Orchestrator:
                 roi_limitations = ["ROI service unavailable."]
 
             # Stage 4: Deterministic transparent tiers (Reach, Target, Safety)
-            if percentile is not None and hist_pct is not None:
+            # Use candidate's own pre-stratified tier if available, or compute dynamically
+            if c.get("tier") in ("Reach", "Target", "Safety"):
+                tier = c["tier"]
+            elif percentile is not None and hist_pct is not None:
                 delta = percentile - hist_pct
-                if delta < -0.5:
+                if delta < -2.0:
                     tier = "Reach"
-                elif -0.5 <= delta <= 2.5:
+                elif -2.0 <= delta <= 2.5:
                     tier = "Target"
                 else:
                     tier = "Safety"
@@ -1092,7 +1095,41 @@ class Orchestrator:
             "📄 **Official PDF Shortlist Report Available:** Click the Download PDF button below to export this complete verified shortlist.",
         ]
 
-        full_message = "\n".join(header_lines + body_lines + footer_lines)
+        # Build Master Comparison Summary Table (Section 10 Output Contract)
+        summary_table_lines = [
+            "### 📊 Master College Feasibility & Quality Matrix",
+            "| Preference | Institute Code | Institute Name | Feasibility Tier | Latest Cutoff | 2026-27 ML Prediction | Annual Fee (FRA) | Median Package | Autonomy | Evidence ID |",
+            "| :---: | :---: | :--- | :---: | :---: | :---: | :---: | :---: | :---: | :--- |",
+        ]
+        for c in college_list:
+            p_idx = c.get("cap_priority", "-")
+            c_code = c.get("institute_code", "-")
+            c_name = c.get("institute_name", "-")
+            tier_val = c.get("tier", "Target")
+            if tier_val == "Reach":
+                tier_badge = "🚀 Reach"
+            elif tier_val == "Safety":
+                tier_badge = "🛡️ Safety"
+            else:
+                tier_badge = "🎯 Target"
+
+            cut_p = f"{c['cutoff_percentile']:.2f}%" if c.get("cutoff_percentile") is not None else "Pending"
+            if c.get("predicted_cutoff") is not None:
+                pred_p = f"~{c['predicted_cutoff']:.2f}%"
+            else:
+                pred_p = "Unavailable"
+
+            fee_p = c.get("effective_annual_fee_str") or c.get("annual_fee_str", "FRA Approved")
+            pkg_p = c.get("median_pkg_str", "Audited T&P")
+            auto_p = c.get("autonomy_type", "Affiliated")
+            ev_p = f"`{c.get('evidence_id', 'CAP-Record')}`"
+
+            summary_table_lines.append(
+                f"| #{p_idx} | `{c_code}` | {c_name} | {tier_badge} | {cut_p} | {pred_p} | {fee_p} | {pkg_p} | {auto_p} | {ev_p} |"
+            )
+        summary_table_lines.append("")
+
+        full_message = "\n".join(header_lines + summary_table_lines + body_lines + footer_lines)
 
         ev_items = [
             f"[{c['evidence_id']}] {c['institute_code']}: {c['institute_name']} - {c['branch']} ({c['category']}) - Hist: {c['cutoff_percentile']}% (Rank {c['closing_rank']}), ML Pred (2026-27): {c['predicted_cutoff']}%"

@@ -1,4 +1,14 @@
-# AI-CON: Containerized Multi-Agent Admission Intelligence Engine & Web Application
+# AI-CON: Containerized Multi-Agent Admission Intelligence Engine & Neev Web Application
+
+# Stage 1: Build neev-web React + Vite frontend
+FROM node:20-alpine AS frontend-builder
+WORKDIR /app/neev-web
+COPY neev-web/package*.json ./
+RUN npm ci
+COPY neev-web/ ./
+RUN npm run build
+
+# Stage 2: Python FastAPI Backend + Static SPA
 FROM python:3.11-slim
 
 # Set environment variables
@@ -10,7 +20,7 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
 # Set working directory
 WORKDIR /app
 
-# Install system dependencies (build-essential/curl if needed)
+# Install system dependencies (curl for healthcheck)
 RUN apt-get update && apt-get install -y --no-install-recommends \
     curl \
     && rm -rf /var/lib/apt/lists/*
@@ -28,7 +38,7 @@ COPY neev_backend/ ./neev_backend/
 COPY model_artifacts/ ./model_artifacts/
 COPY cutoffs/ ./cutoffs/
 COPY vector_index/ ./vector_index/
-COPY frontend/ ./frontend/
+COPY --from=frontend-builder /app/neev-web/dist ./neev-web/dist
 COPY interactive_terminal.py extract_data_v4.py build_college_list.py ./
 
 # Expose server port

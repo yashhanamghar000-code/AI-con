@@ -1,0 +1,37 @@
+@import url('https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700;12..96,800&family=DM+Sans:wght@400;500;600;700&family=Instrument+Serif:ital@1&family=Caveat:wght@700&display=swap');
+
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+html {
+  background: #f6f0e3;
+  color: #14261c;
+  font-family: 'DM Sans', system-ui, sans-serif;
+  -webkit-font-smoothing: antialiased;
+  scroll-behavior: smooth;
+  scroll-padding-top: 96px;
+}
+body { margin: 0; overflow-x: hidden; }
+:focus-visible { outline: 2px solid #1f3a2b; outline-offset: 2px; }
+button { font: inherit; }
+
+@layer components {
+  .tap { position: relative; }
+  /* 44px minimum hit area for small controls */
+  .tap::after { content: ''; position: absolute; inset: -6px; }
+  .no-scrollbar { scrollbar-width: none; }
+  .no-scrollbar::-webkit-scrollbar { display: none; }
+  .skeleton {
+    background: linear-gradient(90deg, #efe9d8 0%, rgba(255,255,255,.6) 50%, #efe9d8 100%);
+    background-size: 200% 100%;
+    @apply animate-shimmer rounded-md;
+  }
+  .eyebrow { @apply font-mono text-mono-m uppercase text-ink flex items-center gap-2.5; }
+  .eyebrow::before { content: ''; width: 10px; height: 10px; border-radius: 2px; background: #f2c94c; display: inline-block; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-marquee, .animate-float, .animate-glow, .animate-pulse-glow, .animate-typing { animation-play-state: paused !important; }
+  html { scroll-behavior: auto; }
+}

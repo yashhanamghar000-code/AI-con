@@ -1,0 +1,153 @@
+import { useEffect, useState } from 'react';
+import { Link } from 'react-router-dom';
+import { LogoMark } from '@/components/brand/Logo';
+import { worries } from './data';
+
+const links = [
+  ['Discover', '#discover'],
+  ['How it works', '#how'],
+  ['Ask Neev', '#consultant'],
+  ['Why Neev', '#why'],
+] as const;
+
+export function Brand() {
+  return (
+    <a className="lg" href="#home" aria-label="Neev AI home">
+      <LogoMark size={36} />
+      Neev AI
+    </a>
+  );
+}
+
+export function Nav() {
+  const [open, setOpen] = useState(false);
+  return (
+    <nav className="glass" aria-label="Main">
+      <Brand />
+      <ul className={open ? 'open' : ''}>
+        {links.map(([l, h]) => (
+          <li key={h}>
+            <a href={h} onClick={() => setOpen(false)}>
+              {l}
+            </a>
+          </li>
+        ))}
+      </ul>
+      <div className="nr">
+        <Link className="btn p sm" to="/signup">
+          Get started <span>↗</span>
+        </Link>
+        <button className="burger" aria-label="Menu" aria-expanded={open} onClick={() => setOpen(!open)}>
+          <i />
+          <i />
+        </button>
+      </div>
+    </nav>
+  );
+}
+
+const Heart = ({ on }: { on: boolean }) => (
+  <svg width="18" height="18" viewBox="0 0 24 24" fill={on ? 'currentColor' : 'none'} stroke="currentColor" strokeWidth="2" strokeLinejoin="round" aria-hidden="true">
+    <path d="M12 21s-7-4.6-9.3-9A5.4 5.4 0 0 1 12 6a5.4 5.4 0 0 1 9.3 6c-2.3 4.4-9.3 9-9.3 9Z" />
+  </svg>
+);
+export { Heart };
+
+const headline = ['Your', 'foundation', 'for', 'the', 'right', 'college.'];
+
+/** Hero chat card: a looping, scripted preview (not a live AI). */
+function HeroChat() {
+  const [u, setU] = useState('');
+  const [a, setA] = useState('');
+  const [u2, setU2] = useState('');
+  const [lanes, setLanes] = useState([0, 0, 0]);
+
+  useEffect(() => {
+    let dead = false;
+    const sl = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
+    const ty = async (set: (s: string) => void, text: string) => {
+      for (let i = 1; i <= text.length && !dead; i++) {
+        set(text.slice(0, i));
+        await sl(26);
+      }
+    };
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      setU('93.0 · GOPENS · Computer Engineering · All Maharashtra');
+      setA('Got it. Here is your shortlist of 20 colleges across Maharashtra.');
+      setLanes([6, 8, 6]);
+      return;
+    }
+    (async () => {
+      while (!dead) {
+        setLanes([0, 0, 0]); setU(''); setA(''); setU2('');
+        await sl(1300);
+        await ty(setU, '93.0 · GOPENS · Computer Engineering · All Maharashtra');
+        await sl(500);
+        await ty(setA, 'Got it. Here is your shortlist of 20 colleges across Maharashtra.');
+        setLanes([6, 8, 6]);
+        await sl(2600);
+        await ty(setU2, 'Nashik only');
+        if (dead) return;
+        setA('Kept your score, category and branch. Only the city changed.');
+        setLanes([2, 3, 1]);
+        await sl(4200);
+      }
+    })();
+    return () => { dead = true; };
+  }, []);
+
+  const rows: [string, string][] = [['Safety', '#C9DDB4'], ['Target', '#F2C94C'], ['Reach', '#F0A98A']];
+  return (
+    <div className="chat glass" aria-label="Animated sample of the Neev counsellor">
+      <div className="hd"><LogoMark size={30} />Neev AI counsellor</div>
+      <div className={`bu u ${u ? 'on' : ''}`}>{u}</div>
+      <div className={`bu a ${a ? 'on' : ''}`}>{a}</div>
+      {rows.map(([label, bg], i) => (
+        <div key={label} className="lane" style={{ background: bg }}>
+          <b>{label}</b>
+          <div className="bar"><i style={{ width: `${(lanes[i] / 9) * 100}%` }} /></div>
+          <span>{lanes[i]}</span>
+        </div>
+      ))}
+      <div className={`bu u ${u2 ? 'on' : ''}`}>{u2}</div>
+      <div className="cap">Sample preview. Real results use official CAP data.</div>
+    </div>
+  );
+}
+
+export function Hero() {
+  return (
+    <header className="hero" id="home">
+      <div className="blob" style={{ width: 700, height: 640, right: -120, top: -60 }} />
+      <div className="blob" style={{ width: 260, height: 260, left: -90, bottom: 60, background: '#DCE6CB', animationDelay: '-5s' }} />
+      <div className="w">
+        <div>
+          <span className="stk bob" style={{ ['--r' as string]: '-2deg' }}>For MHT-CET · CAP counselling</span>
+          <h1 style={{ marginTop: 26 }}>
+            {headline.map((w, i) => (
+              <span key={w}>
+                <span className="wd" style={{ ['--i' as string]: i }}>{w === 'foundation' ? <em>{w}</em> : w}</span>{' '}
+              </span>
+            ))}
+          </h1>
+          <p className="lead">Drop your percentile, category and branch. Neev AI shows colleges you can actually get into, backed by real CAP cutoffs. No group-chat vibes.</p>
+          <div className="row">
+            <Link className="btn p" to="/signup">Find my colleges <span>↗</span></Link>
+            <a className="btn g" href="#discover">Explore Neev</a>
+          </div>
+          <div className="tr"><i />Official CAP cutoff data · every number shows its year and round</div>
+        </div>
+        <div style={{ position: 'relative' }}>
+          <span className="stk bob" style={{ ['--r' as string]: '7deg', position: 'absolute', right: -6, top: -34, zIndex: 2 }}>no vibes. just CAP data.</span>
+          <HeroChat />
+          <span className="hand bob" style={{ position: 'absolute', left: -30, bottom: -54, ['--r' as string]: '-4deg' }}>your score → your list</span>
+        </div>
+      </div>
+      <div className="tick" aria-hidden="true">
+        <div className="trk">
+          {[...worries, ...worries].map((w, i) => (<span key={i}>{w}</span>))}
+        </div>
+      </div>
+    </header>
+  );
+}

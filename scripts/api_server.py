@@ -21,7 +21,7 @@ from datetime import datetime
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
 SCRIPTS_DIR = PROJECT_ROOT / "scripts"
 AGENTS_DIR = SCRIPTS_DIR / "agents"
-FRONTEND_DIR = PROJECT_ROOT / "frontend"
+FRONTEND_DIR = PROJECT_ROOT / "neev-web" / "dist"
 DB_PATH = PROJECT_ROOT / "ai_con_app.db"
 
 for p in (str(PROJECT_ROOT), str(SCRIPTS_DIR), str(AGENTS_DIR)):
@@ -125,33 +125,18 @@ def audit_option_form_endpoint(payload: AuditOptionFormRequest) -> Dict[str, Any
         "data": report.to_dict()
     }
 
-# Mount Static Assets
+# Mount Static Assets for neev-web React SPA
 if FRONTEND_DIR.is_dir():
-    app.mount("/frontend", StaticFiles(directory=str(FRONTEND_DIR)), name="frontend_assets")
+    assets_dir = FRONTEND_DIR / "assets"
+    if assets_dir.is_dir():
+        app.mount("/assets", StaticFiles(directory=str(assets_dir)), name="neev_assets")
 
-    @app.get("/styles.css")
-    def serve_styles():
-        target = FRONTEND_DIR / "styles.css"
+    @app.get("/favicon.svg")
+    def serve_favicon():
+        target = FRONTEND_DIR / "favicon.svg"
         if target.is_file():
-            return FileResponse(str(target), media_type="text/css",
-                                headers={"Cache-Control": "no-cache, no-store, must-revalidate", "Pragma": "no-cache"})
-        raise HTTPException(status_code=404, detail="styles.css not found")
-
-    @app.get("/app.js")
-    def serve_app_js():
-        target = FRONTEND_DIR / "app.js"
-        if target.is_file():
-            return FileResponse(str(target), media_type="application/javascript",
-                                headers={"Cache-Control": "no-cache, no-store, must-revalidate", "Pragma": "no-cache"})
-        raise HTTPException(status_code=404, detail="app.js not found")
-
-    @app.get("/questions.js")
-    def serve_questions_js():
-        target = FRONTEND_DIR / "questions.js"
-        if target.is_file():
-            return FileResponse(str(target), media_type="application/javascript",
-                                headers={"Cache-Control": "no-cache, no-store, must-revalidate", "Pragma": "no-cache"})
-        raise HTTPException(status_code=404, detail="questions.js not found")
+            return FileResponse(str(target), media_type="image/svg+xml")
+        raise HTTPException(status_code=404, detail="favicon.svg not found")
 
 @app.on_event("startup")
 def on_startup():
@@ -378,6 +363,18 @@ class AgentManagerFacade:
         _ = self.orchestrator
 
 agent_manager = AgentManagerFacade(container.chat_service)
+
+
+@app.get("/{full_path:path}")
+def serve_spa_fallback(full_path: str):
+    """Serve neev-web React SPA index.html for client-side routes (excluding /api/*)."""
+    if full_path.startswith("api/"):
+        raise HTTPException(status_code=404, detail="API endpoint not found")
+    index_file = FRONTEND_DIR / "index.html"
+    if index_file.is_file():
+        return FileResponse(str(index_file))
+    raise HTTPException(status_code=404, detail="Frontend build not found")
+
 
 if __name__ == "__main__":
     import argparse, uvicorn

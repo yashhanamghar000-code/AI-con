@@ -1,0 +1,65 @@
+import { Route, Routes, useLocation } from 'react-router-dom';
+import { AnimatePresence, motion } from 'framer-motion';
+import { useEffect } from 'react';
+import { AppShell } from '@/components/app/Shell';
+import Landing from '@/pages/Landing';
+import Parents from '@/pages/Parents';
+import Auth from '@/pages/Auth';
+import Onboarding from '@/pages/Onboarding';
+import Dashboard from '@/pages/app/Dashboard';
+import Chat from '@/pages/app/Chat';
+import Colleges from '@/pages/app/Colleges';
+import { CollegeDetails, Compare } from '@/pages/app/Details';
+import { Documents, Journey } from '@/pages/app/Journey';
+import Profile from '@/pages/app/Profile';
+import { Link } from 'react-router-dom';
+import { Button } from '@/components/ui/Button';
+
+function NotFound() {
+  return (
+    <div className="flex min-h-screen flex-col items-center justify-center gap-4 bg-ink px-6 text-center text-paper">
+      <p className="font-mono text-mono-m uppercase text-volt">404</p>
+      <h1 className="font-display text-m-h1">This step doesn’t exist.</h1>
+      <Button to="/" arrow>Back home</Button>
+      <Link to="/app" className="text-label-m text-muted-dark underline">Open the app</Link>
+    </div>
+  );
+}
+
+function ScrollTop() {
+  const { pathname, hash } = useLocation();
+  useEffect(() => { if (!hash) window.scrollTo(0, 0); }, [pathname, hash]);
+  return null;
+}
+
+export default function App() {
+  const location = useLocation();
+  const group = location.pathname.startsWith('/app') ? 'app' : location.pathname;
+  return (
+    <>
+      <ScrollTop />
+      <AnimatePresence mode="wait" initial={false}>
+        <motion.div key={group} initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} transition={{ duration: 0.3 }}>
+          <Routes location={location}>
+            <Route path="/" element={<Landing />} />
+            <Route path="/parents" element={<Parents />} />
+            <Route path="/login" element={<Auth mode="login" />} />
+            <Route path="/signup" element={<Auth mode="signup" />} />
+            <Route path="/onboarding" element={<Onboarding />} />
+            <Route path="/app" element={<AppShell />}>
+              <Route index element={<Dashboard />} />
+              <Route path="chat" element={<Chat />} />
+              <Route path="colleges" element={<Colleges />} />
+              <Route path="colleges/:id" element={<CollegeDetails />} />
+              <Route path="compare" element={<Compare />} />
+              <Route path="journey" element={<Journey />} />
+              <Route path="journey/documents" element={<Documents />} />
+              <Route path="profile" element={<Profile />} />
+            </Route>
+            <Route path="*" element={<NotFound />} />
+          </Routes>
+        </motion.div>
+      </AnimatePresence>
+    </>
+  );
+}
