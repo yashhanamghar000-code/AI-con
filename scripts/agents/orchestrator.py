@@ -692,8 +692,28 @@ class Orchestrator:
         location = parsed.get("location")
         percentile = parsed.get("percentile")
         rank = parsed.get("rank")
-        category = parsed.get("category") or "GOPENS"
-        preferred_branches = parsed.get("preferred_branches") or ["Computer Engineering"]
+        category = parsed.get("category")
+        preferred_branches = parsed.get("preferred_branches")
+
+        # Pull from student_context BEFORE clarification check when omitted from query
+        if student_context:
+            if not location and student_context.get("district") and student_context.get("district") != "Maharashtra":
+                location = student_context["district"]
+            if percentile is None:
+                raw_p = student_context.get("percentile") or student_context.get("percentage")
+                if raw_p is not None:
+                    try:
+                        percentile = float(raw_p)
+                    except Exception:
+                        pass
+            if not category and student_context.get("category"):
+                raw_c = str(student_context["category"]).upper()
+                category = "GOPENS" if "OPEN" in raw_c else raw_c
+            if not preferred_branches and student_context.get("preferred_branches"):
+                preferred_branches = list(student_context["preferred_branches"])
+
+        category = category or "GOPENS"
+        preferred_branches = preferred_branches or ["Computer Engineering"]
 
         # If no score/rank and no location provided, request clarification to build personalized shortlist:
         if percentile is None and rank is None and not location:
@@ -705,28 +725,15 @@ class Orchestrator:
                 "institute_code": None,
                 "record_id": None,
                 "message": (
-                    "To build a personalized college shortlist, please specify: "
-                    "(1) Your MHT-CET percentile or merit rank, "
-                    "(2) Preferred branch (e.g. Computer Engineering, IT), "
-                    "(3) Category/Seat quota (e.g. GOPENS, TFWS, EWS, OBC), and "
-                    "(4) Preferred districts or locations (e.g. Pune, Mumbai). "
-                    "Alternatively, you may provide specific college names to evaluate their cutoffs."
+                    "To build a personalized college shortlist, please specify:\n"
+                    "1. Your MHT-CET percentile or merit rank\n"
+                    "2. Preferred branch (e.g. Computer Engineering, IT)\n"
+                    "3. Category/Seat quota (e.g. GOPENS, TFWS, EWS, OBC)\n"
+                    "4. Preferred districts or locations (e.g. Pune, Mumbai)\n\n"
+                    "Alternatively, name any specific college to inspect its verified cutoffs."
                 ),
                 "candidates": [],
             }
-
-        # Pull from student_context if not in query
-        if student_context:
-            if not location and student_context.get("district"):
-                location = student_context["district"]
-            if percentile is None and student_context.get("percentage"):
-                try:
-                    percentile = float(student_context["percentage"])
-                except Exception:
-                    pass
-            if not category and student_context.get("category"):
-                raw_c = student_context["category"].upper()
-                category = "GOPENS" if "OPEN" in raw_c else raw_c
 
         # Determine percentile or rank search bounds
         min_p, max_p = None, None

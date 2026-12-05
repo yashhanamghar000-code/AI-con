@@ -2,7 +2,7 @@ import { animate, motion, useInView, useReducedMotion } from 'framer-motion';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { cn } from '@/lib/cn';
 import { ease, fadeUp, inView } from '@/lib/motion';
-import type { DocStatus, Tier } from '@/data/sample';
+import type { DocStatus, Tier } from '@/lib/api';
 import { Icon, type IconName } from './Icon';
 
 /* ---------- Tier badge ---------- */

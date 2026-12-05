@@ -20,6 +20,7 @@ class StudentContextBuilder:
             return None
 
         p_info = profile.get("personal_info", {}) if profile else {}
+        a_info = profile.get("academic_info", {}) if profile else {}
         m_info = profile.get("marks_info", {}) if profile else {}
         i_info = profile.get("interests_info", {}) if profile else {}
         apt_info = profile.get("aptitude_results", {}) if profile else {}
@@ -30,14 +31,24 @@ class StudentContextBuilder:
         if not name:
             name = "Student"
 
-        percentage = m_info.get("overall_percentage") or m_info.get("percentage")
+        percentage = (
+            m_info.get("mht_cet_percentile")
+            or m_info.get("percentile")
+            or m_info.get("overall_percentage")
+            or m_info.get("percentage")
+        )
+        locations = i_info.get("locations") or []
+        district = p_info.get("district") or (locations[0] if locations else None) or "Maharashtra"
+        category = a_info.get("category") or p_info.get("category") or "OPEN"
 
         return {
             "user_id": user_id,
             "name": name,
-            "district": p_info.get("district", "Maharashtra"),
-            "category": p_info.get("category", "OPEN"),
+            "district": district,
+            "locations": locations,
+            "category": category,
             "percentage": float(percentage) if percentage is not None else None,
+            "percentile": float(percentage) if percentage is not None else None,
             "maths": m_info.get("maths"),
             "science": m_info.get("science"),
             "stream": (
@@ -45,6 +56,7 @@ class StudentContextBuilder:
                 or (profile.get("stream_recommendation") or {}).get("name")
                 or "Science (PCM)"
             ),
+            "preferred_branches": i_info.get("branches") or [],
             "interests": i_info.get("tags", []),
             "ambitions": i_info.get("ambitions", ""),
             "aptitude_strengths": apt_info.get("category_percentages", {})

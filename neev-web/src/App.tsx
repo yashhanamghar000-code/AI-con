@@ -2,6 +2,7 @@ import { Route, Routes, useLocation } from 'react-router-dom';
 import { AnimatePresence, motion } from 'framer-motion';
 import { useEffect } from 'react';
 import { AppShell } from '@/components/app/Shell';
+import { StudentProvider } from '@/lib/StudentContext';
 import Landing from '@/pages/Landing';
 import Parents from '@/pages/Parents';
 import Auth from '@/pages/Auth';
@@ -21,7 +22,7 @@ function NotFound() {
       <p className="font-mono text-mono-m uppercase text-volt">404</p>
       <h1 className="font-display text-m-h1">This step doesn’t exist.</h1>
       <Button to="/" arrow>Back home</Button>
-      <Link to="/app" className="text-label-m text-muted-dark underline">Open the app</Link>
+      <Link to="/app" className="text-label-m text-muted-dark underline">Open workspace</Link>
     </div>
   );
 }
@@ -36,10 +37,10 @@ export default function App() {
   const location = useLocation();
   const group = location.pathname.startsWith('/app') ? 'app' : location.pathname;
   return (
-    <>
+    <StudentProvider>
       <ScrollTop />
       <AnimatePresence mode="wait" initial={false}>
-        <motion.div key={group} initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} transition={{ duration: 0.3 }}>
+        <motion.div key={group} initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} transition={{ duration: 0.25 }}>
           <Routes location={location}>
             <Route path="/" element={<Landing />} />
             <Route path="/parents" element={<Parents />} />
@@ -60,6 +61,6 @@ export default function App() {
           </Routes>
         </motion.div>
       </AnimatePresence>
-    </>
+    </StudentProvider>
   );
 }

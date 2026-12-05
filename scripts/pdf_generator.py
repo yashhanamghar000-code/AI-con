@@ -28,13 +28,13 @@ from reportlab.platypus import (
 
 
 def _format_currency(val: Optional[float]) -> str:
-    """Format numerical currency into readable Indian lakhs/thousands."""
+    """Format numerical currency into readable Indian lakhs/thousands (ASCII-safe for Helvetica)."""
     if not val or val <= 0:
         return "FRA Slabs"
     if val >= 100000:
         lakhs = val / 100000.0
-        return f"₹{lakhs:.2f}L"
-    return f"₹{val:,.0f}"
+        return f"Rs. {lakhs:.2f}L"
+    return f"Rs. {val:,.0f}"
 
 
 def generate_college_list_pdf(
@@ -249,7 +249,7 @@ def generate_college_list_pdf(
             eff_fee = concession.get("effective_annual_fee")
             savings = concession.get("total_4yr_savings", 0)
             fee_str = f"Net Fee: <b>{_format_currency(eff_fee)}/yr</b> <font color='#059669'>({concession['waiver_percentage']:.0f}% waiver)</font>"
-            tot_str = f"<br/><font color='#64748B'>Base: {_format_currency(ann_fee)}/yr | 4-Yr Save: ₹{savings/100000:.1f}L</font>"
+            tot_str = f"<br/><font color='#64748B'>Base: {_format_currency(ann_fee)}/yr | 4-Yr Save: Rs. {savings/100000:.1f}L</font>"
         else:
             fee_str = f"Annual Fee: <b>{_format_currency(ann_fee)}/yr</b>" if ann_fee else "Fee: FRA Slabs"
             tot_str = f"<br/><font color='#64748B'>4-Yr Total: {_format_currency(total_4yr)}</font>" if total_4yr else ""

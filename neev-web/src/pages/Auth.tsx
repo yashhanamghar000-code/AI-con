@@ -63,7 +63,7 @@ export default function Auth({ mode }: { mode: 'login' | 'signup' }) {
           {signup ? 'Already have an account? ' : 'New here? '}
           <Link to={signup ? '/login' : '/signup'} className="font-bold text-ink-2 underline decoration-volt decoration-2 underline-offset-4">{signup ? 'Log in' : 'Create an account'}</Link>
         </p>
-        <Link to="/app" className="text-center text-label-s text-muted underline">Skip: explore the sample app</Link>
+        <Link to="/onboarding" className="text-center text-label-s text-muted underline">Continue without account (enter score directly)</Link>
       </form>
     </div>
   );

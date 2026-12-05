@@ -271,6 +271,49 @@ class CollegeResolver:
 
         norm_query = normalize_text(query)
 
+        # 2.5 Well-known Maharashtra engineering institute acronyms (when unambiguous single acronym in query)
+        acronym_map = {
+            "coep": "06006",
+            "pict": "06271",
+            "vjti": "03012",
+            "spit": "03215",
+            "pccoe": "06175",
+            "viit": "06289",
+            "vit pune": "06273",
+            "cummins": "06276",
+            "pvg": "06274",
+            "walchand": "06007",
+            "wce": "06007",
+            "djsce": "03199",
+            "dj sanghvi": "03199",
+            "vesit": "03185",
+            "tsec": "03182",
+            "thadomal": "03182",
+            "ict mumbai": "03036",
+            "gcoea": "01002",
+            "gcoen": "04025",
+        }
+        matched_acronyms = []
+        for acr, target_code in acronym_map.items():
+            if re.search(r"\b" + re.escape(acr) + r"\b", norm_query):
+                if target_code not in matched_acronyms:
+                    matched_acronyms.append(target_code)
+        if len(matched_acronyms) == 1:
+            t_code = matched_acronyms[0]
+            alt_code = t_code.lstrip("0")
+            resolved_name = self._code_to_canonical.get(t_code) or self._code_to_canonical.get(alt_code)
+            if resolved_name:
+                entry = self._name_index[resolved_name]
+                return CollegeResolution(
+                    matched=True,
+                    status="resolved",
+                    institute_name=resolved_name,
+                    institute_code=entry.get("institute_code"),
+                    record_id=entry.get("record_id"),
+                    confidence=0.98,
+                    match_type="acronym",
+                )
+
         # 3. Exact normalized name match
         if norm_query in self._norm_to_canonical:
             name = self._norm_to_canonical[norm_query]

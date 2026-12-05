@@ -195,6 +195,7 @@ class DatabaseManager:
             return {
                 "user_id": user_id,
                 "current_step": 1,
+                "is_new_profile": True,
                 "is_confirmed": False,
                 "personal_info": {},
                 "academic_info": {},

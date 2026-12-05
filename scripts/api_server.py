@@ -73,12 +73,21 @@ app = FastAPI(
     version="2.2.0"
 )
 
-# Enable CORS for frontend and local development
-# Note: allow_credentials=True is incompatible with allow_origins=["*"] per CORS spec.
-# Since the app is served from the same origin, this is safe. Using explicit origins for safety.
+# Enable CORS for neev-web (Vite), neev-app (Expo Web / Mobile), and local server
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["http://localhost:8000", "http://127.0.0.1:8000", "http://0.0.0.0:8000"],
+    allow_origins=[
+        "http://localhost:8000",
+        "http://127.0.0.1:8000",
+        "http://0.0.0.0:8000",
+        "http://localhost:5173",
+        "http://127.0.0.1:5173",
+        "http://localhost:8081",
+        "http://127.0.0.1:8081",
+        "http://localhost:19006",
+        "http://127.0.0.1:19006",
+    ],
+    allow_origin_regex=r"^https?://(localhost|127\.0\.0\.1|0\.0\.0\.0|192\.168\.\d+\.\d+|10\.\d+\.\d+\.\d+)(:\d+)?$",
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
@@ -308,15 +317,19 @@ def search_colleges(
     category: Optional[str] = None,
     min_percentile: Optional[float] = None,
     max_percentile: Optional[float] = None,
+    location: Optional[str] = None,
+    percentile: Optional[float] = None,
     query: Optional[str] = None,
     limit: int = 10
 ) -> Dict[str, Any]:
-    if min_percentile is not None or max_percentile is not None or branch:
+    if min_percentile is not None or max_percentile is not None or branch or location or percentile is not None:
         results = container.cutoff_service.search_cutoffs(
             branch=branch,
             category=category or "GOPENS",
             min_percentile=min_percentile,
             max_percentile=max_percentile,
+            location=location,
+            percentile=percentile,
             limit=limit
         )
         return {

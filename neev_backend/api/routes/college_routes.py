@@ -1,9 +1,10 @@
 # -*- coding: utf-8 -*-
-from fastapi import APIRouter, Depends, Query
+from fastapi import APIRouter, Depends, HTTPException, Query
 from typing import Optional
 from neev_backend.api.dependencies import get_cutoff_service, get_resolver_service
 
 router = APIRouter(prefix="/api/colleges", tags=["Colleges & Cutoffs"])
+
 
 @router.get("/search")
 def search_colleges(
@@ -11,17 +12,21 @@ def search_colleges(
     category: Optional[str] = Query(None),
     min_percentile: Optional[float] = Query(None),
     max_percentile: Optional[float] = Query(None),
+    location: Optional[str] = Query(None),
+    percentile: Optional[float] = Query(None),
     query: Optional[str] = Query(None),
-    limit: int = Query(10),
+    limit: int = Query(15),
     cutoff_service=Depends(get_cutoff_service),
     resolver_service=Depends(get_resolver_service)
 ):
-    if min_percentile is not None or max_percentile is not None or branch:
+    if min_percentile is not None or max_percentile is not None or branch or location or percentile is not None:
         results = cutoff_service.search_cutoffs(
             branch=branch,
             category=category or "GOPENS",
             min_percentile=min_percentile,
             max_percentile=max_percentile,
+            location=location,
+            percentile=percentile,
             limit=limit
         )
         return {
@@ -45,4 +50,48 @@ def search_colleges(
         "mode": "empty",
         "total": 0,
         "results": []
+    }
+
+
+@router.get("/compare")
+def compare_colleges(
+    codes: str = Query(..., description="Comma-separated DTE institute codes"),
+    category: Optional[str] = Query("GOPENS"),
+    branch: Optional[str] = Query("Computer"),
+    percentile: Optional[float] = Query(None),
+    cutoff_service=Depends(get_cutoff_service)
+):
+    code_list = [c.strip() for c in codes.split(",") if c.strip()]
+    if not code_list:
+        raise HTTPException(status_code=400, detail="Provide at least one institute code in 'codes'.")
+    items = cutoff_service.compare_colleges(
+        codes=code_list,
+        category=category,
+        branch=branch,
+        percentile=percentile,
+    )
+    return {
+        "success": True,
+        "total": len(items),
+        "results": items,
+    }
+
+
+@router.get("/{institute_code}")
+def get_college_details(
+    institute_code: str,
+    category: Optional[str] = Query("GOPENS"),
+    percentile: Optional[float] = Query(None),
+    cutoff_service=Depends(get_cutoff_service)
+):
+    detail = cutoff_service.get_college_detail(
+        institute_code=institute_code,
+        category=category,
+        percentile=percentile,
+    )
+    if not detail:
+        raise HTTPException(status_code=404, detail=f"Institute '{institute_code}' not found in cutoff index.")
+    return {
+        "success": True,
+        "college": detail,
     }

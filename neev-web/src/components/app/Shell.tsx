@@ -1,7 +1,10 @@
 import { motion } from 'framer-motion';
-import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
+import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
+import { Logo } from '@/components/brand/Logo';
 import { Icon, type IconName } from '@/components/ui/Icon';
 import { IconButton } from '@/components/ui/atoms';
+import { useStudent } from '@/lib/StudentContext';
+import { session } from '@/lib/api';
 import { cn } from '@/lib/cn';
 import { ease } from '@/lib/motion';
 import type { ReactNode } from 'react';
@@ -14,19 +17,37 @@ const tabs: { to: string; label: string; icon: IconName; end?: boolean }[] = [
   { to: '/app/profile', label: 'Profile', icon: 'user' },
 ];
 
+/** Persistent Downside Dashboard Dock — visible across ALL app screens (including Chat on phone & web). */
 export function TabBar() {
   const { pathname } = useLocation();
   const active = tabs.find((t) => (t.end ? pathname === t.to : pathname.startsWith(t.to)))?.to;
   return (
-    <nav aria-label="App" className="fixed inset-x-4 z-40 mx-auto flex h-[60px] max-w-[398px] items-center justify-between rounded-xl bg-ink p-2 shadow-float" style={{ bottom: 'calc(16px + env(safe-area-inset-bottom))' }}>
+    <nav
+      aria-label="App Downside Dashboard"
+      className="fixed inset-x-3 z-40 mx-auto flex h-[62px] max-w-[460px] items-center justify-between rounded-2xl border border-ink-3/70 bg-ink/95 p-2 shadow-float backdrop-blur-md lg:max-w-[560px]"
+      style={{ bottom: 'calc(12px + env(safe-area-inset-bottom))' }}
+    >
       {tabs.map((t) => {
         const on = active === t.to;
         return (
-          <NavLink key={t.to} to={t.to} end={t.end} aria-label={t.label} className="relative flex h-11 items-center justify-center" style={{ minWidth: 44 }}>
-            {on && <motion.span layoutId="tab-pill" className="absolute inset-0 rounded-pill bg-volt" transition={{ type: 'spring', stiffness: 420, damping: 30 }} />}
-            <span className={cn('relative z-10 flex items-center gap-1.5 px-3', on ? 'text-ink' : 'text-muted-dark')}>
+          <NavLink
+            key={t.to}
+            to={t.to}
+            end={t.end}
+            aria-label={t.label}
+            className="relative flex h-11 items-center justify-center rounded-pill transition-colors"
+            style={{ minWidth: 48 }}
+          >
+            {on && (
+              <motion.span
+                layoutId="tab-pill"
+                className="absolute inset-0 rounded-pill bg-volt"
+                transition={{ type: 'spring', stiffness: 420, damping: 30 }}
+              />
+            )}
+            <span className={cn('relative z-10 flex items-center gap-1.5 px-3', on ? 'text-ink' : 'text-muted-dark hover:text-paper')}>
               <Icon name={t.icon} />
-              {on && <motion.span initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 0.08 }} className="text-label-s">{t.label}</motion.span>}
+              <span className={cn('text-label-s', on ? 'font-semibold' : 'hidden sm:inline')}>{t.label}</span>
             </span>
           </NavLink>
         );
@@ -35,12 +56,64 @@ export function TabBar() {
   );
 }
 
+/** Dedicated Website Top Header for Desktop/Tablet Web UI */
+function WebAppHeader() {
+  const { profile } = useStudent();
+  const nav = useNavigate();
+  const user = session.user;
+  return (
+    <header className="sticky top-0 z-30 hidden border-b border-line bg-paper/90 backdrop-blur-md lg:block">
+      <div className="mx-auto flex h-16 max-w-[1240px] items-center justify-between px-8">
+        <div className="flex items-center gap-4">
+          <Logo />
+          <span className="rounded-pill border border-line bg-white px-2.5 py-1 font-mono text-mono-s uppercase text-iris">
+            Web Workspace
+          </span>
+        </div>
+
+        <div className="flex items-center gap-3">
+          <Link
+            to="/app/profile"
+            className="flex items-center gap-2 rounded-pill border border-line bg-white px-3.5 py-1.5 text-label-s text-ink hover:border-ink"
+          >
+            <span className="h-2 w-2 rounded-full bg-mint" />
+            <span>{profile.percentile != null ? `${profile.percentile.toFixed(2)} %ile` : 'Score not set'}</span>
+            <span className="text-muted">·</span>
+            <span>{profile.category}</span>
+            <span className="text-muted">·</span>
+            <span>{profile.locations[0] || profile.district}</span>
+          </Link>
+          <Link to="/" className="rounded-pill px-3 py-1.5 text-label-s text-muted hover:text-ink">
+            Website
+          </Link>
+          {user ? (
+            <button
+              type="button"
+              onClick={() => {
+                session.clear();
+                nav('/');
+              }}
+              className="rounded-pill border border-line bg-white px-3.5 py-1.5 text-label-s text-ink hover:bg-ink hover:text-paper"
+            >
+              Log out
+            </button>
+          ) : (
+            <Link to="/login" className="rounded-pill bg-ink px-4 py-1.5 text-label-s text-paper">
+              Log in
+            </Link>
+          )}
+        </div>
+      </div>
+    </header>
+  );
+}
+
 export function TopBar({ title, action }: { title: string; action?: ReactNode }) {
   const nav = useNavigate();
   return (
-    <header className="flex h-16 items-center gap-3 px-5">
+    <header className="flex h-14 items-center gap-3 border-b border-line/60 bg-paper/80 px-4 backdrop-blur-sm lg:px-8">
       <IconButton icon="chevron-left" label="Back" onClick={() => nav(-1)} />
-      <h1 className="flex-1 text-center text-h5">{title}</h1>
+      <h1 className="flex-1 text-center text-h5 lg:text-left">{title}</h1>
       {action ?? <span className="w-10" />}
     </header>
   );
@@ -48,19 +121,28 @@ export function TopBar({ title, action }: { title: string; action?: ReactNode })
 
 export function AppShell() {
   const { pathname } = useLocation();
-  const hideTabs = pathname.startsWith('/app/chat') || /^\/app\/(colleges\/.+|compare)/.test(pathname);
+  const isChat = pathname.startsWith('/app/chat');
+
   return (
-    <div className="min-h-screen bg-paper-2 lg:py-6">
-      <div className="mx-auto min-h-screen max-w-app bg-paper lg:min-h-[calc(100vh-48px)] lg:rounded-[32px] lg:shadow-float">
-        <motion.div key={pathname} initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.3, ease: ease.out }} className={hideTabs ? '' : 'pb-[110px]'}>
+    <div className="min-h-screen bg-paper text-ink">
+      <WebAppHeader />
+      <div className="mx-auto w-full max-w-[1240px]">
+        <motion.div
+          key={pathname}
+          initial={{ opacity: 0, y: 10 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.24, ease: ease.out }}
+          className={isChat ? 'pb-[86px]' : 'pb-[104px]'}
+        >
           <Outlet />
         </motion.div>
-        {!hideTabs && <TabBar />}
       </div>
+      {/* Downside Dashboard remains persistently mounted across ALL routes including Chat */}
+      <TabBar />
     </div>
   );
 }
 
 export const Page = ({ children, className }: { children: ReactNode; className?: string }) => (
-  <div className={cn('flex flex-col gap-3.5 px-4 pb-6 pt-2', className)}>{children}</div>
+  <div className={cn('flex flex-col gap-4 px-4 pb-6 pt-3 sm:px-6 lg:px-8 lg:pt-6', className)}>{children}</div>
 );

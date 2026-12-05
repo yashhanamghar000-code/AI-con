@@ -1,95 +1,346 @@
-import { useParams, useNavigate } from 'react-router-dom';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
+import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { Page, TopBar } from '@/components/app/Shell';
 import { Button } from '@/components/ui/Button';
 import { Icon } from '@/components/ui/Icon';
-import { AIAvatar, IconButton, TierBadge } from '@/components/ui/atoms';
-import { branches, colleges, profile } from '@/data/sample';
+import { IconButton, TierBadge } from '@/components/ui/atoms';
+import { useStudent } from '@/lib/StudentContext';
+import { api, mapRawTier, type Tier } from '@/lib/api';
+
+type DetailBranch = {
+  branch: string;
+  choice_code?: string;
+  category: string;
+  closing_percentile: number | null;
+  closing_rank: number | null;
+  round: number;
+  academic_year: string;
+  tier: string;
+};
+
+type CollegeDetailData = {
+  institute_code: string;
+  institute_name: string;
+  academic_year?: string;
+  autonomy_type?: string;
+  naac_grade?: string;
+  district?: string;
+  category_applied?: string;
+  branches: DetailBranch[];
+  historical_trend: { academic_year: string; category: string; closing_percentile: number | null; closing_rank: number | null; round: number }[];
+  fee_data?: { total_annual_fee?: number; annual_tuition_fee?: number };
+  concession_data?: { category: string; effective_annual_fee: number; waiver_percentage: number; total_4yr_savings: number };
+  placement_data?: { median_package?: number; average_package?: number; highest_package?: number };
+  source_citation?: string;
+};
+
+function fmtMoney(v?: number | null) {
+  if (!v || v <= 0) return 'Not published';
+  if (v >= 100000) return `Rs. ${(v / 100000).toFixed(2)}L`;
+  return `Rs. ${Math.round(v).toLocaleString('en-IN')}`;
+}
 
 export function CollegeDetails() {
   const { id } = useParams();
   const nav = useNavigate();
-  const c = colleges.find((x) => x.id === id) ?? colleges[1];
-  const [saved, setSaved] = useState(false);
-  const [listed, setListed] = useState(false);
+  const { profile, shortlistedCodes, bookmarkedCodes, toggleShortlist, toggleBookmark } = useStudent();
+
+  const [detail, setDetail] = useState<CollegeDetailData | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+
+  const code = id || '';
+  const saved = bookmarkedCodes.includes(code);
+  const listed = shortlistedCodes.includes(code);
+
+  useEffect(() => {
+    let off = false;
+    if (!code) return;
+    setLoading(true);
+    setError(null);
+    api
+      .getCollegeDetail(code, profile.category, profile.percentile)
+      .then((res) => {
+        if (!off) setDetail(res.college as unknown as CollegeDetailData);
+      })
+      .catch((e) => {
+        if (!off) setError(e instanceof Error ? e.message : 'Unable to load institute details.');
+      })
+      .finally(() => {
+        if (!off) setLoading(false);
+      });
+    return () => {
+      off = true;
+    };
+  }, [code, profile.category, profile.percentile]);
+
+  if (loading) {
+    return (
+      <>
+        <TopBar title="College Details" />
+        <Page>
+          <div className="skeleton h-[220px] rounded-28" />
+          <div className="skeleton h-[300px] rounded-lg" />
+        </Page>
+      </>
+    );
+  }
+
+  if (error || !detail) {
+    return (
+      <>
+        <TopBar title="College Details" />
+        <Page>
+          <div className="rounded-lg border border-line bg-white p-6 text-center">
+            <p className="text-h4 text-ink">Institute details unavailable</p>
+            <p className="mt-1 text-body-s text-muted">{error || `Code ${code} was not found.`}</p>
+            <Button variant="dark" size="M" className="mt-4" to="/app/colleges">
+              Back to Explorer
+            </Button>
+          </div>
+        </Page>
+      </>
+    );
+  }
+
+  const topBranch = detail.branches[0];
+  const topTier: Tier = mapRawTier(topBranch?.tier, topBranch?.closing_percentile ?? null, profile.percentile);
+  const baseFee = detail.fee_data?.total_annual_fee ?? detail.fee_data?.annual_tuition_fee;
+  const medPkg = detail.placement_data?.median_package ?? detail.placement_data?.average_package;
+
   return (
     <>
-      <TopBar title="College details" action={<IconButton icon="bookmark" label="Bookmark" onClick={() => setSaved((s) => !s)} />} />
-      <Page className="pb-32">
-        <section className="flex flex-col gap-2.5 rounded-28 bg-ink p-5 text-paper">
-          <div className="flex gap-2"><TierBadge tier={c.tier} /><span className="rounded-pill bg-ink-3 px-2 py-1 font-mono text-mono-s uppercase text-muted-dark">Sample</span>{saved && <span className="text-label-s text-volt">Saved</span>}</div>
-          <h2 className="font-display text-m-h2">{c.name}</h2>
-          <p className="flex items-center gap-1.5 text-body-s text-muted-dark"><Icon name="map-pin" size={16} />{c.city} · {c.area}</p>
-          <div className="grid grid-cols-3 gap-2">
-            {[['BEST FIT', 'Computer'], ['YOUR %ILE', profile.percentile.toFixed(2)], ['DATA', '2025 · R1']].map(([l, v]) => (
-              <div key={l} className="rounded-14 bg-ink-2 p-3"><p className="font-mono text-mono-s uppercase text-muted-dark">{l}</p><p className="mt-1 text-label-strong">{v}</p></div>
-            ))}
+      <TopBar
+        title={detail.institute_name}
+        action={
+          <IconButton
+            icon="bookmark"
+            label={saved ? 'Remove bookmark' : 'Bookmark'}
+            onClick={() => toggleBookmark(detail.institute_code)}
+          />
+        }
+      />
+      <Page>
+        <div className="grid gap-5 lg:grid-cols-12">
+          {/* Overview Card */}
+          <section className="flex flex-col gap-3 rounded-28 bg-ink p-6 text-paper lg:col-span-7">
+            <div className="flex flex-wrap items-center gap-2">
+              <TierBadge tier={topTier} />
+              <span className="rounded-pill bg-ink-3 px-2.5 py-1 font-mono text-mono-s uppercase text-paper">
+                Code {detail.institute_code}
+              </span>
+              {detail.naac_grade && (
+                <span className="rounded-pill bg-ink-3 px-2.5 py-1 font-mono text-mono-s uppercase text-volt">
+                  NAAC {detail.naac_grade}
+                </span>
+              )}
+            </div>
+            <h2 className="font-display text-m-h2 lg:text-h3">{detail.institute_name}</h2>
+            <p className="flex items-center gap-1.5 text-body-s text-muted-dark">
+              <Icon name="map-pin" size={16} />
+              {detail.district || 'Maharashtra'} · {detail.autonomy_type || 'Affiliated'}
+            </p>
+            <div className="grid grid-cols-3 gap-2.5 pt-2">
+              <div className="rounded-14 bg-ink-2 p-3">
+                <p className="font-mono text-mono-s uppercase text-muted-dark">ANNUAL FEE</p>
+                <p className="mt-1 text-label-strong">{fmtMoney(baseFee)}</p>
+              </div>
+              <div className="rounded-14 bg-ink-2 p-3">
+                <p className="font-mono text-mono-s uppercase text-muted-dark">MEDIAN CTC</p>
+                <p className="mt-1 text-label-strong">{fmtMoney(medPkg)}</p>
+              </div>
+              <div className="rounded-14 bg-ink-2 p-3">
+                <p className="font-mono text-mono-s uppercase text-muted-dark">YOUR %ILE</p>
+                <p className="mt-1 text-label-strong">
+                  {profile.percentile != null ? profile.percentile.toFixed(2) : 'Not set'}
+                </p>
+              </div>
+            </div>
+            {detail.concession_data && detail.concession_data.waiver_percentage > 0 && (
+              <div className="rounded-14 bg-ink-2 p-3 text-body-xs text-volt">
+                MahaDBT {detail.concession_data.category} Concession: Pay{' '}
+                <strong>{fmtMoney(detail.concession_data.effective_annual_fee)}/yr</strong> (
+                {detail.concession_data.waiver_percentage.toFixed(0)}% waiver, 4-Yr savings{' '}
+                {fmtMoney(detail.concession_data.total_4yr_savings)})
+              </div>
+            )}
+            <div className="flex gap-2.5 pt-2">
+              <Button variant="light" full onClick={() => nav(`/app/compare?codes=${detail.institute_code}`)}>
+                Compare
+              </Button>
+              <Button
+                full
+                variant={listed ? 'primary' : 'outline'}
+                className={!listed ? 'border-paper text-paper hover:bg-paper hover:text-ink' : ''}
+                onClick={() => toggleShortlist(detail.institute_code)}
+              >
+                {listed ? 'Shortlisted ✓' : 'Add to Shortlist'}
+              </Button>
+            </div>
+          </section>
+
+          {/* Historical Trend */}
+          <section className="flex flex-col gap-3 rounded-lg border border-line bg-white p-5 lg:col-span-5">
+            <h3 className="text-h5">Multi-Year Historical Cutoffs</h3>
+            <p className="text-body-xs text-muted">
+              {topBranch?.branch || 'Primary branch'} · Category {detail.category_applied || profile.category}
+            </p>
+            {detail.historical_trend.length === 0 ? (
+              <p className="py-4 text-body-s text-muted">No multi-year trend records available.</p>
+            ) : (
+              <div className="flex flex-col divide-y divide-paper-2">
+                {detail.historical_trend.map((h) => (
+                  <div key={h.academic_year} className="flex items-center justify-between py-2.5 text-body-s">
+                    <span className="font-medium text-ink">
+                      {h.academic_year} (R{h.round} · {h.category})
+                    </span>
+                    <span className="font-semibold text-iris">
+                      {h.closing_percentile != null ? `${h.closing_percentile.toFixed(2)}%` : 'N/A'}
+                      {h.closing_rank != null ? ` (#${h.closing_rank.toLocaleString('en-IN')})` : ''}
+                    </span>
+                  </div>
+                ))}
+              </div>
+            )}
+            <p className="mt-auto text-body-xs text-muted">{detail.source_citation}</p>
+          </section>
+        </div>
+
+        {/* All Branches */}
+        <section className="overflow-hidden rounded-lg border border-line bg-white">
+          <div className="border-b border-paper-2 px-5 py-4">
+            <h3 className="text-h5">Branches, DTE Choice Codes &amp; Cutoffs ({detail.academic_year || 'Latest'})</h3>
+          </div>
+          <div className="divide-y divide-paper-2">
+            {detail.branches.map((b) => {
+              const tier = mapRawTier(b.tier, b.closing_percentile, profile.percentile);
+              return (
+                <div key={`${b.branch}-${b.choice_code}`} className="flex flex-wrap items-center gap-3 px-5 py-3">
+                  <div className="min-w-[200px] flex-1">
+                    <p className="text-label-strong text-ink">{b.branch}</p>
+                    <p className="font-mono text-mono-s text-muted">
+                      DTE Choice: {b.choice_code || 'N/A'} · {b.category} · Round {b.round}
+                    </p>
+                  </div>
+                  <div className="text-right">
+                    <p className="text-label-strong text-ink">
+                      {b.closing_percentile != null ? `${b.closing_percentile.toFixed(2)}%` : 'N/A'}
+                    </p>
+                    <p className="text-body-xs text-muted">
+                      {b.closing_rank != null ? `Rank #${b.closing_rank.toLocaleString('en-IN')}` : ''}
+                    </p>
+                  </div>
+                  <TierBadge tier={tier} />
+                </div>
+              );
+            })}
           </div>
         </section>
-
-        <section className="flex flex-col gap-3 rounded-lg bg-white p-[18px]">
-          <h3 className="flex items-center gap-2 text-h5"><Icon name="sparkle" size={18} className="text-iris" />Why it’s on your list</h3>
-          {['92.40 is just above Computer’s 2025 R1 closing (92.10) for GOPENH.', 'Matches your preferred branch and Pune location.', 'Cutoffs move every year — keep Safe options in your list too.'].map((t) => (
-            <p key={t} className="flex gap-2 text-body-s"><Icon name="check" size={16} className="mt-0.5 shrink-0 text-mint" />{t}</p>
-          ))}
-        </section>
-
-        <section className="overflow-hidden rounded-lg bg-white">
-          <div className="px-[18px] py-4"><h3 className="text-h5">Branches & last closing</h3><p className="text-body-xs text-muted">2025 · CAP Round 1 · GOPENH · sample</p></div>
-          {branches.map((b) => (
-            <div key={b.name} className="flex h-12 items-center gap-2 border-t border-paper-2 px-[18px]">
-              <span className="flex-1 text-label-m">{b.name}</span><span className="text-label-strong">{b.value.toFixed(2)}</span><TierBadge tier={b.tier} />
-            </div>
-          ))}
-        </section>
-
-        <section className="flex items-center gap-3 rounded-20 bg-paper-2 p-4">
-          <span className="flex h-10 w-10 items-center justify-center rounded-full bg-white"><Icon name="lock" /></span>
-          <div><p className="text-label-strong">Annual tuition fee</p><p className="text-body-xs text-muted">Shown only once verified from an official source.</p></div>
-        </section>
       </Page>
-      <div className="fixed inset-x-0 bottom-0 z-40 mx-auto flex max-w-app gap-2.5 border-t border-line bg-white px-4 pb-[calc(30px+env(safe-area-inset-bottom))] pt-3">
-        <Button variant="outline" full onClick={() => nav(`/app/compare?ids=${c.id}`)}>Compare</Button>
-        <Button full variant={listed ? 'dark' : 'primary'} onClick={() => setListed((l) => !l)}>{listed ? 'Shortlisted ✓' : 'Shortlist'}</Button>
-      </div>
     </>
   );
 }
 
 export function Compare() {
-  const [a, b] = [colleges[1], colleges[2]];
-  const rows: [string, React.ReactNode, React.ReactNode][] = [
-    ['BRANCH', 'Computer', 'Computer'],
-    ['LAST CLOSING · 2025 R1 · GOPENH', a.lastClosing!.toFixed(2), b.lastClosing!.toFixed(2)],
-    ['YOUR BUFFER', '+0.30', <span className="rounded-pill bg-mint-light px-2 py-1 text-label-s">+1.05 · bigger buffer</span>],
-    ['LOCATION', <span className="rounded-pill bg-iris-light px-2 py-1 text-label-s">Kothrud · your pick</span>, 'PCMC'],
-    ['ANNUAL FEE', <Locked t="Awaiting verified data" />, <Locked t="Awaiting verified data" />],
-    ['PLACEMENTS', <Locked t="Not yet verified" />, <Locked t="Not yet verified" />],
-  ];
+  const [params, setParams] = useSearchParams();
+  const { profile, shortlistedCodes } = useStudent();
+  const rawCodes = params.get('codes') || shortlistedCodes.slice(0, 2).join(',') || '06006,06271';
+  const [codesInput, setCodesInput] = useState(rawCodes);
+  const [items, setItems] = useState<Record<string, unknown>[]>([]);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    const codeList = rawCodes.split(',').map((c) => c.trim()).filter(Boolean);
+    if (!codeList.length) {
+      setItems([]);
+      setLoading(false);
+      return;
+    }
+    setLoading(true);
+    api
+      .compareColleges(codeList, profile.category, profile.branches[0] || 'Computer', profile.percentile)
+      .then((res) => setItems(res.results))
+      .catch(() => setItems([]))
+      .finally(() => setLoading(false));
+  }, [rawCodes, profile.category, profile.branches, profile.percentile]);
+
   return (
     <>
-      <TopBar title="Compare (2)" />
-      <Page className="pb-32">
-        <div className="grid grid-cols-2 gap-2.5">
-          {[a, b].map((c) => (
-            <div key={c.id} className="flex flex-col gap-2 rounded-20 bg-ink p-3.5 text-paper"><TierBadge tier="match" className="w-fit" /><p className="text-label-strong">{c.name}</p><p className="text-body-xs text-muted-dark">{c.city === 'Pune' ? 'Pune · Kothrud' : c.city}</p></div>
-          ))}
-        </div>
-        <div className="overflow-hidden rounded-20 bg-white">
-          {rows.map(([l, x, y]) => (
-            <div key={l} className="flex flex-col gap-2 border-b border-paper-2 px-3.5 py-3 last:border-0">
-              <p className="font-mono text-mono-s uppercase text-muted">{l}</p>
-              <div className="grid grid-cols-2 gap-2.5 text-label-strong"><div>{x}</div><div>{y}</div></div>
-            </div>
-          ))}
-        </div>
-        <section className="flex flex-col gap-2 rounded-20 bg-iris-light p-4">
-          <div className="flex items-center gap-2"><AIAvatar /><h3 className="text-h5">Neev’s take</h3></div>
-          <p className="text-body-s">Both are realistic for you. Hillcrest has a slightly larger buffer; Riverbend is in your preferred area. Keep both — the order is your call.</p>
-        </section>
+      <TopBar title={`Compare Colleges (${items.length})`} />
+      <Page>
+        <form
+          onSubmit={(e) => {
+            e.preventDefault();
+            setParams({ codes: codesInput });
+          }}
+          className="flex flex-wrap items-center gap-2 rounded-lg border border-line bg-white p-4"
+        >
+          <input
+            value={codesInput}
+            onChange={(e) => setCodesInput(e.target.value)}
+            placeholder="Comma-separated DTE institute codes e.g. 06006,06271,06175"
+            className="h-10 min-w-[240px] flex-1 rounded-12 border border-line px-3 text-body-s outline-none focus:border-iris"
+          />
+          <Button type="submit" variant="dark" size="M">
+            Compare
+          </Button>
+          <Link to="/app/colleges" className="text-label-s text-iris underline">
+            Pick from Explorer
+          </Link>
+        </form>
+
+        {loading ? (
+          <div className="skeleton h-[340px] rounded-20" />
+        ) : items.length === 0 ? (
+          <div className="rounded-lg border border-line bg-white p-8 text-center">
+            <p className="text-h5">Enter 2 or more DTE institute codes to compare side-by-side.</p>
+          </div>
+        ) : (
+          <div className="overflow-x-auto rounded-lg border border-line bg-white">
+            <table className="w-full min-w-[640px] text-left text-body-s">
+              <thead className="border-b border-line bg-paper">
+                <tr>
+                  <th className="p-4 font-mono text-mono-s uppercase text-muted">Metric</th>
+                  {items.map((c) => (
+                    <th key={String(c.institute_code)} className="p-4">
+                      <span className="block font-mono text-mono-s text-muted">{String(c.institute_code)}</span>
+                      <Link to={`/app/colleges/${c.institute_code}`} className="text-h5 text-ink hover:underline">
+                        {String(c.institute_name)}
+                      </Link>
+                    </th>
+                  ))}
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-paper-2">
+                {[
+                  ['Branch', (c: Record<string, unknown>) => String(c.branch || 'N/A')],
+                  ['DTE Choice Code', (c: Record<string, unknown>) => String(c.choice_code || 'N/A')],
+                  [
+                    'Closing Cutoff',
+                    (c: Record<string, unknown>) =>
+                      typeof c.closing_percentile === 'number'
+                        ? `${c.closing_percentile.toFixed(2)}% (#${c.closing_rank ?? 'N/A'})`
+                        : 'Unavailable',
+                  ],
+                  ['Autonomy', (c: Record<string, unknown>) => String(c.autonomy_type || 'Affiliated')],
+                  ['NAAC', (c: Record<string, unknown>) => String(c.naac_grade || 'Unpublished')],
+                  ['Annual FRA Fee', (c: Record<string, unknown>) => fmtMoney(c.annual_fee as number | null)],
+                  ['Median CTC', (c: Record<string, unknown>) => fmtMoney(c.median_package as number | null)],
+                ].map(([label, getter]) => (
+                  <tr key={String(label)}>
+                    <td className="p-4 font-mono text-mono-s uppercase text-muted">{String(label)}</td>
+                    {items.map((c) => (
+                      <td key={String(c.institute_code)} className="p-4 font-medium text-ink">
+                        {(getter as (x: Record<string, unknown>) => string)(c)}
+                      </td>
+                    ))}
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
       </Page>
-      <div className="fixed inset-x-0 bottom-0 z-40 mx-auto max-w-app border-t border-line bg-white px-4 pb-[calc(30px+env(safe-area-inset-bottom))] pt-3"><Button full>Save both to shortlist</Button></div>
     </>
   );
 }
-const Locked = ({ t }: { t: string }) => <span className="flex items-center gap-1.5 text-body-xs font-normal text-muted"><Icon name="lock" size={14} />{t}</span>;

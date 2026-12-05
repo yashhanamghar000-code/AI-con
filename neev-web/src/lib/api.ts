@@ -1,0 +1,414 @@
+export type Tier = 'reach' | 'match' | 'safe';
+export type DocStatus = 'done' | 'pending' | 'conditional' | 'notNeeded';
+
+export type UserRecord = {
+  id: string;
+  name: string;
+  email: string;
+};
+
+export type StudentProfile = {
+  user_id: string;
+  name: string;
+  role: 'student' | 'parent';
+  exam: string;
+  percentile: number | null;
+  category: string;
+  district: string;
+  branches: string[];
+  locations: string[];
+  is_confirmed: boolean;
+};
+
+export type ConcessionData = {
+  category: string;
+  scheme_name?: string;
+  base_annual_fee: number;
+  effective_annual_fee: number;
+  waiver_percentage: number;
+  annual_savings?: number;
+  total_4yr_savings?: number;
+};
+
+export type CollegeItem = {
+  id: string;
+  institute_code: string;
+  institute_name: string;
+  city: string;
+  district: string;
+  autonomy_type: string;
+  branch: string;
+  branches?: string[];
+  category: string;
+  closing_percentile: number | null;
+  closing_rank: number | null;
+  predicted_cutoff?: number | null;
+  predicted_rank?: number | null;
+  academic_year?: string | null;
+  round?: number | null;
+  choice_code?: string | null;
+  evidence_id?: string | null;
+  tier: Tier;
+  annual_fee?: number | null;
+  concession_data?: ConcessionData | null;
+  median_package?: number | null;
+  highest_package?: number | null;
+  naac_grade?: string | null;
+  popularity_score?: number | null;
+  roi_tier?: string | null;
+  roi_ratio?: number | null;
+};
+
+export type StructuredAnswer = {
+  format_version: string;
+  intent: string;
+  status: string;
+  title: string;
+  summary: string;
+  profile_applied: {
+    percentile?: number;
+    merit_rank?: number;
+    category?: string;
+    location?: string;
+    branches?: string[];
+  };
+  tier_summary?: {
+    reach: number;
+    target: number;
+    safety: number;
+    total: number;
+  } | null;
+  sections: { heading: string; items: string[] }[];
+  citations: string[];
+  disclaimer: string;
+  follow_ups: string[];
+};
+
+export type ChatApiResponse = {
+  success: boolean;
+  status: string;
+  intent: string;
+  query_type: string;
+  matched_college?: string | null;
+  total_matches: number;
+  message: string;
+  structured_answer?: StructuredAnswer;
+  offer_pdf?: boolean;
+  pdf_url?: string | null;
+  shortlist?: Record<string, unknown>[];
+  student_context_applied?: boolean;
+  personalized_for?: string | null;
+};
+
+const API_BASE = (import.meta.env.VITE_API_URL as string | undefined)?.replace(/\/$/, '') || '';
+
+const KEYS = {
+  token: 'neev_token',
+  user: 'neev_user',
+  profile: 'neev_profile',
+  shortlist: 'neev_shortlist_codes',
+  bookmarks: 'neev_bookmarked_codes',
+  docs: 'neev_doc_checked',
+};
+
+function readJson<T>(key: string, fallback: T): T {
+  try {
+    const raw = localStorage.getItem(key);
+    return raw ? (JSON.parse(raw) as T) : fallback;
+  } catch {
+    return fallback;
+  }
+}
+
+export const session = {
+  get token(): string | null {
+    return localStorage.getItem(KEYS.token);
+  },
+  get user(): UserRecord | null {
+    return readJson<UserRecord | null>(KEYS.user, null);
+  },
+  get userId(): string {
+    return this.user?.id || 'guest';
+  },
+  set(token: string, user: UserRecord) {
+    localStorage.setItem(KEYS.token, token);
+    localStorage.setItem(KEYS.user, JSON.stringify(user));
+  },
+  clear() {
+    localStorage.removeItem(KEYS.token);
+    localStorage.removeItem(KEYS.user);
+    localStorage.removeItem(KEYS.profile);
+  },
+};
+
+export const localStore = {
+  getProfile(): StudentProfile {
+    const user = session.user;
+    const saved = readJson<Partial<StudentProfile> | null>(KEYS.profile, null);
+    return {
+      user_id: user?.id || saved?.user_id || 'guest',
+      name: saved?.name || user?.name || '',
+      role: saved?.role || 'student',
+      exam: saved?.exam || 'MHT-CET',
+      percentile: typeof saved?.percentile === 'number' ? saved.percentile : null,
+      category: saved?.category || 'OPEN',
+      district: saved?.district || 'Pune',
+      branches: Array.isArray(saved?.branches) && saved.branches.length ? saved.branches : ['Computer Engineering'],
+      locations: Array.isArray(saved?.locations) && saved.locations.length ? saved.locations : ['Pune'],
+      is_confirmed: Boolean(saved?.is_confirmed),
+    };
+  },
+  saveProfile(p: Partial<StudentProfile>): StudentProfile {
+    const merged = { ...this.getProfile(), ...p };
+    localStorage.setItem(KEYS.profile, JSON.stringify(merged));
+    return merged;
+  },
+  getShortlistedCodes(): string[] {
+    return readJson<string[]>(KEYS.shortlist, []);
+  },
+  toggleShortlist(code: string): string[] {
+    const cur = this.getShortlistedCodes();
+    const next = cur.includes(code) ? cur.filter((x) => x !== code) : [...cur, code];
+    localStorage.setItem(KEYS.shortlist, JSON.stringify(next));
+    return next;
+  },
+  getBookmarks(): string[] {
+    return readJson<string[]>(KEYS.bookmarks, []);
+  },
+  toggleBookmark(code: string): string[] {
+    const cur = this.getBookmarks();
+    const next = cur.includes(code) ? cur.filter((x) => x !== code) : [...cur, code];
+    localStorage.setItem(KEYS.bookmarks, JSON.stringify(next));
+    return next;
+  },
+  getDocChecks(): Record<string, boolean> {
+    return readJson<Record<string, boolean>>(KEYS.docs, {});
+  },
+  toggleDocCheck(docName: string): Record<string, boolean> {
+    const cur = this.getDocChecks();
+    const next = { ...cur, [docName]: !cur[docName] };
+    localStorage.setItem(KEYS.docs, JSON.stringify(next));
+    return next;
+  },
+};
+
+export function mapRawTier(rawTier: unknown, cutoff: number | null, userPct: number | null): Tier {
+  const t = String(rawTier || '').toLowerCase();
+  if (t === 'reach') return 'reach';
+  if (t === 'safe' || t === 'safety' || t.includes('attainable')) return 'safe';
+  if (t === 'match' || t === 'target' || t.includes('competitive')) return 'match';
+  if (cutoff != null && userPct != null) {
+    const delta = userPct - cutoff;
+    if (delta < -2.0) return 'reach';
+    if (delta <= 2.5) return 'match';
+    return 'safe';
+  }
+  return 'match';
+}
+
+export function normalizeCollegeItem(r: Record<string, unknown>, userPct: number | null, idx = 0): CollegeItem {
+  const s = (keys: string[], fallback = '') => {
+    for (const k of keys) if (r[k] != null && String(r[k]).trim() !== '') return String(r[k]);
+    return fallback;
+  };
+  const n = (keys: string[]): number | null => {
+    for (const k of keys) {
+      const v = r[k];
+      if (typeof v === 'number' && !Number.isNaN(v)) return v;
+    }
+    return null;
+  };
+
+  const feeData = (r.fee_data && typeof r.fee_data === 'object' ? (r.fee_data as Record<string, unknown>) : {}) || {};
+  const plcData = (r.placement_data && typeof r.placement_data === 'object' ? (r.placement_data as Record<string, unknown>) : {}) || {};
+  const code = s(['institute_code', 'college_code', 'id'], `inst-${idx}`);
+  const cutoff = n(['closing_percentile', 'cutoff_percentile', 'cutoff', 'percentile', 'last_cutoff']);
+
+  return {
+    id: code,
+    institute_code: code,
+    institute_name: s(['institute_name', 'college_name', 'name'], 'Engineering Institute'),
+    city: s(['city', 'district', 'location'], 'Maharashtra'),
+    district: s(['district', 'city', 'location'], 'Maharashtra'),
+    autonomy_type: s(['autonomy_type', 'institution_type'], 'Affiliated'),
+    branch: s(['branch', 'course_name', 'course'], 'Computer Engineering'),
+    branches: Array.isArray(r.branches) ? r.branches.map(String) : undefined,
+    category: s(['category'], 'GOPENS'),
+    closing_percentile: cutoff,
+    closing_rank: n(['closing_rank', 'rank']),
+    predicted_cutoff: n(['predicted_cutoff']),
+    predicted_rank: n(['predicted_rank']),
+    academic_year: s(['academic_year', 'year']) || null,
+    round: n(['round']),
+    choice_code: s(['choice_code']) || null,
+    evidence_id: s(['evidence_id']) || null,
+    tier: mapRawTier(r.tier, cutoff, userPct),
+    annual_fee: n(['annual_fee', 'effective_annual_fee']) ?? (typeof feeData.total_annual_fee === 'number' ? feeData.total_annual_fee : null),
+    concession_data: (r.concession_data as ConcessionData | undefined) ?? null,
+    median_package: n(['median_package']) ?? (typeof plcData.median_package === 'number' ? plcData.median_package : null),
+    highest_package: n(['highest_package']) ?? (typeof plcData.highest_package === 'number' ? plcData.highest_package : null),
+    naac_grade: s(['naac_grade']) || (typeof feeData.naac_grade === 'string' ? feeData.naac_grade : null),
+    popularity_score: n(['popularity_score']),
+    roi_tier: s(['roi_tier']) || null,
+    roi_ratio: n(['roi_ratio']),
+  };
+}
+
+export function normalizeCategoryCode(cat: string): string {
+  const c = (cat || 'OPEN').trim().toUpperCase();
+  if (c === 'OPEN' || c === 'GENERAL') return 'GOPENS';
+  if (c === 'OBC') return 'GOBCS';
+  if (c === 'SC') return 'GSCS';
+  if (c === 'ST') return 'GSTS';
+  return c;
+}
+
+async function req<T>(path: string, init: RequestInit = {}): Promise<T> {
+  const headers: Record<string, string> = {
+    'Content-Type': 'application/json',
+    ...((init.headers as Record<string, string>) || {}),
+  };
+  if (session.token && !headers.Authorization) {
+    headers.Authorization = `Bearer ${session.token}`;
+  }
+
+  const res = await fetch(`${API_BASE}${path}`, { ...init, headers });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) {
+    const msg = (data && (data.detail || data.message)) || `Request failed (${res.status})`;
+    throw new Error(String(msg));
+  }
+  return data as T;
+}
+
+export const api = {
+  baseUrl: API_BASE,
+
+  async register(body: { name: string; email: string; password: string }) {
+    return req<{ success: boolean; token: string; user: UserRecord }>('/api/auth/register', {
+      method: 'POST',
+      body: JSON.stringify(body),
+    });
+  },
+
+  async login(body: { email: string; password: string }) {
+    return req<{ success: boolean; token: string; user: UserRecord }>('/api/auth/login', {
+      method: 'POST',
+      body: JSON.stringify(body),
+    });
+  },
+
+  async getProfile(userId = session.userId) {
+    const raw = await req<Record<string, unknown>>(`/api/onboarding/profile/${encodeURIComponent(userId)}`);
+    const pInfo = (raw.personal_info as Record<string, unknown>) || {};
+    const aInfo = (raw.academic_info as Record<string, unknown>) || {};
+    const mInfo = (raw.marks_info as Record<string, unknown>) || {};
+    const iInfo = (raw.interests_info as Record<string, unknown>) || {};
+
+    if (!raw.is_new_profile) {
+      const pctRaw = mInfo.mht_cet_percentile ?? mInfo.percentile ?? mInfo.overall_percentage ?? mInfo.percentage;
+      const pctNum = typeof pctRaw === 'number' ? pctRaw : pctRaw != null ? Number(pctRaw) : null;
+      return localStore.saveProfile({
+        user_id: String(raw.user_id || userId),
+        name: String(pInfo.fullName || session.user?.name || ''),
+        role: pInfo.role === 'parent' ? 'parent' : 'student',
+        exam: String(aInfo.exam || 'MHT-CET'),
+        percentile: pctNum != null && !Number.isNaN(pctNum) ? pctNum : null,
+        category: String(aInfo.category || pInfo.category || 'OPEN'),
+        district: String(pInfo.district || ((iInfo.locations as string[] | undefined)?.[0]) || 'Pune'),
+        branches: Array.isArray(iInfo.branches) && iInfo.branches.length ? (iInfo.branches as string[]) : ['Computer Engineering'],
+        locations: Array.isArray(iInfo.locations) && iInfo.locations.length ? (iInfo.locations as string[]) : ['Pune'],
+        is_confirmed: Boolean(raw.is_confirmed),
+      });
+    }
+    return localStore.getProfile();
+  },
+
+  async saveOnboarding(payload: {
+    user_id: string;
+    current_step: number;
+    is_confirmed: boolean;
+    personal_info?: Record<string, unknown>;
+    academic_info?: Record<string, unknown>;
+    marks_info?: Record<string, unknown>;
+    interests_info?: Record<string, unknown>;
+  }) {
+    return req<{ success: boolean; user_id: string; saved_step: number }>('/api/onboarding/save', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    });
+  },
+
+  async syncProfile(profile: StudentProfile) {
+    localStore.saveProfile(profile);
+    try {
+      await this.saveOnboarding({
+        user_id: profile.user_id || session.userId,
+        current_step: 5,
+        is_confirmed: true,
+        personal_info: { fullName: profile.name || session.user?.name || 'Student', role: profile.role, district: profile.district, category: profile.category },
+        academic_info: { exam: profile.exam, category: profile.category },
+        marks_info: profile.percentile != null ? { mht_cet_percentile: profile.percentile, percentage: profile.percentile } : {},
+        interests_info: { branches: profile.branches, locations: profile.locations },
+      });
+    } catch {
+      // Keep local update if backend is temporarily unreachable
+    }
+    return profile;
+  },
+
+  async chat(query: string) {
+    return req<ChatApiResponse>('/api/chat', {
+      method: 'POST',
+      body: JSON.stringify({ query, user_id: session.userId, token: session.token }),
+    });
+  },
+
+  async getChatHistory(userId = session.userId) {
+    return req<{ success: boolean; history: { role: string; content: string; matched_college?: string; created_at?: string }[] }>(
+      `/api/chat/history/${encodeURIComponent(userId)}`,
+    );
+  },
+
+  async searchColleges(params: {
+    branch?: string;
+    category?: string;
+    location?: string;
+    percentile?: number | null;
+    min_percentile?: number;
+    max_percentile?: number;
+    query?: string;
+    limit?: number;
+  }) {
+    const qs = new URLSearchParams();
+    if (params.branch) qs.set('branch', params.branch);
+    if (params.category) qs.set('category', normalizeCategoryCode(params.category));
+    if (params.location && params.location !== 'Anywhere in Maharashtra') qs.set('location', params.location);
+    if (params.percentile != null) qs.set('percentile', String(params.percentile));
+    if (params.min_percentile != null) qs.set('min_percentile', String(params.min_percentile));
+    if (params.max_percentile != null) qs.set('max_percentile', String(params.max_percentile));
+    if (params.query) qs.set('query', params.query);
+    if (params.limit != null) qs.set('limit', String(params.limit));
+    return req<{ success: boolean; mode: string; total: number; results: Record<string, unknown>[] }>(`/api/colleges/search?${qs.toString()}`);
+  },
+
+  async getCollegeDetail(code: string, category?: string, percentile?: number | null) {
+    const qs = new URLSearchParams();
+    if (category) qs.set('category', normalizeCategoryCode(category));
+    if (percentile != null) qs.set('percentile', String(percentile));
+    const q = qs.toString();
+    return req<{ success: boolean; college: Record<string, unknown> }>(`/api/colleges/${encodeURIComponent(code)}${q ? `?${q}` : ''}`);
+  },
+
+  async compareColleges(codes: string[], category?: string, branch?: string, percentile?: number | null) {
+    const qs = new URLSearchParams({ codes: codes.join(',') });
+    if (category) qs.set('category', normalizeCategoryCode(category));
+    if (branch) qs.set('branch', branch);
+    if (percentile != null) qs.set('percentile', String(percentile));
+    return req<{ success: boolean; total: number; results: Record<string, unknown>[] }>(`/api/colleges/compare?${qs.toString()}`);
+  },
+
+  pdfUrl(userId = session.userId) {
+    return `${API_BASE}/api/chat/pdf/${encodeURIComponent(userId)}`;
+  },
+};

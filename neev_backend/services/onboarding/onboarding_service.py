@@ -36,15 +36,16 @@ class OnboardingService:
 
         profile = self.profile_repo.get_by_user_id(user_id)
         if not profile:
-            # Provide default baseline profile structure
+            # Return clean empty baseline structure without fabricated scores/preferences
             profile = {
                 "user_id": user_id,
                 "current_step": 1,
-                "personal_info": {"fullName": "Student", "district": "Pune", "category": "OPEN"},
-                "academic_info": {"level": "Class 10"},
-                "marks_info": {"percentage": 80.0, "maths": 80, "science": 80},
-                "interests_info": {"tags": ["technology"]},
-                "selected_stream": "science_pcm",
+                "is_new_profile": True,
+                "personal_info": {},
+                "academic_info": {},
+                "marks_info": {},
+                "interests_info": {},
+                "selected_stream": None,
                 "is_confirmed": False
             }
         return profile

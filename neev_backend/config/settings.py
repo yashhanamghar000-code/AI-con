@@ -10,7 +10,7 @@ from typing import Optional
 
 BASE_DIR = Path(__file__).resolve().parent.parent.parent
 SCRIPTS_DIR = BASE_DIR / "scripts"
-FRONTEND_DIR = BASE_DIR / "frontend"
+FRONTEND_DIR = BASE_DIR / "neev-web" / "dist"
 CUTOFFS_DIR = BASE_DIR / "cutoffs"
 VECTOR_INDEX_DIR = BASE_DIR / "vector_index" / "chroma_index"
 DEFAULT_SQLITE_PATH = BASE_DIR / "ai_con_app.db"
