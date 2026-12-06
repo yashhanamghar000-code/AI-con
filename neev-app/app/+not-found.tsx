@@ -8,7 +8,7 @@ export default function NotFoundScreen() {
       <Stack.Screen options={{ title: 'Not Found' }} />
       <View style={styles.container}>
         <Text style={styles.title}>This screen doesn&apos;t exist.</Text>
-        <Link href="/(tabs)" style={styles.link}>
+        <Link href="/(tabs)/home" style={styles.link}>
           <Text style={styles.linkText}>Return to Neev Home</Text>
         </Link>
       </View>

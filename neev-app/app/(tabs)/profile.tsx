@@ -124,6 +124,10 @@ export default function MobileProfileScreen() {
           <Text style={styles.darkBtnText}>Save &amp; Sync Profile</Text>
         </Pressable>
 
+        <Pressable style={styles.logoutBtn} onPress={() => router.push('/')}>
+          <Text style={styles.outlineText}>View Welcome Landing Page</Text>
+        </Pressable>
+
         {session.user && (
           <Pressable
             style={styles.logoutBtn}

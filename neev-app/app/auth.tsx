@@ -22,7 +22,7 @@ export default function MobileAuthScreen() {
       const res = mode === 'signup' ? await api.register({ name, email, password }) : await api.login({ email, password });
       await session.set(res.token, res.user);
       await refreshProfile();
-      router.replace(mode === 'signup' ? '/onboarding' : '/(tabs)');
+      router.replace(mode === 'signup' ? '/onboarding' : '/(tabs)/home');
     } catch (e) {
       setErr(e instanceof Error ? e.message : 'Authentication failed.');
     } finally {

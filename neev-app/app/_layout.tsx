@@ -10,7 +10,7 @@ import { StudentProvider } from '@/lib/StudentContext';
 export { ErrorBoundary } from 'expo-router';
 
 export const unstable_settings = {
-  initialRouteName: '(tabs)',
+  initialRouteName: 'index',
 };
 
 SplashScreen.preventAutoHideAsync();
@@ -43,6 +43,7 @@ export default function RootLayout() {
           contentStyle: { backgroundColor: Theme.paper },
         }}
       >
+        <Stack.Screen name="index" options={{ headerShown: false }} />
         <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
         <Stack.Screen name="onboarding" options={{ title: 'Student Onboarding', presentation: 'modal' }} />
         <Stack.Screen name="auth" options={{ title: 'Sign In / Create Account', presentation: 'modal' }} />

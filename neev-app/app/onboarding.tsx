@@ -52,7 +52,7 @@ export default function MobileOnboardingScreen() {
       district: locations[0] === 'Anywhere in Maharashtra' ? 'Maharashtra' : locations[0] || 'Pune',
       is_confirmed: true,
     });
-    router.back();
+    router.replace('/(tabs)/home');
   }
 
   return (
