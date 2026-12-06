@@ -243,12 +243,13 @@ class QueryIntelligenceParser:
             "sort them", "which of these", "for them", "their cutoffs", "their placement",
             "include placement", "show only pune", "give me 30 colleges", "show 30 instead",
             "change my percentile", "rank by roi", "rank by popularity", "give me list of",
-            "list of 30", "show 30"
+            "list of 30", "show 30", "change category", "switch category", "category to",
+            "filled my percentile", "my percentile as", "why am i getting"
         ]
         has_prior_shortlist = bool(context.get("last_shortlist"))
         has_prior_context = bool(context.get("percentile") or context.get("location") or context.get("last_query"))
         if has_prior_shortlist or has_prior_context:
-            if any(tok in q_lower for tok in follow_up_tokens) or q_lower.startswith(("now ", "then ", "instead ", "also ", "give me ", "show ")):
+            if any(tok in q_lower for tok in follow_up_tokens) or q_lower.startswith(("now ", "then ", "instead ", "also ", "give me ", "show ", "change ", "switch ", "update ", "filter ")):
                 is_follow_up = True
             elif "30 colleges" in q_lower or "list of 30" in q_lower or "rank these" in q_lower:
                 is_follow_up = True
@@ -273,11 +274,13 @@ class QueryIntelligenceParser:
         elif "jee" in q_lower or "jee-main" in q_lower:
             exam = "JEE"
 
-        # 4. Extract Percentile
+        # 4. Extract Percentile (prioritize explicit correction/update phrases first)
         percentile: Optional[float] = None
-        m_perc = re.search(r"(\d+(?:\.\d+)?)\s*(?:percentile|%|pr\b|पर्सेंटाईल|टक्के|गुण)", q_lower)
+        m_perc = re.search(r"(?:filled|set|update|change|my)\s+(?:my\s+)?(?:percentile|score|pct)\s+(?:as|to|is|=)\s*(\d+(?:\.\d+)?)\b", q_lower)
         if not m_perc:
-            m_perc = re.search(r"\b(?:percentile|score|pct|पर्सेंटाईल|गुण)\s*(?:is|=|of|to|आहे)?\s*(\d+(?:\.\d+)?)\b", q_lower)
+            m_perc = re.search(r"(\d+(?:\.\d+)?)\s*(?:percentile|%|pr\b|पर्सेंटाईल|टक्के|गुण)", q_lower)
+        if not m_perc:
+            m_perc = re.search(r"\b(?:percentile|score|pct|पर्सेंटाईल|गुण)\s*(?:is|=|of|to|as|आहे)?\s*(\d+(?:\.\d+)?)\b", q_lower)
         if m_perc:
             try:
                 p_val = float(m_perc.group(1))
