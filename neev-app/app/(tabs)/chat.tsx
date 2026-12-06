@@ -43,8 +43,9 @@ function FormattedAnswerCard({
   if (!s) {
     const cleanLines = m.text
       .split('\n')
-      .map((l) => l.trim().replace(/\*\*/g, '').replace(/^#+\s*/, ''))
-      .filter((l) => l && !l.startsWith('|---'));
+      .map((l) => l.trim())
+      .filter((l) => l && l !== '---' && !l.startsWith('|'))
+      .map((l) => l.replace(/\*\*/g, '').replace(/`/g, '').replace(/^#+\s*/, ''));
     return (
       <View style={styles.aiBubble}>
         <Text style={styles.aiTag}>NEEV AI</Text>

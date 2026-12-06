@@ -60,8 +60,8 @@ export function PromptChip({ children, onClick, theme = 'light' }: { children: R
     selected: 'bg-ink border-ink text-paper',
   }[theme];
   return (
-    <button type="button" onClick={onClick} className={cn('tap inline-flex h-[39px] items-center gap-2 rounded-pill border pl-3.5 pr-4 text-label-m transition-colors', t)}>
-      <Icon name="sparkle" size={16} className={theme === 'light' ? 'text-iris' : 'text-volt'} />
+    <button type="button" onClick={onClick} className={cn('tap inline-flex min-h-[36px] shrink-0 whitespace-nowrap items-center gap-2 rounded-pill border px-3.5 py-1.5 text-label-s transition-colors', t)}>
+      <Icon name="sparkle" size={14} className={theme === 'light' ? 'text-iris' : 'text-volt'} />
       {children}
     </button>
   );

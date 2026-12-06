@@ -52,7 +52,7 @@ function FormattedAnswer({
     const cleanLines = m.text
       .split('\n')
       .map((l) => l.trim())
-      .filter((l) => l && !l.startsWith('|---'));
+      .filter((l) => l && l !== '---' && !l.startsWith('|'));
 
     return (
       <div className="flex flex-col gap-2 text-body-m text-ink">
