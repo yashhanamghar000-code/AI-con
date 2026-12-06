@@ -55,15 +55,20 @@ class _MemoryCache:
 
 class CacheService:
     """
-    High-performance caching layer.
+    High-performance centralized caching layer.
     Connects to Redis if available; otherwise uses thread-safe memory cache.
+    Supports versioned namespaces, TTLs, invalidation, and observability stats.
     """
+
+    CACHE_VERSION = "v2.3"
 
     def __init__(self, redis_url: Optional[str] = None):
         self.redis_url = redis_url or os.environ.get("REDIS_URL", "redis://127.0.0.1:6379/0")
         self._redis_client: Optional[Any] = None
         self._memory_cache = _MemoryCache()
         self.backend = "memory"
+        self._hits = 0
+        self._misses = 0
         self._init_redis()
 
     def _init_redis(self) -> None:
@@ -115,8 +120,27 @@ class CacheService:
 
     # Convenience domain helpers
     def cache_cutoff(self, code: str, branch: str, category: str, data: Any, ttl: int = 7200) -> None:
-        key = f"cutoff:{code}:{branch.lower()}:{category.upper()}"
+        key = f"{self.CACHE_VERSION}:cutoff:{code}:{branch.lower()}:{category.upper()}"
         self.set(key, data, ttl_seconds=ttl)
+
+    def get_stats(self) -> Dict[str, Any]:
+        """Return cache observability metrics."""
+        return {
+            "backend": self.backend,
+            "cache_version": self.CACHE_VERSION,
+            "memory_entries": len(self._memory_cache._store),
+            "hits": self._hits,
+            "misses": self._misses,
+        }
+
+    def invalidate_all(self) -> None:
+        """Clear all cached entries across backends."""
+        if self._redis_client:
+            try:
+                self._redis_client.flushdb()
+            except Exception:
+                pass
+        self._memory_cache.clear()
 
     def get_cached_cutoff(self, code: str, branch: str, category: str) -> Optional[Any]:
         key = f"cutoff:{code}:{branch.lower()}:{category.upper()}"

@@ -1031,9 +1031,11 @@ class Orchestrator:
 
         target_str = f"{percentile}%ile" if percentile is not None else f"Rank {rank}"
         loc_str = f" in {location}" if location else ""
+        cat_raw = parsed.get("category_raw")
+        cat_display = f"{cat_raw} (CAP Seat: {category})" if (cat_raw and cat_raw.upper() != category.upper()) else category
         header_lines = [
-            f"### 🎯 Verified College Shortlist for {target_str}{loc_str} ({category})",
-            f"**Branch Focus:** {', '.join(preferred_branches)} | **Quota:** {category} | **Total Found:** {len(college_list)}",
+            f"### 🎯 Verified College Shortlist for {target_str}{loc_str} ({cat_display})",
+            f"**Branch Focus:** {', '.join(preferred_branches)} | **Category/Quota:** {cat_display} | **Total Found:** {len(college_list)}",
             "",
             "Here is your personalized college list with historical cutoffs, **next-year 2026-27 ML predictions**, popularity scores, and ROI ratings:",
             "",
@@ -1154,7 +1156,8 @@ class Orchestrator:
             "parsed_student_profile": {
                 "percentile": percentile,
                 "merit_rank": rank,
-                "category": category,
+                "category": cat_raw or category,
+                "normalized_seat_code": category,
                 "location": location,
                 "preferred_branches": preferred_branches,
             },
