@@ -230,7 +230,7 @@ export default function MobileLandingScreen() {
             <View style={styles.resumeLeft}>
               <Text style={styles.resumeKicker}>SAVED PROFILE READY</Text>
               <Text style={styles.resumeTitle}>
-                {profile.name || 'Student'} · {profile.percentile}%ile ({profile.category}) · {completion}% checklist
+                {profile.name || 'Student'} · {profile.percentile}%ile ({profile.category}) · {Math.round(completion * 100)}% profile
               </Text>
             </View>
             <Ionicons name="arrow-forward-circle" size={24} color={Theme.ink} />

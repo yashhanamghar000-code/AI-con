@@ -36,6 +36,14 @@ export default function MobileOnboardingScreen() {
         return;
       }
     }
+    if (step === 3 && branches.length === 0) {
+      setErr('Select at least one branch.');
+      return;
+    }
+    if (step === 4 && locations.length === 0) {
+      setErr('Select at least one city.');
+      return;
+    }
     if (step < 4) {
       setStep(step + 1);
       return;
@@ -49,7 +57,7 @@ export default function MobileOnboardingScreen() {
       category,
       branches,
       locations,
-      district: locations[0] === 'Anywhere in Maharashtra' ? 'Maharashtra' : locations[0] || 'Pune',
+      district: locations[0] === 'Anywhere in Maharashtra' ? 'Maharashtra' : locations[0] || '',
       is_confirmed: true,
     });
     router.replace('/(tabs)/home');
@@ -119,6 +127,7 @@ export default function MobileOnboardingScreen() {
               </Pressable>
             ))}
           </View>
+          {!!err && <Text style={styles.err}>{err}</Text>}
         </View>
       )}
 
@@ -132,6 +141,7 @@ export default function MobileOnboardingScreen() {
               </Pressable>
             ))}
           </View>
+          {!!err && <Text style={styles.err}>{err}</Text>}
         </View>
       )}
 

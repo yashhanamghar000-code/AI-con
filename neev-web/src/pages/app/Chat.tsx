@@ -310,9 +310,9 @@ export default function Chat() {
           'Explain CAP Round 1 Freeze vs Float rules',
         ]
       : [
-          'Suggest Computer Engineering colleges in Pune for 94.5 percentile OPEN',
+          'Explain MHT-CET CAP Round 1 Freeze vs Float rules',
+          'What documents are required for TFWS fee waiver?',
           'Compare COEP vs PICT for Computer Engineering',
-          'Explain CAP Round 1 Freeze vs Float rules',
         ];
 
   return (

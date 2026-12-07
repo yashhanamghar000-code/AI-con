@@ -253,9 +253,9 @@ export default function MobileChatScreen() {
           'Explain CAP Round 1 Freeze vs Float rules',
         ]
       : [
-          'Suggest Computer Engineering colleges in Pune for 94.5 percentile OPEN',
+          'Explain MHT-CET CAP Round 1 Freeze vs Float rules',
+          'What documents are required for TFWS fee waiver?',
           'Compare COEP vs PICT for Computer Engineering',
-          'Explain CAP Round 1 Freeze vs Float rules',
         ];
 
   return (
@@ -279,6 +279,15 @@ export default function MobileChatScreen() {
               {profile.percentile != null ? `${profile.percentile.toFixed(2)}%` : 'Set Score'} · {profile.category}
             </Text>
           </Pressable>
+          {msgs.length > 0 && (
+            <Pressable
+              accessibilityLabel="Clear chat messages"
+              style={styles.ctxChip}
+              onPress={() => setMsgs([])}
+            >
+              <Ionicons name="trash-outline" size={14} color={Theme.ink} />
+            </Pressable>
+          )}
         </View>
 
         {/* Active Profile Context Strip */}

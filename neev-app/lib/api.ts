@@ -97,13 +97,18 @@ export type ChatApiResponse = {
 
 const KEYS = {
   apiUrl: 'neev_app_api_url',
-  token: 'neev_app_token',
-  user: 'neev_app_user',
-  profile: 'neev_app_profile',
-  shortlist: 'neev_app_shortlist',
-  bookmarks: 'neev_app_bookmarks',
-  docs: 'neev_app_docs',
+  deviceId: 'neev_app_device_id',
+  token: 'neev_app_token_v2',
+  user: 'neev_app_user_v2',
+  profile: 'neev_app_profile_v2',
+  shortlist: 'neev_app_shortlist_v2',
+  bookmarks: 'neev_app_bookmarks_v2',
+  docs: 'neev_app_docs_v2',
 };
+
+function makeAnonId(): string {
+  return `anon_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 8)}`;
+}
 
 export function resolveDefaultApiUrl(): string {
   const envUrl = process.env.EXPO_PUBLIC_API_URL;
@@ -123,21 +128,29 @@ export function resolveDefaultApiUrl(): string {
 }
 
 let customApiUrl: string | null = null;
+let cachedDeviceId: string | null = null;
 let cachedToken: string | null = null;
 let cachedUser: UserRecord | null = null;
 
 export async function hydrateSession() {
   try {
-    const [u, t, usr] = await Promise.all([
+    const [u, devId, t, usr] = await Promise.all([
       AsyncStorage.getItem(KEYS.apiUrl),
+      AsyncStorage.getItem(KEYS.deviceId),
       AsyncStorage.getItem(KEYS.token),
       AsyncStorage.getItem(KEYS.user),
     ]);
     if (u) customApiUrl = u;
+    if (devId && devId !== 'guest') {
+      cachedDeviceId = devId;
+    } else {
+      cachedDeviceId = makeAnonId();
+      await AsyncStorage.setItem(KEYS.deviceId, cachedDeviceId);
+    }
     cachedToken = t;
     cachedUser = usr ? (JSON.parse(usr) as UserRecord) : null;
   } catch {
-    // ignore
+    cachedDeviceId = cachedDeviceId || makeAnonId();
   }
 }
 
@@ -149,7 +162,9 @@ export const session = {
     return cachedUser;
   },
   get userId(): string {
-    return cachedUser?.id || 'guest';
+    if (cachedUser?.id) return cachedUser.id;
+    if (!cachedDeviceId) cachedDeviceId = makeAnonId();
+    return cachedDeviceId;
   },
   get apiUrl(): string {
     return (customApiUrl || resolveDefaultApiUrl()).replace(/\/$/, '');
@@ -169,7 +184,27 @@ export const session = {
   async clear() {
     cachedToken = null;
     cachedUser = null;
+    cachedDeviceId = makeAnonId();
+    await AsyncStorage.setItem(KEYS.deviceId, cachedDeviceId);
     await AsyncStorage.multiRemove([KEYS.token, KEYS.user, KEYS.profile]);
+  },
+  async resetAll() {
+    cachedToken = null;
+    cachedUser = null;
+    cachedDeviceId = makeAnonId();
+    await AsyncStorage.setItem(KEYS.deviceId, cachedDeviceId);
+    await AsyncStorage.multiRemove([
+      KEYS.token,
+      KEYS.user,
+      KEYS.profile,
+      KEYS.shortlist,
+      KEYS.bookmarks,
+      KEYS.docs,
+      'neev_app_profile',
+      'neev_app_shortlist',
+      'neev_app_bookmarks',
+      'neev_app_docs',
+    ]);
   },
 };
 
@@ -179,28 +214,28 @@ export const localStore = {
       const raw = await AsyncStorage.getItem(KEYS.profile);
       const saved = raw ? (JSON.parse(raw) as Partial<StudentProfile>) : null;
       return {
-        user_id: cachedUser?.id || saved?.user_id || 'guest',
+        user_id: cachedUser?.id || saved?.user_id || session.userId,
         name: saved?.name || cachedUser?.name || '',
         role: saved?.role || 'student',
         exam: saved?.exam || 'MHT-CET',
         percentile: typeof saved?.percentile === 'number' ? saved.percentile : null,
         category: saved?.category || 'OPEN',
-        district: saved?.district || 'Pune',
-        branches: Array.isArray(saved?.branches) && saved.branches.length ? saved.branches : ['Computer Engineering'],
-        locations: Array.isArray(saved?.locations) && saved.locations.length ? saved.locations : ['Pune'],
+        district: saved?.district || '',
+        branches: Array.isArray(saved?.branches) ? saved.branches : [],
+        locations: Array.isArray(saved?.locations) ? saved.locations : [],
         is_confirmed: Boolean(saved?.is_confirmed),
       };
     } catch {
       return {
-        user_id: cachedUser?.id || 'guest',
+        user_id: session.userId,
         name: cachedUser?.name || '',
         role: 'student',
         exam: 'MHT-CET',
         percentile: null,
         category: 'OPEN',
-        district: 'Pune',
-        branches: ['Computer Engineering'],
-        locations: ['Pune'],
+        district: '',
+        branches: [],
+        locations: [],
         is_confirmed: false,
       };
     }
@@ -361,9 +396,9 @@ export const api = {
       exam: String(aInfo.exam || 'MHT-CET'),
       percentile: pctNum != null && !Number.isNaN(pctNum) ? pctNum : null,
       category: String(aInfo.category || pInfo.category || 'OPEN'),
-      district: String(pInfo.district || ((iInfo.locations as string[] | undefined)?.[0]) || 'Pune'),
-      branches: Array.isArray(iInfo.branches) && iInfo.branches.length ? (iInfo.branches as string[]) : ['Computer Engineering'],
-      locations: Array.isArray(iInfo.locations) && iInfo.locations.length ? (iInfo.locations as string[]) : ['Pune'],
+      district: String(pInfo.district || ((iInfo.locations as string[] | undefined)?.[0]) || ''),
+      branches: Array.isArray(iInfo.branches) ? (iInfo.branches as string[]) : [],
+      locations: Array.isArray(iInfo.locations) ? (iInfo.locations as string[]) : [],
       is_confirmed: Boolean(raw.is_confirmed),
     });
   },

@@ -72,7 +72,8 @@ export default function HomeDashboardScreen() {
         <View style={styles.inkCard}>
           <View style={styles.rowBetween}>
             <Text style={styles.monoDark}>
-              {profile.exam} · {profile.category} · {profile.locations[0] || profile.district}
+              {profile.exam} · {profile.category}
+              {profile.locations[0] || profile.district ? ` · ${profile.locations[0] || profile.district}` : ''}
             </Text>
             <Pressable style={styles.darkPill} onPress={() => router.push('/(tabs)/profile')}>
               <Text style={styles.darkPillText}>Edit</Text>
@@ -94,11 +95,13 @@ export default function HomeDashboardScreen() {
           )}
 
           <View style={styles.chipRow}>
-            {[profile.category, ...profile.branches.slice(0, 2), ...profile.locations.slice(0, 1)].map((t) => (
-              <View key={t} style={styles.inkChip}>
-                <Text style={styles.inkChipText}>{t}</Text>
-              </View>
-            ))}
+            {[profile.category, ...profile.branches.slice(0, 2), ...profile.locations.slice(0, 1)]
+              .filter(Boolean)
+              .map((t) => (
+                <View key={t} style={styles.inkChip}>
+                  <Text style={styles.inkChipText}>{t}</Text>
+                </View>
+              ))}
           </View>
 
           <View style={styles.progressRow}>
@@ -123,7 +126,7 @@ export default function HomeDashboardScreen() {
           <View style={styles.fakeInput}>
             <Text numberOfLines={1} style={styles.fakeInputText}>
               {profile.percentile != null
-                ? `Suggest ${profile.branches[0]} colleges in ${profile.locations[0]} for ${profile.percentile.toFixed(2)}%`
+                ? `Suggest ${profile.branches[0] || 'engineering'} colleges${profile.locations[0] ? ` in ${profile.locations[0]}` : ''} for ${profile.percentile.toFixed(2)}%`
                 : 'Ask for verified cutoffs, fees, or CAP guidance…'}
             </Text>
             <View style={styles.sendCircle}>

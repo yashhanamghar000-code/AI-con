@@ -26,7 +26,8 @@ export function Journey() {
         <div>
           <h1 className="font-display text-m-h2 lg:text-h2">Admission Journey</h1>
           <p className="text-body-s text-muted">
-            {profile.exam} · {profile.category} · {profile.locations.join(', ')}
+            {profile.exam} · {profile.category}
+            {profile.locations.length ? ` · ${profile.locations.join(', ')}` : ''}
           </p>
         </div>
       </header>

@@ -80,7 +80,8 @@ export default function Dashboard() {
             <motion.section variants={fadeUp} className="flex flex-col gap-3.5 rounded-lg bg-ink p-6 text-paper">
               <div className="flex items-center justify-between">
                 <p className="font-mono text-mono-s uppercase text-muted-dark">
-                  {profile.exam} · {profile.category} · {profile.locations.join(', ')}
+                  {profile.exam} · {profile.category}
+                  {profile.locations.length ? ` · ${profile.locations.join(', ')}` : ''}
                 </p>
                 <Link to="/app/profile">
                   <Chip tone="dark">Edit Profile</Chip>

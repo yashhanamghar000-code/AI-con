@@ -21,7 +21,7 @@ const LOCATIONS = ['Pune', 'Mumbai', 'Nagpur', 'Nashik', 'Aurangabad', 'Anywhere
 export default function Profile() {
   const nav = useNavigate();
   const user = session.user;
-  const { profile, completion, updateProfile } = useStudent();
+  const { profile, completion, updateProfile, refreshProfile } = useStudent();
 
   const [name, setName] = useState(profile.name || user?.name || '');
   const [percentile, setPercentile] = useState(profile.percentile != null ? String(profile.percentile) : '');
@@ -157,17 +157,34 @@ export default function Profile() {
         <Icon name="shield" size={18} />
         Your details are stored securely and used only to filter cutoffs, MahaDBT concessions, and CAP document checklists.
       </p>
-      {user && (
+      <div className="flex flex-wrap gap-3">
         <Button
           variant="outline"
-          onClick={() => {
-            session.clear();
-            nav('/');
+          onClick={async () => {
+            session.resetAll();
+            await refreshProfile();
+            setName('');
+            setPercentile('');
+            setCategory('OPEN');
+            setBranches([]);
+            setLocations([]);
+            setSavedMsg('Cleared cached profile & local data.');
           }}
         >
-          Log out
+          Clear Cached Data &amp; Reset
         </Button>
-      )}
+        {user && (
+          <Button
+            variant="outline"
+            onClick={() => {
+              session.clear();
+              nav('/');
+            }}
+          >
+            Log out
+          </Button>
+        )}
+      </div>
     </Page>
   );
 }

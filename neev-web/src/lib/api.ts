@@ -103,13 +103,22 @@ export type ChatApiResponse = {
 const API_BASE = (import.meta.env.VITE_API_URL as string | undefined)?.replace(/\/$/, '') || '';
 
 const KEYS = {
-  token: 'neev_token',
-  user: 'neev_user',
-  profile: 'neev_profile',
-  shortlist: 'neev_shortlist_codes',
-  bookmarks: 'neev_bookmarked_codes',
-  docs: 'neev_doc_checked',
+  deviceId: 'neev_device_id',
+  token: 'neev_token_v2',
+  user: 'neev_user_v2',
+  profile: 'neev_profile_v2',
+  shortlist: 'neev_shortlist_codes_v2',
+  bookmarks: 'neev_bookmarked_codes_v2',
+  docs: 'neev_doc_checked_v2',
 };
+
+function getOrCreateDeviceId(): string {
+  const existing = localStorage.getItem(KEYS.deviceId);
+  if (existing && existing !== 'guest') return existing;
+  const fresh = `anon_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 8)}`;
+  localStorage.setItem(KEYS.deviceId, fresh);
+  return fresh;
+}
 
 function readJson<T>(key: string, fallback: T): T {
   try {
@@ -128,7 +137,7 @@ export const session = {
     return readJson<UserRecord | null>(KEYS.user, null);
   },
   get userId(): string {
-    return this.user?.id || 'guest';
+    return this.user?.id || getOrCreateDeviceId();
   },
   set(token: string, user: UserRecord) {
     localStorage.setItem(KEYS.token, token);
@@ -138,6 +147,18 @@ export const session = {
     localStorage.removeItem(KEYS.token);
     localStorage.removeItem(KEYS.user);
     localStorage.removeItem(KEYS.profile);
+    const fresh = `anon_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 8)}`;
+    localStorage.setItem(KEYS.deviceId, fresh);
+  },
+  resetAll() {
+    this.clear();
+    localStorage.removeItem(KEYS.shortlist);
+    localStorage.removeItem(KEYS.bookmarks);
+    localStorage.removeItem(KEYS.docs);
+    localStorage.removeItem('neev_profile');
+    localStorage.removeItem('neev_shortlist_codes');
+    localStorage.removeItem('neev_bookmarked_codes');
+    localStorage.removeItem('neev_doc_checked');
   },
 };
 
@@ -146,15 +167,15 @@ export const localStore = {
     const user = session.user;
     const saved = readJson<Partial<StudentProfile> | null>(KEYS.profile, null);
     return {
-      user_id: user?.id || saved?.user_id || 'guest',
+      user_id: user?.id || saved?.user_id || session.userId,
       name: saved?.name || user?.name || '',
       role: saved?.role || 'student',
       exam: saved?.exam || 'MHT-CET',
       percentile: typeof saved?.percentile === 'number' ? saved.percentile : null,
       category: saved?.category || 'OPEN',
-      district: saved?.district || 'Pune',
-      branches: Array.isArray(saved?.branches) && saved.branches.length ? saved.branches : ['Computer Engineering'],
-      locations: Array.isArray(saved?.locations) && saved.locations.length ? saved.locations : ['Pune'],
+      district: saved?.district || '',
+      branches: Array.isArray(saved?.branches) ? saved.branches : [],
+      locations: Array.isArray(saved?.locations) ? saved.locations : [],
       is_confirmed: Boolean(saved?.is_confirmed),
     };
   },
@@ -315,9 +336,9 @@ export const api = {
         exam: String(aInfo.exam || 'MHT-CET'),
         percentile: pctNum != null && !Number.isNaN(pctNum) ? pctNum : null,
         category: String(aInfo.category || pInfo.category || 'OPEN'),
-        district: String(pInfo.district || ((iInfo.locations as string[] | undefined)?.[0]) || 'Pune'),
-        branches: Array.isArray(iInfo.branches) && iInfo.branches.length ? (iInfo.branches as string[]) : ['Computer Engineering'],
-        locations: Array.isArray(iInfo.locations) && iInfo.locations.length ? (iInfo.locations as string[]) : ['Pune'],
+        district: String(pInfo.district || ((iInfo.locations as string[] | undefined)?.[0]) || ''),
+        branches: Array.isArray(iInfo.branches) ? (iInfo.branches as string[]) : [],
+        locations: Array.isArray(iInfo.locations) ? (iInfo.locations as string[]) : [],
         is_confirmed: Boolean(raw.is_confirmed),
       });
     }

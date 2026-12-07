@@ -1,5 +1,5 @@
 import { useRouter } from 'expo-router';
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Theme } from '@/constants/Theme';
@@ -12,7 +12,7 @@ const LOCATIONS = ['Pune', 'Mumbai', 'Nagpur', 'Nashik', 'Anywhere in Maharashtr
 
 export default function MobileProfileScreen() {
   const router = useRouter();
-  const { profile, completion, updateProfile, refreshProfile } = useStudent();
+  const { profile, completion, updateProfile, refreshProfile, resetProfile } = useStudent();
 
   const [name, setName] = useState(profile.name || session.user?.name || '');
   const [percentile, setPercentile] = useState(profile.percentile != null ? String(profile.percentile) : '');
@@ -21,6 +21,14 @@ export default function MobileProfileScreen() {
   const [locations, setLocations] = useState<string[]>(profile.locations);
   const [apiUrl, setApiUrl] = useState(session.apiUrl);
   const [statusMsg, setStatusMsg] = useState('');
+
+  useEffect(() => {
+    setName(profile.name || session.user?.name || '');
+    setPercentile(profile.percentile != null ? String(profile.percentile) : '');
+    setCategory(profile.category || 'OPEN');
+    setBranches(profile.branches);
+    setLocations(profile.locations);
+  }, [profile]);
 
   const toggle = (list: string[], setList: (x: string[]) => void, val: string) => {
     const next = list.includes(val) ? list.filter((x) => x !== val) : [...list, val];
@@ -126,6 +134,16 @@ export default function MobileProfileScreen() {
 
         <Pressable style={styles.logoutBtn} onPress={() => router.push('/')}>
           <Text style={styles.outlineText}>View Welcome Landing Page</Text>
+        </Pressable>
+
+        <Pressable
+          style={styles.logoutBtn}
+          onPress={async () => {
+            await resetProfile();
+            setStatusMsg('Cleared cached profile & local data.');
+          }}
+        >
+          <Text style={styles.outlineText}>Clear Cached Data &amp; Reset</Text>
         </Pressable>
 
         {session.user && (
