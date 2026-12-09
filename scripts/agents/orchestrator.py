@@ -9,9 +9,19 @@ Orchestrator: routes admission and college questions to the appropriate agent.
 """
 from __future__ import annotations
 
+import logging
 import re
+import sys
 from pathlib import Path
 from typing import Any, Callable, Dict, List, Optional, Set, Tuple
+
+_log = logging.getLogger("neev.orchestrator")
+
+try:
+    from neev_backend.services.chat import guardrails as _guardrails
+except ImportError:  # pragma: no cover - run from scripts/ without the project root on sys.path
+    sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
+    from neev_backend.services.chat import guardrails as _guardrails
 
 # Support direct and relative imports
 try:
@@ -1881,7 +1891,7 @@ class Orchestrator:
         system = (
             "You are an admission decision-support assistant for Maharashtra engineering admissions (MHT-CET CAP).\n"
             "Follow these strict rules:\n"
-            "1. Answer ONLY using the facts present in the EVIDENCE section below.\n"
+            "1. Answer ONLY using the facts present in the EVIDENCE section (inside <evidence>).\n"
             "2. Every factual statement must cite its exact source using the EXACT bracketed identifier tag supplied at the beginning of each evidence item "
             "(for example, copy verbatim the tag from evidence like [EV-01002-COMP-GOPENS-R1] or [2020-21:01002:100224210:na:GOPENS:R1:S1]). "
             "Never invent, shorten, modify, or rewrite citation identifiers. "
@@ -1892,23 +1902,27 @@ class Orchestrator:
             "4. NEVER invent, extrapolate, or approximate admission cutoffs, ranks, percentiles, or seat allocations.\n"
             "5. If the evidence states that cutoff data is unavailable, report that cutoffs are unavailable.\n"
             "6. Never guarantee or promise admission."
+            + _guardrails.SYSTEM_PROMPT_GUARD
         )
-        user = (
-            f"EVIDENCE:\n{evidence}\n\n"
-            f"QUESTION: {question}\n\n"
-            "Instructions: Answer using only facts from the evidence above. "
+        user = _guardrails.build_guarded_user_prompt(
+            evidence, question,
+            "Instructions: Answer the student question using only facts from the evidence above. "
             "For every fact, include the exact bracketed citation tag copied verbatim from the evidence. "
-            "Do not alter or rewrite citation tags."
+            "Do not alter or rewrite citation tags.",
         )
 
         try:
             raw_answer = self.llm_call(system, user)
             payload["status"] = "answered"
             payload["answer"] = normalize_citations(raw_answer, evidence, intent=intent)
+            payload["answer_source"] = "llm"  # lets the chat service apply output grounding checks
         except Exception as exc:
+            _log.warning("LLM generation failed: %s", exc)
             payload["status"] = "llm_error"
-            payload["error"] = str(exc)
-            payload["message"] = f"Local LLM generation failed: {exc}"
+            payload["error"] = str(exc)  # internal only; never returned to clients
+            # Internal details (hosts, model names) stay in the logs, never in the user-facing message.
+            payload["message"] = ("I couldn't write a full answer right now, so here are the verified records "
+                                  "I found for your question.")
         return payload
 
     def evaluate_student(

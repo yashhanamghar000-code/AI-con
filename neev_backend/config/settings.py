@@ -5,7 +5,11 @@ Configuration and Environment Settings for Neev Backend.
 All runtime configuration comes from environment variables (optionally loaded
 from a local `.env` file). There are no hardcoded secrets:
 
-* In `production`/`staging`, a missing or weak `JWT_SECRET` aborts startup.
+* Fail closed: `ENVIRONMENT` defaults to `production`, and any value other than
+  `development`/`test` (e.g. a typo like `prod`) gets the strict production
+  behaviour. Debug conveniences (demo tokens, open docs, LAN CORS, reset tokens
+  in API responses) exist only when development/test is chosen explicitly.
+* In strict environments, a missing or weak `JWT_SECRET` aborts startup.
 * In `development`/`test`, a random secret is generated once and persisted to
   `.secrets/dev_jwt_secret` (gitignored) so tokens survive restarts and are
   shared by all local workers.
@@ -28,7 +32,12 @@ DEV_SECRET_FILE = BASE_DIR / ".secrets" / "dev_jwt_secret"
 
 _log = logging.getLogger("neev.settings")
 
-STRICT_ENVIRONMENTS = {"production", "staging"}
+STRICT_ENVIRONMENTS = {"production", "staging"}  # documented values; anything not relaxed is strict
+RELAXED_ENVIRONMENTS = {"development", "test"}
+
+
+def is_strict_environment(environment: str) -> bool:
+    return (environment or "").strip().lower() not in RELAXED_ENVIRONMENTS
 
 
 def _load_dotenv(path: Path) -> None:
@@ -83,11 +92,11 @@ def _env_list(name: str, default: List[str]) -> List[str]:
 def _resolve_jwt_secret(environment: str) -> str:
     secret = _env("JWT_SECRET")
     if secret:
-        if environment in STRICT_ENVIRONMENTS and len(secret) < 32:
+        if is_strict_environment(environment) and len(secret) < 32:
             raise RuntimeError("JWT_SECRET must be at least 32 characters in production/staging.")
         return secret
 
-    if environment in STRICT_ENVIRONMENTS:
+    if is_strict_environment(environment):
         raise RuntimeError(
             "JWT_SECRET is not set. Refusing to start in a production-like environment "
             "without an injected signing secret (see .env.example)."
@@ -128,7 +137,7 @@ class Settings:
     def __init__(self) -> None:
         self.APP_NAME: str = "Neev AI College & Career Foundation"
         self.APP_VERSION: str = _env("APP_VERSION", "2.3.0")
-        self.ENVIRONMENT: str = (_env("ENVIRONMENT", "development") or "development").lower()
+        self.ENVIRONMENT: str = (_env("ENVIRONMENT", "production") or "production").strip().lower()
 
         # --- Security & tokens -------------------------------------------------
         self.JWT_SECRET: str = _resolve_jwt_secret(self.ENVIRONMENT)
@@ -141,10 +150,18 @@ class Settings:
         self.JWT_EXPIRATION_DAYS: int = _env_int("JWT_EXPIRATION_DAYS", 7)
         # `aicon_token_*` / `neev_token_*` demo tokens: never accepted in production.
         self.ALLOW_DEMO_TOKENS: bool = _env_bool(
-            "ALLOW_DEMO_TOKENS", self.ENVIRONMENT not in STRICT_ENVIRONMENTS
-        ) and self.ENVIRONMENT not in STRICT_ENVIRONMENTS
+            "ALLOW_DEMO_TOKENS", not self.is_production
+        ) and not self.is_production
         self.PASSWORD_MIN_LENGTH: int = _env_int("PASSWORD_MIN_LENGTH", 8)
+        # Admins are identified by server-generated user ids (or the DB `role` column, see
+        # scripts/manage_roles.py). Emails are NOT trusted: sign-up does not verify email ownership,
+        # so anyone could register an admin's address first and inherit the role.
+        self.ADMIN_USER_IDS: List[str] = _env_list("ADMIN_USER_IDS", [])
         self.ADMIN_EMAILS: List[str] = [e.lower() for e in _env_list("ADMIN_EMAILS", [])]
+        if self.ADMIN_EMAILS:
+            _log.error("ADMIN_EMAILS is no longer honoured (email ownership is not verified). "
+                       "Promote admins with `python scripts/manage_roles.py promote <email>` "
+                       "or list their user ids in ADMIN_USER_IDS.")
 
         # --- HTTP / transport --------------------------------------------------
         self.CORS_ORIGINS: List[str] = _env_list(
@@ -166,6 +183,8 @@ class Settings:
         self.RATE_LIMIT_PDF_PER_MIN: int = _env_int("RATE_LIMIT_PDF_PER_MIN", 10)
         self.RATE_LIMIT_DEFAULT_PER_MIN: int = _env_int("RATE_LIMIT_DEFAULT_PER_MIN", 120)
         self.TRUST_PROXY_HEADERS: bool = _env_bool("TRUST_PROXY_HEADERS", False)
+        # Number of reverse proxies you operate in front of the app (nginx = 1; CDN -> LB -> nginx = 3).
+        self.TRUSTED_PROXY_HOPS: int = max(1, _env_int("TRUSTED_PROXY_HOPS", 1))
 
         # --- Chat / AI ---------------------------------------------------------
         self.CHAT_TIMEOUT_SECONDS: int = _env_int("CHAT_TIMEOUT_SECONDS", 60)
@@ -204,7 +223,7 @@ class Settings:
 
     @property
     def is_production(self) -> bool:
-        return getattr(self, "ENVIRONMENT", "development") in STRICT_ENVIRONMENTS
+        return is_strict_environment(getattr(self, "ENVIRONMENT", "production"))
 
 
 settings = Settings()

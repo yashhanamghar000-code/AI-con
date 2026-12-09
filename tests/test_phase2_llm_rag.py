@@ -342,7 +342,9 @@ class TestOrchestratorLLMIntegration(unittest.TestCase):
 
         self.assertEqual(res["status"], "llm_error")
         self.assertIn("Failed to connect to local Ollama daemon", res["error"])
-        self.assertIn("Local LLM generation failed", res["message"])
+        # User-facing message must not leak internal hosts / model names.
+        self.assertNotIn("localhost", res["message"])
+        self.assertIn("verified records", res["message"])
         # Crucial: evidence is still preserved for the user/system!
         self.assertIn("Sant Gadge Baba Amravati University", res["evidence"])
         self.assertEqual(res["matched_college"], "Government College of Engineering, Amravati")

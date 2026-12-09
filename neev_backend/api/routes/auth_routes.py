@@ -95,7 +95,7 @@ def forgot_password(req: ForgotPasswordRequest, request: Request, auth_service=D
     token = auth_service.request_password_reset(req.email, ip=get_client_ip(request))
     body = {"success": True,
             "message": "If an account exists for that email, a reset link has been sent."}
-    if token and settings.ENVIRONMENT in ("development", "test") and not settings.SMTP_HOST:
+    if token and not settings.is_production and not settings.SMTP_HOST:
         body["debug_reset_token"] = token  # local development only
     return body
 

@@ -157,8 +157,14 @@ class TestRBAC(_Base):
         self.assertEqual(self.client.get("/api/admin/stats", headers=self.bearer(user["token"])).status_code, 403)
 
         email = _email("admin")
+        # Registering an address listed in ADMIN_EMAILS must NOT grant admin (email ownership is unverified).
         with mock.patch.object(settings, "ADMIN_EMAILS", [email]):
             r = self.client.post("/api/auth/register", json={"name": "Admin", "email": email, "password": "Adm1nPass99"})
+            self.assertEqual(r.json()["user"]["role"], "student")
+            self.assertEqual(self.client.get("/api/admin/stats", headers=self.bearer(r.json()["token"])).status_code, 403)
+        admin_id = r.json()["user"]["id"]
+        with mock.patch.object(settings, "ADMIN_USER_IDS", [admin_id]):
+            r = self.client.post("/api/auth/login", json={"email": email, "password": "Adm1nPass99"})
             self.assertEqual(r.json()["user"]["role"], "admin")
             h = self.bearer(r.json()["token"])
             stats = self.client.get("/api/admin/stats", headers=h)

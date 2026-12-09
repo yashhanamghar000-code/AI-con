@@ -11,6 +11,7 @@ Generates an audited, professional PDF admission report containing:
 from __future__ import annotations
 
 import io
+from xml.sax.saxutils import escape as _xml_escape
 from typing import Any, Dict, List, Optional
 
 from reportlab.lib import colors
@@ -117,18 +118,23 @@ def generate_college_list_pdf(
     story.append(HRFlowable(width="100%", thickness=1.5, color=colors.HexColor('#2563EB'), spaceAfter=8))
 
     # Context / Filter Summary Box
-    context_text = f"<b>Query / Goal:</b> {query_title}<br/>"
+    # User-controlled text is escaped: ReportLab Paragraph parses markup, and an <img src=...> tag would make
+    # the server fetch arbitrary URLs/files (SSRF).
+    def _e(v: Any) -> str:
+        return _xml_escape(str(v))
+
+    context_text = f"<b>Query / Goal:</b> {_e(query_title)}<br/>"
     ctx_parts = []
     if user_context:
         if user_context.get("percentile"):
-            ctx_parts.append(f"<b>CET Percentile:</b> {user_context['percentile']}%ile")
+            ctx_parts.append(f"<b>CET Percentile:</b> {_e(user_context['percentile'])}%ile")
         if user_context.get("category"):
-            ctx_parts.append(f"<b>Seat Quota:</b> {user_context['category']}")
+            ctx_parts.append(f"<b>Seat Quota:</b> {_e(user_context['category'])}")
         if user_context.get("location"):
-            ctx_parts.append(f"<b>Location Scope:</b> {user_context['location']}")
+            ctx_parts.append(f"<b>Location Scope:</b> {_e(user_context['location'])}")
         if user_context.get("preferred_branches"):
             b_list = user_context['preferred_branches']
-            b_str = ", ".join(b_list) if isinstance(b_list, list) else str(b_list)
+            b_str = _e(", ".join(map(str, b_list)) if isinstance(b_list, list) else str(b_list))
             ctx_parts.append(f"<b>Preferred Branches:</b> {b_str}")
     if ctx_parts:
         context_text += " &nbsp;|&nbsp; ".join(ctx_parts)

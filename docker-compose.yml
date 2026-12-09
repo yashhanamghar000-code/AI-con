@@ -13,7 +13,9 @@ services:
       REDIS_URL: redis://redis:6379/0
       TRUST_PROXY_HEADERS: "true"
     ports:
-      - "8000:8000"
+      # Loopback only: the public entry point is nginx (:80). Exposing 8000 would let clients
+      # bypass the proxy and spoof X-Forwarded-For (rate-limit bypass).
+      - "127.0.0.1:8000:8000"
     depends_on:
       postgres:
         condition: service_healthy

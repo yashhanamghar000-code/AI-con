@@ -119,6 +119,9 @@ async def lifespan(_app: FastAPI):
     logger.info("Neev API starting", extra={"environment": settings.ENVIRONMENT, "version": settings.APP_VERSION,
                                             "database": "postgresql" if container.db_manager.is_postgres else "sqlite",
                                             "cache": get_cache_service().backend})
+    if not settings.is_production:
+        logger.warning("Running with ENVIRONMENT=%s: demo tokens, API docs, LAN CORS and password-reset tokens "
+                       "in API responses are ENABLED. Never expose this instance publicly.", settings.ENVIRONMENT)
     if settings.is_production and get_cache_service().backend != "redis":
         logger.warning("Production is running WITHOUT Redis: rate limits, token revocation and PDF "
                        "reports are per-process. Set REDIS_URL.")

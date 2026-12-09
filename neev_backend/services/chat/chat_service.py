@@ -20,6 +20,7 @@ from neev_backend.core import metrics
 from neev_backend.core.interfaces.repository_interface import IChatRepository, IProfileRepository, IUserRepository
 from neev_backend.core.interfaces.auth_interface import ITokenProvider
 from neev_backend.core.interfaces.chat_interface import IContextBuilder
+from neev_backend.services.chat import guardrails
 
 logger = logging.getLogger("neev.chat")
 GUEST_ID = "guest"
@@ -321,7 +322,9 @@ class ChatService:
                 with urllib.request.urlopen(req, timeout=0.8) as resp:
                     if resp.status == 200:
                         from scripts.rag_pipeline import call_llm
-                        llm_call = lambda sys_p, usr_p: call_llm(sys_p, usr_p, model="qwen2.5:7b")
+                        llm_call = lambda sys_p, usr_p: call_llm(sys_p, usr_p, model="qwen2.5:7b",
+                                                                 host=settings.OLLAMA_URL,
+                                                                 timeout=float(settings.CHAT_TIMEOUT_SECONDS))
             except Exception:
                 llm_call = None
 
@@ -371,10 +374,19 @@ class ChatService:
         loaded, nothing is persisted, and conversation memory is keyed by an
         anonymous ``session_id`` (or is stateless when none is sent).
         """
-        clean_query = query.strip()[: settings.CHAT_MAX_QUERY_CHARS]
         claims = claims or self._resolve_identity(raw_token)
         is_authenticated = bool(claims)
         effective_uid = claims["sub"] if claims else GUEST_ID
+
+        # Input guardrails run before anything is logged, persisted, or sent to the LLM.
+        verdict = guardrails.check_input(query, max_chars=settings.CHAT_MAX_QUERY_CHARS)
+        clean_query = verdict.sanitized_query  # PII-redacted, normalised
+        if not clean_query:
+            from neev_backend.core.exceptions import ValidationError
+            raise ValidationError("Empty query provided.")
+        if not verdict.allowed:
+            return self._guardrail_reply(verdict, effective_uid, is_authenticated)
+
         memory_sid = effective_uid if is_authenticated else (
             f"anon:{session_id}" if session_id else f"anon:{uuid.uuid4().hex}"
         )
@@ -431,8 +443,12 @@ class ChatService:
                 query_type = res.get("query_type", "single_college")
                 llm_answer = res.get("answer")
 
-                if message and not llm_answer:
+                if status_val == "llm_error" and evidence:
+                    display_text = message + "\n\n" + _format_evidence_as_answer(res, student_context=student_context)
+                elif message and not llm_answer:
                     display_text = message
+                elif llm_answer and res.get("answer_source") == "llm":
+                    display_text = self._guard_llm_answer(llm_answer, res, clean_query, student_context)
                 elif llm_answer:
                     display_text = llm_answer
                 elif evidence:
@@ -480,7 +496,14 @@ class ChatService:
             if offer_pdf:
                 pdf_url = f"/api/chat/pdf/{report_id}"
 
+        out = guardrails.check_output(display_text, evidence=evidence, question=clean_query)
+        display_text = out.text
+        if verdict.notices:
+            display_text = "\n\n".join([*verdict.notices, display_text])
+
         structured_answer = _build_structured_answer(res, display_text, clean_query, student_context=student_context)
+        if out.flags or verdict.pii_types:
+            structured_answer["guardrails"] = {"output": out.flags, "input_pii_redacted": verdict.pii_types}
 
         if is_authenticated:
             self.chat_repo.add_message(
@@ -511,6 +534,55 @@ class ChatService:
             "shortlist": shortlist_data,
             "student_context_applied": bool(student_context),
             "personalized_for": student_context.get("name") if student_context else None,
+        }
+
+    # ------------------------------------------------------------ guardrails
+    def _guard_llm_answer(self, llm_answer: str, res: Dict[str, Any], question: str,
+                          student_context: Optional[Dict[str, Any]]) -> str:
+        """Reject LLM answers that leak the prompt or cite figures absent from the evidence."""
+        known = set()
+        for key in ("percentile", "percentage"):
+            v = (student_context or {}).get(key)
+            if isinstance(v, (int, float)):
+                known.add(round(float(v), 2))
+        check = guardrails.check_output(llm_answer, evidence=res.get("evidence") or "", question=question,
+                                        llm_generated=True, known_figures=known)
+        if not check.reject_llm_answer:
+            return llm_answer
+        res["guardrail_fallback"] = check.flags
+        if res.get("evidence"):
+            return _format_evidence_as_answer(res, student_context=student_context)
+        return guardrails.PROMPT_LEAK_RESPONSE
+
+    def _guardrail_reply(self, verdict, effective_uid: str, is_authenticated: bool) -> Dict[str, Any]:
+        """Envelope for a refused/redirected query, same shape as a normal answer."""
+        category = verdict.category or "blocked"
+        if is_authenticated and category == "crisis":
+            # Keep the (redacted) exchange so the student's history is coherent; other refusals are not stored.
+            try:
+                self.chat_repo.add_message(user_id=effective_uid, role="user", content=verdict.sanitized_query)
+                self.chat_repo.add_message(user_id=effective_uid, role="assistant", content=verdict.response,
+                                           status="guardrail_crisis", matched_college=None, evidence="")
+            except Exception as e:  # pragma: no cover
+                logger.warning("Could not persist crisis exchange: %s", e)
+        metrics.inc("neev_chat_requests_total", {"status": f"guardrail_{category}", "intent": "guardrail",
+                                                 "authenticated": str(is_authenticated).lower()})
+        follow_ups = ["Suggest colleges for my percentile", "Explain the CAP round process",
+                      "Which documents do I need for CAP?"]
+        structured = {
+            "format_version": "2.0", "intent": "guardrail", "status": f"guardrail_{category}",
+            "title": "Neev AI Guidance", "summary": verdict.response.splitlines()[0],
+            "profile_applied": {}, "tier_summary": None,
+            "sections": [{"heading": "Overview", "items": [l.lstrip("-• ").strip() for l in verdict.response.splitlines() if l.strip()]}],
+            "citations": [], "disclaimer": "", "follow_ups": [] if category == "crisis" else follow_ups,
+            "guardrails": {"input": category, "input_pii_redacted": verdict.pii_types},
+        }
+        return {
+            "profile_note": None, "success": True, "status": f"guardrail_{category}", "intent": "guardrail",
+            "query_type": "guardrail", "matched_college": None, "total_matches": 0, "candidates": [],
+            "message": verdict.response, "structured_answer": structured, "raw_evidence": "",
+            "offer_pdf": False, "pdf_url": None, "shortlist": [], "student_context_applied": False,
+            "personalized_for": None,
         }
 
     def get_shortlist_pdf(self, report_id: str) -> Optional[bytes]:

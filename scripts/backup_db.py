@@ -14,7 +14,7 @@ Database backup with retention and restore verification.
   extra off-site copies.
 * Optional off-site upload: set ``BACKUP_S3_BUCKET`` (requires boto3 + AWS creds).
 
-Schedule it (cron / Kubernetes CronJob) and run a restore drill monthly — see docs/RUNBOOK.md.
+Schedule it (cron / Kubernetes CronJob) and run a restore drill monthly — see DEPLOYMENT.md.
 """
 
 import argparse

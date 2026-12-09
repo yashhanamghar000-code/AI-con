@@ -36,7 +36,12 @@ def client_ip(scope) -> str:
     if settings.TRUST_PROXY_HEADERS:
         fwd = _header(scope, b"x-forwarded-for")
         if fwd:
-            return fwd.split(",")[0].strip()
+            # Proxies *append* to X-Forwarded-For, so everything left of the entries our own proxies added
+            # is client-controlled. Count TRUSTED_PROXY_HOPS from the right; never trust the leftmost value
+            # (that would let anyone rotate a fake IP per request and bypass rate limits).
+            hops = [h.strip() for h in fwd.split(",") if h.strip()]
+            if hops:
+                return hops[-min(settings.TRUSTED_PROXY_HOPS, len(hops))]
         real = _header(scope, b"x-real-ip")
         if real:
             return real.strip()

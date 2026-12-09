@@ -1,5 +1,5 @@
 """
-Regression tests for implement.md Phases 1-6:
+Regression tests for the original implementation plan, Phases 1-6:
 - Percentile correction in follow-up ("Why am I getting colleges of 99.50 when I filled my percentile as 80?")
 - Category raw vs normalized preservation ("80.00 percentile OPEN" -> category="OPEN", normalized="GOPENS")
 - Context persistence across branch/category follow-ups

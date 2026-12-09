@@ -49,7 +49,8 @@ class AuthService:
 
     # ------------------------------------------------------------- internals
     def _role_for(self, user: Dict[str, Any]) -> str:
-        if user.get("email", "").lower() in settings.ADMIN_EMAILS:
+        # Never derive privileges from the email address: it is user-chosen and unverified.
+        if user.get("id") and user["id"] in settings.ADMIN_USER_IDS:
             return "admin"
         role = user.get("role") or "student"
         return role if role in ROLES else "student"

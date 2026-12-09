@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""Operator endpoints. Every route requires the ``admin`` role (see ADMIN_EMAILS)."""
+"""Operator endpoints. Every route requires the ``admin`` role (DB role or ADMIN_USER_IDS; see scripts/manage_roles.py)."""
 
 from typing import Literal, Optional
 

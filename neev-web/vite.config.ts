@@ -8,7 +8,7 @@ const target = 'http://localhost:8000';
 export default defineConfig({
   base: process.env.VITE_SINGLE ? './' : '/',
   plugins: [react()],
-  // Only scan the app entry for dependencies; share/*.html are standalone exports with their own bundles.
+  // Only scan the app entry for dependencies.
   optimizeDeps: { entries: ['index.html'] },
   resolve: { alias: { '@': fileURLToPath(new URL('./src', import.meta.url)) } },
   server: {
