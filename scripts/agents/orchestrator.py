@@ -17,11 +17,17 @@ from typing import Any, Callable, Dict, List, Optional, Set, Tuple
 
 _log = logging.getLogger("neev.orchestrator")
 
-try:
-    from neev_backend.services.chat import guardrails as _guardrails
-except ImportError:  # pragma: no cover - run from scripts/ without the project root on sys.path
-    sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
-    from neev_backend.services.chat import guardrails as _guardrails
+def _guardrails():
+    """Lazy import: importing ``neev_backend`` pulls in the app container, which needs ``scripts/`` on sys.path.
+
+    Keeping this out of module import time lets the orchestrator be imported standalone (tests, CLI tools).
+    """
+    root = Path(__file__).resolve().parents[2]
+    for p in (str(root), str(root / "scripts")):
+        if p not in sys.path:
+            sys.path.append(p)
+    from neev_backend.services.chat import guardrails
+    return guardrails
 
 # Support direct and relative imports
 try:
@@ -1902,9 +1908,9 @@ class Orchestrator:
             "4. NEVER invent, extrapolate, or approximate admission cutoffs, ranks, percentiles, or seat allocations.\n"
             "5. If the evidence states that cutoff data is unavailable, report that cutoffs are unavailable.\n"
             "6. Never guarantee or promise admission."
-            + _guardrails.SYSTEM_PROMPT_GUARD
+            + _guardrails().SYSTEM_PROMPT_GUARD
         )
-        user = _guardrails.build_guarded_user_prompt(
+        user = _guardrails().build_guarded_user_prompt(
             evidence, question,
             "Instructions: Answer the student question using only facts from the evidence above. "
             "For every fact, include the exact bracketed citation tag copied verbatim from the evidence. "
