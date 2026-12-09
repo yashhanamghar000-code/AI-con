@@ -57,15 +57,15 @@ export function computeCompletion(p: StudentProfile): number {
 }
 
 const DEFAULT_PROFILE: StudentProfile = {
-  user_id: 'guest',
+  user_id: '',
   name: '',
   role: 'student',
   exam: 'MHT-CET',
   percentile: null,
   category: 'OPEN',
-  district: 'Pune',
-  branches: ['Computer Engineering'],
-  locations: ['Pune'],
+  district: '',
+  branches: [],
+  locations: [],
   is_confirmed: false,
 };
 
@@ -78,6 +78,7 @@ type Ctx = {
   completion: number;
   refreshProfile: () => Promise<void>;
   updateProfile: (patch: Partial<StudentProfile>) => Promise<StudentProfile>;
+  resetProfile: () => Promise<void>;
   toggleShortlist: (code: string) => Promise<void>;
   toggleBookmark: (code: string) => Promise<void>;
   toggleDoc: (name: string) => Promise<void>;
@@ -105,8 +106,10 @@ export function StudentProvider({ children }: { children: React.ReactNode }) {
     setBookmarkedCodes(bm);
     setDocChecks(dc);
     try {
-      const remoteP = await api.getProfile(session.userId);
-      setProfile(remoteP);
+      if (session.user != null || localP.is_confirmed) {
+        const remoteP = await api.getProfile(session.userId);
+        setProfile(remoteP);
+      }
     } catch {
       // stay on local profile if server unreachable
     } finally {
@@ -123,6 +126,14 @@ export function StudentProvider({ children }: { children: React.ReactNode }) {
     const merged = { ...base, ...patch };
     setProfile(merged);
     return api.syncProfile(merged);
+  }, []);
+
+  const resetProfile = useCallback(async () => {
+    await session.resetAll();
+    setProfile({ ...DEFAULT_PROFILE, user_id: session.userId });
+    setShortlistedCodes([]);
+    setBookmarkedCodes([]);
+    setDocChecks({});
   }, []);
 
   const toggleShortlist = useCallback(async (code: string) => {
@@ -148,6 +159,7 @@ export function StudentProvider({ children }: { children: React.ReactNode }) {
         completion: computeCompletion(profile),
         refreshProfile,
         updateProfile,
+        resetProfile,
         toggleShortlist,
         toggleBookmark,
         toggleDoc,

@@ -23,7 +23,8 @@ export default function MobileJourneyScreen() {
       <ScrollView contentContainerStyle={styles.container} showsVerticalScrollIndicator={false}>
         <Text style={styles.title}>Admission Journey</Text>
         <Text style={styles.sub}>
-          {profile.exam} · {profile.category} · {profile.locations.join(', ')}
+          {profile.exam} · {profile.category}
+          {profile.locations.length ? ` · ${profile.locations.join(', ')}` : ' · Preferences not set'}
         </Text>
 
         <View style={styles.inkCard}>

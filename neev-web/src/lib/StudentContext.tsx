@@ -84,8 +84,13 @@ export function StudentProvider({ children }: { children: ReactNode }) {
   const refreshProfile = useCallback(async () => {
     setLoading(true);
     try {
-      const p = await api.getProfile(session.userId);
-      setProfile(p);
+      const localP = localStore.getProfile();
+      if (session.user != null || localP.is_confirmed) {
+        const p = await api.getProfile(session.userId);
+        setProfile(p);
+      } else {
+        setProfile(localP);
+      }
     } catch {
       setProfile(localStore.getProfile());
     } finally {

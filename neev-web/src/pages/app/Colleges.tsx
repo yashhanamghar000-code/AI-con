@@ -166,6 +166,7 @@ export default function Colleges() {
           { value: 'reach', label: `Reach ${count('reach')}` },
           { value: 'match', label: `Match ${count('match')}` },
           { value: 'safe', label: `Safe ${count('safe')}` },
+          { value: 'unavailable', label: `No prediction ${count('unavailable')}` },
         ]}
       />
 
