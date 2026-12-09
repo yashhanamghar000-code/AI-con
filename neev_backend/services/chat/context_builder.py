@@ -41,7 +41,13 @@ class StudentContextBuilder:
         district = p_info.get("district") or (locations[0] if locations else None) or "Maharashtra"
         category = a_info.get("category") or p_info.get("category") or "OPEN"
 
+        try:
+            from neev_backend.services.profile.profile_service import missing_fields
+            unknown = missing_fields(profile)
+        except Exception:
+            unknown = []
         return {
+            "profile_missing": unknown,
             "user_id": user_id,
             "name": name,
             "district": district,

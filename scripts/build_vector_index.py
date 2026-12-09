@@ -24,7 +24,7 @@ import re
 import shutil
 import sys
 from pathlib import Path
-from typing import Any, Dict, List, Optional, Tuple
+from typing import Any, Dict, List, Optional, Tuple, Union
 
 # Enable relative import from scripts/ or root
 sys.path.insert(0, str(Path(__file__).resolve().parent))

@@ -9,7 +9,7 @@ This agent never strips off citations or invents missing fields.
 from __future__ import annotations
 
 import argparse
-from typing import Any, Dict, List, Optional, Union
+from typing import Any, Dict, List, Optional, Tuple, Union
 
 
 def ensure_chroma_embedding_function(ef: Any) -> Any:

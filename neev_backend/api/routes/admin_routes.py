@@ -1,0 +1,65 @@
+# -*- coding: utf-8 -*-
+"""Operator endpoints. Every route requires the ``admin`` role (see ADMIN_EMAILS)."""
+
+from typing import Literal, Optional
+
+from fastapi import APIRouter, Depends
+from pydantic import BaseModel, Field
+
+from neev_backend.api.dependencies import Principal, require_roles
+from neev_backend.container import container
+from neev_backend.core.exceptions import EntityNotFoundError
+
+router = APIRouter(prefix="/api/admin", tags=["Admin"])
+admin_only = require_roles("admin")
+
+
+def _cache():
+    try:
+        from scripts.cache_service import get_cache_service
+    except ImportError:  # pragma: no cover
+        from cache_service import get_cache_service
+    return get_cache_service()
+
+
+class CacheInvalidateRequest(BaseModel):
+    prefix: Optional[str] = Field(None, max_length=128, description="Key prefix, e.g. 'v2.3:cutoff:'. Omit to clear all.")
+
+
+class RoleUpdateRequest(BaseModel):
+    role: Literal["student", "parent", "counselor", "admin"]
+
+
+@router.get("/stats")
+def admin_stats(principal: Principal = Depends(admin_only)):
+    db = container.db_manager
+    return {
+        "success": True,
+        "users": db.count_users(),
+        "database": "postgresql" if db.is_postgres else "sqlite",
+        "schema_version": db.schema_version(),
+        "cache": _cache().get_stats(),
+        "orchestrator_loaded": container.chat_service._orchestrator is not None,
+    }
+
+
+@router.post("/cache/invalidate")
+def admin_invalidate_cache(req: CacheInvalidateRequest, principal: Principal = Depends(admin_only)):
+    cache = _cache()
+    if req.prefix:
+        removed = cache.invalidate_prefix(req.prefix)
+    else:
+        cache.invalidate_all()
+        removed = None
+    container.db_manager.record_audit_event("admin_cache_invalidate", principal.user_id, detail=req.prefix or "*")
+    return {"success": True, "removed": removed}
+
+
+@router.post("/users/{user_id}/role")
+def admin_set_role(user_id: str, req: RoleUpdateRequest, principal: Principal = Depends(admin_only)):
+    db = container.db_manager
+    if not db.set_user_role(user_id, req.role):
+        raise EntityNotFoundError("User not found.")
+    db.bump_token_version(user_id)  # force re-login so the new role takes effect
+    db.record_audit_event("admin_role_change", principal.user_id, detail=f"{user_id}->{req.role}")
+    return {"success": True, "user_id": user_id, "role": req.role}

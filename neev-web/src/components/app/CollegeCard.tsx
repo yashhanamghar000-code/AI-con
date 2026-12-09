@@ -107,9 +107,32 @@ export function CollegeCard({
           />
         </div>
         <p className="text-body-xs text-muted">
-          {c.academic_year || 'Latest'} · CAP Round {c.round || 1} · {c.category}
-          {c.predicted_cutoff != null ? ` · 2026 Pred: ~${c.predicted_cutoff.toFixed(2)}%` : ''}
+          Historical (official): {c.academic_year || 'Latest'} · CAP Round {c.round || 1} · {c.category}
         </p>
+      </div>
+
+      <div className="flex flex-col gap-1 rounded-md border border-line p-3.5" data-testid="prediction-block">
+        {c.prediction?.status === 'ok' && c.prediction.predicted_cutoff != null ? (
+          <>
+            <p className="font-mono text-mono-s uppercase text-muted">Predicted cutoff {c.prediction.target_cycle || ''}</p>
+            <p className="font-display text-h3 text-ink">~{c.prediction.predicted_cutoff.toFixed(2)}%</p>
+            {c.prediction.difference != null && (
+              <p className="text-body-xs text-ink">
+                Your percentile {c.prediction.candidate_percentile?.toFixed(2)} · difference {c.prediction.difference >= 0 ? '+' : ''}
+                {c.prediction.difference.toFixed(2)}
+              </p>
+            )}
+            <p className="text-body-xs text-muted">
+              Model {c.prediction.model_version} · trained {c.prediction.training_period}
+            </p>
+          </>
+        ) : (
+          <>
+            <p className="font-mono text-mono-s uppercase text-muted">Prediction unavailable</p>
+            <p className="text-body-xs text-muted">{c.prediction?.reason || 'The model could not produce a reliable prediction.'}</p>
+          </>
+        )}
+        <p className="text-body-xs italic text-muted">AI-CON Model Prediction — Not an Official CAP Cutoff</p>
       </div>
 
       {!compact && (effFee || medPkg) && (

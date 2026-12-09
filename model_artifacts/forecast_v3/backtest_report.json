@@ -1,0 +1,871 @@
+{
+  "model_version": "forecast-v3",
+  "years_in_panel": [
+    2020,
+    2021,
+    2022,
+    2023,
+    2024,
+    2025
+  ],
+  "rows_in_panel": 121201,
+  "folds": [
+    {
+      "test_year": "2023-24",
+      "train_rows": 22934,
+      "model": {
+        "n": 9912,
+        "mae": 9.096,
+        "rmse": 13.609,
+        "r2": 0.7614
+      },
+      "baseline_last_year": {
+        "n": 9912,
+        "mae": 10.364,
+        "rmse": 15.927,
+        "r2": 0.6732
+      }
+    },
+    {
+      "test_year": "2024-25",
+      "train_rows": 32846,
+      "model": {
+        "n": 14307,
+        "mae": 10.557,
+        "rmse": 15.668,
+        "r2": 0.6057
+      },
+      "baseline_last_year": {
+        "n": 14307,
+        "mae": 12.804,
+        "rmse": 19.185,
+        "r2": 0.4088
+      }
+    },
+    {
+      "test_year": "2025-26",
+      "train_rows": 47153,
+      "model": {
+        "n": 18892,
+        "mae": 9.397,
+        "rmse": 14.05,
+        "r2": 0.6934
+      },
+      "baseline_last_year": {
+        "n": 18892,
+        "mae": 9.858,
+        "rmse": 15.944,
+        "r2": 0.6052
+      }
+    }
+  ],
+  "heldout_year": "2025-26",
+  "heldout_overall": {
+    "n": 18892,
+    "mae": 9.397,
+    "rmse": 14.05,
+    "r2": 0.6934
+  },
+  "by_category": {
+    "DEFOBCS": {
+      "n": 222,
+      "mae": 8.742,
+      "rmse": 12.705
+    },
+    "DEFOPENS": {
+      "n": 536,
+      "mae": 12.001,
+      "rmse": 17.59
+    },
+    "DEFRNT2S": {
+      "n": 11,
+      "mae": 5.698,
+      "rmse": 7.954
+    },
+    "DEFROBCS": {
+      "n": 112,
+      "mae": 10.151,
+      "rmse": 14.654
+    },
+    "DEFRSEBC": {
+      "n": 24,
+      "mae": 10.801,
+      "rmse": 13.369
+    },
+    "DEFSCS": {
+      "n": 59,
+      "mae": 12.482,
+      "rmse": 15.914
+    },
+    "DEFSEBCS": {
+      "n": 69,
+      "mae": 8.423,
+      "rmse": 12.971
+    },
+    "EWS": {
+      "n": 984,
+      "mae": 15.765,
+      "rmse": 20.599
+    },
+    "GNT1H": {
+      "n": 305,
+      "mae": 10.492,
+      "rmse": 14.303
+    },
+    "GNT1O": {
+      "n": 114,
+      "mae": 8.052,
+      "rmse": 12.228
+    },
+    "GNT1S": {
+      "n": 227,
+      "mae": 6.091,
+      "rmse": 9.698
+    },
+    "GNT2H": {
+      "n": 378,
+      "mae": 11.041,
+      "rmse": 16.173
+    },
+    "GNT2O": {
+      "n": 159,
+      "mae": 9.178,
+      "rmse": 13.631
+    },
+    "GNT2S": {
+      "n": 243,
+      "mae": 5.145,
+      "rmse": 8.136
+    },
+    "GNT3H": {
+      "n": 217,
+      "mae": 10.642,
+      "rmse": 15.564
+    },
+    "GNT3O": {
+      "n": 69,
+      "mae": 7.654,
+      "rmse": 11.359
+    },
+    "GNT3S": {
+      "n": 185,
+      "mae": 5.771,
+      "rmse": 9.379
+    },
+    "GOBCH": {
+      "n": 638,
+      "mae": 9.293,
+      "rmse": 13.07
+    },
+    "GOBCO": {
+      "n": 581,
+      "mae": 9.367,
+      "rmse": 14.15
+    },
+    "GOBCS": {
+      "n": 277,
+      "mae": 4.941,
+      "rmse": 8.607
+    },
+    "GOPENH": {
+      "n": 925,
+      "mae": 9.176,
+      "rmse": 13.203
+    },
+    "GOPENO": {
+      "n": 939,
+      "mae": 10.701,
+      "rmse": 15.324
+    },
+    "GOPENS": {
+      "n": 431,
+      "mae": 4.212,
+      "rmse": 7.473
+    },
+    "GSCH": {
+      "n": 587,
+      "mae": 11.712,
+      "rmse": 15.448
+    },
+    "GSCO": {
+      "n": 479,
+      "mae": 10.087,
+      "rmse": 14.196
+    },
+    "GSCS": {
+      "n": 275,
+      "mae": 5.6,
+      "rmse": 9.413
+    },
+    "GSEBCH": {
+      "n": 394,
+      "mae": 10.123,
+      "rmse": 15.063
+    },
+    "GSEBCO": {
+      "n": 295,
+      "mae": 8.369,
+      "rmse": 13.03
+    },
+    "GSEBCS": {
+      "n": 242,
+      "mae": 10.903,
+      "rmse": 14.478
+    },
+    "GSTH": {
+      "n": 151,
+      "mae": 16.721,
+      "rmse": 21.074
+    },
+    "GSTO": {
+      "n": 83,
+      "mae": 15.68,
+      "rmse": 19.238
+    },
+    "GSTS": {
+      "n": 182,
+      "mae": 12.053,
+      "rmse": 17.071
+    },
+    "GVJH": {
+      "n": 307,
+      "mae": 14.56,
+      "rmse": 19.335
+    },
+    "GVJO": {
+      "n": 125,
+      "mae": 8.954,
+      "rmse": 13.063
+    },
+    "GVJS": {
+      "n": 221,
+      "mae": 5.95,
+      "rmse": 10.242
+    },
+    "LNT1H": {
+      "n": 80,
+      "mae": 12.983,
+      "rmse": 18.757
+    },
+    "LNT1O": {
+      "n": 15,
+      "mae": 7.77,
+      "rmse": 10.557
+    },
+    "LNT1S": {
+      "n": 123,
+      "mae": 6.297,
+      "rmse": 10.28
+    },
+    "LNT2H": {
+      "n": 139,
+      "mae": 8.444,
+      "rmse": 12.792
+    },
+    "LNT2O": {
+      "n": 31,
+      "mae": 8.708,
+      "rmse": 13.022
+    },
+    "LNT2S": {
+      "n": 171,
+      "mae": 5.493,
+      "rmse": 9.34
+    },
+    "LNT3H": {
+      "n": 48,
+      "mae": 8.704,
+      "rmse": 13.217
+    },
+    "LNT3O": {
+      "n": 10,
+      "mae": 9.741,
+      "rmse": 12.097
+    },
+    "LNT3S": {
+      "n": 86,
+      "mae": 5.523,
+      "rmse": 8.827
+    },
+    "LOBCH": {
+      "n": 569,
+      "mae": 7.749,
+      "rmse": 11.41
+    },
+    "LOBCO": {
+      "n": 347,
+      "mae": 7.204,
+      "rmse": 11.376
+    },
+    "LOBCS": {
+      "n": 269,
+      "mae": 4.393,
+      "rmse": 7.503
+    },
+    "LOPENH": {
+      "n": 847,
+      "mae": 8.38,
+      "rmse": 12.468
+    },
+    "LOPENO": {
+      "n": 778,
+      "mae": 10.38,
+      "rmse": 14.977
+    },
+    "LOPENS": {
+      "n": 423,
+      "mae": 4.543,
+      "rmse": 7.468
+    },
+    "LSCH": {
+      "n": 493,
+      "mae": 11.377,
+      "rmse": 15.854
+    },
+    "LSCO": {
+      "n": 239,
+      "mae": 10.092,
+      "rmse": 14.631
+    },
+    "LSCS": {
+      "n": 262,
+      "mae": 5.978,
+      "rmse": 10.072
+    },
+    "LSEBCH": {
+      "n": 312,
+      "mae": 9.32,
+      "rmse": 13.345
+    },
+    "LSEBCO": {
+      "n": 111,
+      "mae": 7.707,
+      "rmse": 12.475
+    },
+    "LSEBCS": {
+      "n": 228,
+      "mae": 9.478,
+      "rmse": 12.329
+    },
+    "LSTH": {
+      "n": 74,
+      "mae": 16.582,
+      "rmse": 19.903
+    },
+    "LSTO": {
+      "n": 12,
+      "mae": 29.457,
+      "rmse": 33.838
+    },
+    "LSTS": {
+      "n": 142,
+      "mae": 13.606,
+      "rmse": 18.73
+    },
+    "LVJH": {
+      "n": 79,
+      "mae": 12.522,
+      "rmse": 16.55
+    },
+    "LVJO": {
+      "n": 21,
+      "mae": 12.493,
+      "rmse": 18.847
+    },
+    "LVJS": {
+      "n": 151,
+      "mae": 8.064,
+      "rmse": 12.201
+    },
+    "MI": {
+      "n": 236,
+      "mae": 14.651,
+      "rmse": 19.09
+    },
+    "ORPHAN": {
+      "n": 27,
+      "mae": 15.249,
+      "rmse": 20.968
+    },
+    "PWDOBCS": {
+      "n": 47,
+      "mae": 13.787,
+      "rmse": 18.482
+    },
+    "PWDOPENH": {
+      "n": 40,
+      "mae": 15.282,
+      "rmse": 19.929
+    },
+    "PWDOPENS": {
+      "n": 104,
+      "mae": 14.356,
+      "rmse": 20.298
+    },
+    "PWDROBC": {
+      "n": 26,
+      "mae": 17.896,
+      "rmse": 21.843
+    },
+    "PWDSCS": {
+      "n": 12,
+      "mae": 9.813,
+      "rmse": 14.634
+    },
+    "PWDSEBCS": {
+      "n": 8,
+      "mae": 16.611,
+      "rmse": 23.418
+    },
+    "TFWS": {
+      "n": 1267,
+      "mae": 5.184,
+      "rmse": 8.829
+    }
+  },
+  "by_branch": {
+    "computer": {
+      "n": 5291,
+      "mae": 8.442,
+      "rmse": 13.53
+    },
+    "electronics telecommunication": {
+      "n": 2629,
+      "mae": 7.758,
+      "rmse": 12.575
+    },
+    "information": {
+      "n": 1896,
+      "mae": 6.625,
+      "rmse": 11.643
+    },
+    "mechanical": {
+      "n": 1543,
+      "mae": 13.152,
+      "rmse": 16.918
+    },
+    "civil": {
+      "n": 1510,
+      "mae": 14.082,
+      "rmse": 17.704
+    },
+    "artificial intelligence data science": {
+      "n": 1433,
+      "mae": 7.228,
+      "rmse": 11.825
+    },
+    "electrical": {
+      "n": 1367,
+      "mae": 9.993,
+      "rmse": 13.758
+    },
+    "artificial intelligence machine learning": {
+      "n": 299,
+      "mae": 8.386,
+      "rmse": 12.34
+    },
+    "chemical": {
+      "n": 278,
+      "mae": 11.838,
+      "rmse": 15.578
+    },
+    "electronics computer": {
+      "n": 265,
+      "mae": 9.437,
+      "rmse": 13.705
+    },
+    "electronics": {
+      "n": 158,
+      "mae": 8.157,
+      "rmse": 12.065
+    },
+    "automation robotics": {
+      "n": 149,
+      "mae": 7.772,
+      "rmse": 12.228
+    },
+    "electronics computer science": {
+      "n": 114,
+      "mae": 8.307,
+      "rmse": 12.808
+    },
+    "computer science design": {
+      "n": 112,
+      "mae": 7.859,
+      "rmse": 13.357
+    },
+    "food": {
+      "n": 105,
+      "mae": 11.659,
+      "rmse": 15.289
+    },
+    "computer science internet of things cyber security including block chain": {
+      "n": 103,
+      "mae": 7.299,
+      "rmse": 11.85
+    },
+    "electronics communication": {
+      "n": 81,
+      "mae": 12.22,
+      "rmse": 16.056
+    },
+    "instrumentation control": {
+      "n": 78,
+      "mae": 6.34,
+      "rmse": 9.392
+    },
+    "electrical electronics power": {
+      "n": 77,
+      "mae": 9.363,
+      "rmse": 14.139
+    },
+    "instrumentation": {
+      "n": 77,
+      "mae": 12.91,
+      "rmse": 15.42
+    },
+    "mechatronics": {
+      "n": 75,
+      "mae": 12.528,
+      "rmse": 16.045
+    },
+    "robotics automation": {
+      "n": 71,
+      "mae": 6.719,
+      "rmse": 10.104
+    },
+    "bio": {
+      "n": 62,
+      "mae": 11.444,
+      "rmse": 15.713
+    },
+    "bio medical": {
+      "n": 46,
+      "mae": 11.893,
+      "rmse": 15.006
+    },
+    "textile": {
+      "n": 43,
+      "mae": 8.259,
+      "rmse": 11.448
+    }
+  },
+  "by_institute": {
+    "06217": {
+      "n": 6,
+      "mae": 29.883,
+      "rmse": 35.288
+    },
+    "03440": {
+      "n": 12,
+      "mae": 25.962,
+      "rmse": 29.408
+    },
+    "02666": {
+      "n": 30,
+      "mae": 25.847,
+      "rmse": 29.713
+    },
+    "05409": {
+      "n": 18,
+      "mae": 25.609,
+      "rmse": 29.344
+    },
+    "16121": {
+      "n": 21,
+      "mae": 25.512,
+      "rmse": 29.851
+    },
+    "06269": {
+      "n": 8,
+      "mae": 23.168,
+      "rmse": 29.169
+    },
+    "05497": {
+      "n": 16,
+      "mae": 22.155,
+      "rmse": 25.041
+    },
+    "06313": {
+      "n": 13,
+      "mae": 22.142,
+      "rmse": 25.407
+    },
+    "04175": {
+      "n": 37,
+      "mae": 21.656,
+      "rmse": 25.196
+    },
+    "04302": {
+      "n": 9,
+      "mae": 21.498,
+      "rmse": 23.378
+    },
+    "02637": {
+      "n": 13,
+      "mae": 21.472,
+      "rmse": 24.508
+    },
+    "05164": {
+      "n": 26,
+      "mae": 21.258,
+      "rmse": 24.221
+    },
+    "03219": {
+      "n": 27,
+      "mae": 21.24,
+      "rmse": 24.738
+    },
+    "04143": {
+      "n": 23,
+      "mae": 21.211,
+      "rmse": 24.543
+    },
+    "05380": {
+      "n": 44,
+      "mae": 20.957,
+      "rmse": 23.799
+    }
+  },
+  "by_history_length": {
+    "1": {
+      "n": 12679,
+      "mae": 12.71,
+      "rmse": 17.145
+    },
+    "2": {
+      "n": 8599,
+      "mae": 10.88,
+      "rmse": 15.489
+    },
+    "3": {
+      "n": 11502,
+      "mae": 8.161,
+      "rmse": 12.859
+    },
+    "4": {
+      "n": 7146,
+      "mae": 7.357,
+      "rmse": 12.304
+    },
+    "5": {
+      "n": 3185,
+      "mae": 5.526,
+      "rmse": 9.761
+    }
+  },
+  "by_predicted_band": {
+    "[0.0, 40.0)": {
+      "n": 7454,
+      "mae": 16.393,
+      "last_year_baseline_mae": 19.746
+    },
+    "[40.0, 60.0)": {
+      "n": 9435,
+      "mae": 15.653,
+      "last_year_baseline_mae": 18.333
+    },
+    "[60.0, 70.0)": {
+      "n": 5621,
+      "mae": 11.267,
+      "last_year_baseline_mae": 11.979
+    },
+    "[70.0, 80.0)": {
+      "n": 6650,
+      "mae": 6.99,
+      "last_year_baseline_mae": 7.189
+    },
+    "[80.0, 90.0)": {
+      "n": 7681,
+      "mae": 3.737,
+      "last_year_baseline_mae": 3.732
+    },
+    "[90.0, 95.0)": {
+      "n": 3489,
+      "mae": 1.971,
+      "last_year_baseline_mae": 1.765
+    },
+    "[95.0, 100.01)": {
+      "n": 2440,
+      "mae": 1.187,
+      "last_year_baseline_mae": 0.802
+    }
+  },
+  "coverage": {
+    "served_share_of_backtest": 0.243,
+    "abstention_rate": 0.757,
+    "mae_on_served": 2.485
+  },
+  "thresholds": {
+    "reach_below": -2.0,
+    "safe_above": 2.5,
+    "max_segment_mae": 5.0,
+    "min_history_years": 2
+  },
+  "meta": {
+    "model_version": "forecast-v3",
+    "trained_through": "2025-26",
+    "target_cycle": "2026-27",
+    "training_period": "2020-21 to 2025-26",
+    "history_years": [
+      2020,
+      2021,
+      2022,
+      2023,
+      2024,
+      2025
+    ],
+    "global_backtest_mae": 9.713,
+    "q90_abs_error": 25.103,
+    "q90_by_category": {
+      "DEFOBCS": 20.693,
+      "DEFOPENS": 29.884,
+      "DEFROBCS": 26.013,
+      "DEFSCS": 29.14,
+      "DEFSEBCS": 19.642,
+      "EWS": 36.491,
+      "GNT1H": 23.314,
+      "GNT1O": 21.985,
+      "GNT1S": 17.292,
+      "GNT2H": 23.238,
+      "GNT2O": 21.562,
+      "GNT2S": 17.086,
+      "GNT3H": 25.291,
+      "GNT3O": 20.607,
+      "GNT3S": 17.405,
+      "GOBCH": 23.325,
+      "GOBCO": 24.25,
+      "GOBCS": 17.259,
+      "GOPENH": 25.866,
+      "GOPENO": 27.925,
+      "GOPENS": 16.744,
+      "GSCH": 24.023,
+      "GSCO": 25.036,
+      "GSCS": 19.127,
+      "GSEBCH": 25.612,
+      "GSEBCO": 21.813,
+      "GSEBCS": 24.629,
+      "GSTH": 33.516,
+      "GSTO": 35.043,
+      "GSTS": 29.181,
+      "GVJH": 28.763,
+      "GVJO": 20.874,
+      "GVJS": 17.963,
+      "LNT1H": 27.486,
+      "LNT1S": 19.522,
+      "LNT2H": 22.559,
+      "LNT2O": 20.153,
+      "LNT2S": 16.457,
+      "LNT3H": 21.493,
+      "LNT3S": 14.69,
+      "LOBCH": 21.403,
+      "LOBCO": 19.463,
+      "LOBCS": 15.478,
+      "LOPENH": 24.412,
+      "LOPENO": 26.202,
+      "LOPENS": 15.983,
+      "LSCH": 26.585,
+      "LSCO": 24.881,
+      "LSCS": 17.085,
+      "LSEBCH": 24.122,
+      "LSEBCO": 20.175,
+      "LSEBCS": 20.908,
+      "LSTH": 35.618,
+      "LSTS": 32.193,
+      "LVJH": 25.116,
+      "LVJS": 18.159,
+      "MI": 33.272,
+      "ORPHAN": 34.628,
+      "PWDOBCS": 34.581,
+      "PWDOPENH": 39.295,
+      "PWDOPENS": 36.94,
+      "PWDROBC": 32.371,
+      "TFWS": 12.403
+    },
+    "category_backtest_mae": {
+      "DEFOBCS": 8.065,
+      "DEFOPENS": 11.463,
+      "DEFROBCS": 9.742,
+      "DEFSCS": 12.466,
+      "DEFSEBCS": 8.423,
+      "EWS": 15.751,
+      "GNT1H": 10.08,
+      "GNT1O": 8.93,
+      "GNT1S": 6.248,
+      "GNT2H": 9.546,
+      "GNT2O": 8.815,
+      "GNT2S": 5.653,
+      "GNT3H": 9.567,
+      "GNT3O": 7.778,
+      "GNT3S": 6.13,
+      "GOBCH": 9.177,
+      "GOBCO": 9.217,
+      "GOBCS": 6.041,
+      "GOPENH": 10.3,
+      "GOPENO": 11.11,
+      "GOPENS": 5.617,
+      "GSCH": 10.703,
+      "GSCO": 9.685,
+      "GSCS": 6.466,
+      "GSEBCH": 10.123,
+      "GSEBCO": 8.369,
+      "GSEBCS": 10.903,
+      "GSTH": 16.949,
+      "GSTO": 16.16,
+      "GSTS": 11.851,
+      "GVJH": 12.337,
+      "GVJO": 8.765,
+      "GVJS": 6.648,
+      "LNT1H": 12.065,
+      "LNT1S": 7.55,
+      "LNT2H": 8.473,
+      "LNT2O": 8.207,
+      "LNT2S": 6.287,
+      "LNT3H": 9.195,
+      "LNT3S": 5.906,
+      "LOBCH": 8.118,
+      "LOBCO": 7.537,
+      "LOBCS": 5.419,
+      "LOPENH": 9.502,
+      "LOPENO": 10.519,
+      "LOPENS": 5.669,
+      "LSCH": 11.353,
+      "LSCO": 9.999,
+      "LSCS": 6.484,
+      "LSEBCH": 9.32,
+      "LSEBCO": 7.707,
+      "LSEBCS": 9.478,
+      "LSTH": 17.933,
+      "LSTS": 13.26,
+      "LVJH": 12.262,
+      "LVJS": 8.15,
+      "MI": 15.28,
+      "ORPHAN": 16.853,
+      "PWDOBCS": 14.626,
+      "PWDOPENH": 18.204,
+      "PWDOPENS": 15.873,
+      "PWDROBC": 14.169,
+      "TFWS": 4.976
+    },
+    "band_backtest_mae": {
+      "[0.0, 40.0)": 16.393,
+      "[40.0, 60.0)": 15.653,
+      "[60.0, 70.0)": 11.267,
+      "[70.0, 80.0)": 6.99,
+      "[80.0, 90.0)": 3.737,
+      "[90.0, 95.0)": 1.971,
+      "[95.0, 100.01)": 1.187
+    },
+    "q90_by_band": {
+      "[0.0, 40.0)": 32.034,
+      "[40.0, 60.0)": 33.261,
+      "[60.0, 70.0)": 23.989,
+      "[70.0, 80.0)": 14.163,
+      "[80.0, 90.0)": 7.733,
+      "[90.0, 95.0)": 4.206,
+      "[95.0, 100.01)": 2.577
+    },
+    "series_target": "state-level CAP Round-1 closing percentile",
+    "unit": "percentile"
+  }
+}

@@ -1,12 +1,22 @@
 # -*- coding: utf-8 -*-
 """
 Configuration and Environment Settings for Neev Backend.
-Adheres to Single Responsibility Principle (SRP) for configuration management.
+
+All runtime configuration comes from environment variables (optionally loaded
+from a local `.env` file). There are no hardcoded secrets:
+
+* In `production`/`staging`, a missing or weak `JWT_SECRET` aborts startup.
+* In `development`/`test`, a random secret is generated once and persisted to
+  `.secrets/dev_jwt_secret` (gitignored) so tokens survive restarts and are
+  shared by all local workers.
 """
 
+import logging
 import os
+import re
+import secrets
 from pathlib import Path
-from typing import Optional
+from typing import List, Optional
 
 BASE_DIR = Path(__file__).resolve().parent.parent.parent
 SCRIPTS_DIR = BASE_DIR / "scripts"
@@ -14,31 +24,187 @@ FRONTEND_DIR = BASE_DIR / "neev-web" / "dist"
 CUTOFFS_DIR = BASE_DIR / "cutoffs"
 VECTOR_INDEX_DIR = BASE_DIR / "vector_index" / "chroma_index"
 DEFAULT_SQLITE_PATH = BASE_DIR / "ai_con_app.db"
+DEV_SECRET_FILE = BASE_DIR / ".secrets" / "dev_jwt_secret"
+
+_log = logging.getLogger("neev.settings")
+
+STRICT_ENVIRONMENTS = {"production", "staging"}
+
+
+def _load_dotenv(path: Path) -> None:
+    """Minimal `.env` loader (KEY=VALUE lines). Real env vars always win."""
+    if not path.is_file():
+        return
+    for raw in path.read_text(encoding="utf-8").splitlines():
+        line = raw.strip()
+        if not line or line.startswith("#") or "=" not in line:
+            continue
+        key, _, value = line.partition("=")
+        key = key.strip()
+        value = value.strip()
+        if value[:1] in ("'", '"') and value.count(value[0]) >= 2:  # quoted: keep everything inside the quotes
+            value = value[1:value.index(value[0], 1)]
+        else:  # unquoted: drop an inline " # comment"
+            value = "" if value.startswith("#") else re.split(r"\s+#", value, maxsplit=1)[0].strip()
+        if key and key not in os.environ:
+            os.environ[key] = value
+
+
+_load_dotenv(BASE_DIR / os.environ.get("ENV_FILE", ".env"))
+
+
+def _env(name: str, default: Optional[str] = None) -> Optional[str]:
+    val = os.environ.get(name)
+    return val if val not in (None, "") else default
+
+
+def _env_bool(name: str, default: bool) -> bool:
+    val = _env(name)
+    if val is None:
+        return default
+    return val.strip().lower() in {"1", "true", "yes", "on"}
+
+
+def _env_int(name: str, default: int) -> int:
+    val = _env(name)
+    try:
+        return int(val) if val is not None else default
+    except ValueError:
+        return default
+
+
+def _env_list(name: str, default: List[str]) -> List[str]:
+    val = _env(name)
+    if val is None:
+        return list(default)
+    return [item.strip() for item in val.split(",") if item.strip()]
+
+
+def _resolve_jwt_secret(environment: str) -> str:
+    secret = _env("JWT_SECRET")
+    if secret:
+        if environment in STRICT_ENVIRONMENTS and len(secret) < 32:
+            raise RuntimeError("JWT_SECRET must be at least 32 characters in production/staging.")
+        return secret
+
+    if environment in STRICT_ENVIRONMENTS:
+        raise RuntimeError(
+            "JWT_SECRET is not set. Refusing to start in a production-like environment "
+            "without an injected signing secret (see .env.example)."
+        )
+
+    # Development / test: generate once, persist locally (gitignored).
+    try:
+        if DEV_SECRET_FILE.is_file():
+            existing = DEV_SECRET_FILE.read_text(encoding="utf-8").strip()
+            if existing:
+                return existing
+        DEV_SECRET_FILE.parent.mkdir(parents=True, exist_ok=True)
+        generated = secrets.token_hex(32)
+        DEV_SECRET_FILE.write_text(generated, encoding="utf-8")
+        _log.warning("JWT_SECRET not set; generated a local development secret at %s", DEV_SECRET_FILE)
+        return generated
+    except OSError:
+        _log.warning("JWT_SECRET not set and secret file not writable; using an ephemeral secret.")
+        return secrets.token_hex(32)
+
+
+DEFAULT_DEV_CORS = [
+    "http://localhost:8000",
+    "http://127.0.0.1:8000",
+    "http://localhost:5173",
+    "http://127.0.0.1:5173",
+    "http://localhost:8081",
+    "http://127.0.0.1:8081",
+    "http://localhost:19006",
+    "http://127.0.0.1:19006",
+]
+DEV_CORS_REGEX = r"^https?://(localhost|127\.0\.0\.1|0\.0\.0\.0|192\.168\.\d+\.\d+|10\.\d+\.\d+\.\d+)(:\d+)?$"
+
 
 class Settings:
     """Application settings and runtime environment parameters."""
-    
-    APP_NAME: str = "Neev AI College & Career Foundation"
-    APP_VERSION: str = "2.0.0"
-    ENVIRONMENT: str = os.environ.get("ENVIRONMENT", "development")
-    
-    # Security & Cryptographic Tokens
-    # 256-bit cryptographic secret provided for JWT signatures
-    JWT_SECRET: str = os.environ.get(
-        "JWT_SECRET", 
-        "b3d7b3cf3b8f381781348558daf5648a742907ffa1e2852e848040f444efe71e"
-    )
-    JWT_ALGORITHM: str = "HS256"
-    JWT_EXPIRATION_DAYS: int = int(os.environ.get("JWT_EXPIRATION_DAYS", "7"))
-    
-    # Database Configuration
-    DATABASE_URL: Optional[str] = os.environ.get("DATABASE_URL") or os.environ.get("POSTGRES_URL")
-    SQLITE_PATH: Path = Path(os.environ.get("SQLITE_PATH", str(DEFAULT_SQLITE_PATH)))
-    
-    # Directory paths
-    ROOT_PATH: Path = BASE_DIR
-    FRONTEND_PATH: Path = FRONTEND_DIR
-    CUTOFFS_PATH: Path = CUTOFFS_DIR
-    VECTOR_INDEX_PATH: Path = VECTOR_INDEX_DIR
+
+    def __init__(self) -> None:
+        self.APP_NAME: str = "Neev AI College & Career Foundation"
+        self.APP_VERSION: str = _env("APP_VERSION", "2.3.0")
+        self.ENVIRONMENT: str = (_env("ENVIRONMENT", "development") or "development").lower()
+
+        # --- Security & tokens -------------------------------------------------
+        self.JWT_SECRET: str = _resolve_jwt_secret(self.ENVIRONMENT)
+        self.JWT_ALGORITHM: str = "HS256"
+        self.JWT_ISSUER: str = _env("JWT_ISSUER", "neev-api")
+        self.ACCESS_TOKEN_MINUTES: int = _env_int("ACCESS_TOKEN_MINUTES", 30)
+        self.REFRESH_TOKEN_DAYS: int = _env_int("REFRESH_TOKEN_DAYS", 14)
+        self.PASSWORD_RESET_MINUTES: int = _env_int("PASSWORD_RESET_MINUTES", 30)
+        # Legacy alias kept for older callers; access tokens are now minute-based.
+        self.JWT_EXPIRATION_DAYS: int = _env_int("JWT_EXPIRATION_DAYS", 7)
+        # `aicon_token_*` / `neev_token_*` demo tokens: never accepted in production.
+        self.ALLOW_DEMO_TOKENS: bool = _env_bool(
+            "ALLOW_DEMO_TOKENS", self.ENVIRONMENT not in STRICT_ENVIRONMENTS
+        ) and self.ENVIRONMENT not in STRICT_ENVIRONMENTS
+        self.PASSWORD_MIN_LENGTH: int = _env_int("PASSWORD_MIN_LENGTH", 8)
+        self.ADMIN_EMAILS: List[str] = [e.lower() for e in _env_list("ADMIN_EMAILS", [])]
+
+        # --- HTTP / transport --------------------------------------------------
+        self.CORS_ORIGINS: List[str] = _env_list(
+            "CORS_ORIGINS", [] if self.is_production else DEFAULT_DEV_CORS
+        )
+        self.CORS_ORIGIN_REGEX: Optional[str] = _env(
+            "CORS_ORIGIN_REGEX", None if self.is_production else DEV_CORS_REGEX
+        )
+        self.TRUSTED_HOSTS: List[str] = _env_list("TRUSTED_HOSTS", ["*"])
+        self.MAX_REQUEST_BYTES: int = _env_int("MAX_REQUEST_BYTES", 1_000_000)
+        self.ENABLE_HSTS: bool = _env_bool("ENABLE_HSTS", self.is_production)
+        self.DOCS_ENABLED: bool = _env_bool("DOCS_ENABLED", not self.is_production)
+        self.PUBLIC_APP_URL: str = (_env("PUBLIC_APP_URL", "http://localhost:8000") or "").rstrip("/")
+
+        # --- Rate limiting -----------------------------------------------------
+        self.RATE_LIMIT_ENABLED: bool = _env_bool("RATE_LIMIT_ENABLED", self.ENVIRONMENT != "test")
+        self.RATE_LIMIT_AUTH_PER_MIN: int = _env_int("RATE_LIMIT_AUTH_PER_MIN", 10)
+        self.RATE_LIMIT_CHAT_PER_MIN: int = _env_int("RATE_LIMIT_CHAT_PER_MIN", 20)
+        self.RATE_LIMIT_PDF_PER_MIN: int = _env_int("RATE_LIMIT_PDF_PER_MIN", 10)
+        self.RATE_LIMIT_DEFAULT_PER_MIN: int = _env_int("RATE_LIMIT_DEFAULT_PER_MIN", 120)
+        self.TRUST_PROXY_HEADERS: bool = _env_bool("TRUST_PROXY_HEADERS", False)
+
+        # --- Chat / AI ---------------------------------------------------------
+        self.CHAT_TIMEOUT_SECONDS: int = _env_int("CHAT_TIMEOUT_SECONDS", 60)
+        self.CHAT_MAX_QUERY_CHARS: int = _env_int("CHAT_MAX_QUERY_CHARS", 2000)
+        self.REPORT_TTL_SECONDS: int = _env_int("REPORT_TTL_SECONDS", 86400)
+        self.OLLAMA_URL: str = _env("OLLAMA_URL", "http://localhost:11434") or ""
+
+        # --- Data stores -------------------------------------------------------
+        self.DATABASE_URL: Optional[str] = _env("DATABASE_URL") or _env("POSTGRES_URL")
+        self.DB_POOL_MIN: int = _env_int("DB_POOL_MIN", 1)
+        self.DB_POOL_MAX: int = _env_int("DB_POOL_MAX", 10)
+        self.SQLITE_PATH: Path = Path(_env("SQLITE_PATH", str(DEFAULT_SQLITE_PATH)))
+        self.REDIS_URL: Optional[str] = _env("REDIS_URL")
+
+        # --- Observability -----------------------------------------------------
+        self.LOG_LEVEL: str = (_env("LOG_LEVEL", "INFO") or "INFO").upper()
+        self.LOG_FORMAT: str = (_env("LOG_FORMAT", "json" if self.is_production else "text") or "text").lower()
+        self.SENTRY_DSN: Optional[str] = _env("SENTRY_DSN")
+        self.SENTRY_TRACES_SAMPLE_RATE: float = float(_env("SENTRY_TRACES_SAMPLE_RATE", "0.1") or 0.1)
+        self.METRICS_ENABLED: bool = _env_bool("METRICS_ENABLED", True)
+        self.METRICS_TOKEN: Optional[str] = _env("METRICS_TOKEN")
+
+        # --- Notifications (email) ----------------------------------------------
+        self.SMTP_HOST: Optional[str] = _env("SMTP_HOST")
+        self.SMTP_PORT: int = _env_int("SMTP_PORT", 587)
+        self.SMTP_USER: Optional[str] = _env("SMTP_USER")
+        self.SMTP_PASSWORD: Optional[str] = _env("SMTP_PASSWORD")
+        self.SMTP_USE_TLS: bool = _env_bool("SMTP_USE_TLS", True)
+        self.EMAIL_FROM: str = _env("EMAIL_FROM", "Neev <no-reply@neev.local>") or ""
+
+        # --- Paths ---------------------------------------------------------------
+        self.ROOT_PATH: Path = BASE_DIR
+        self.FRONTEND_PATH: Path = FRONTEND_DIR
+        self.CUTOFFS_PATH: Path = CUTOFFS_DIR
+        self.VECTOR_INDEX_PATH: Path = VECTOR_INDEX_DIR
+
+    @property
+    def is_production(self) -> bool:
+        return getattr(self, "ENVIRONMENT", "development") in STRICT_ENVIRONMENTS
+
 
 settings = Settings()

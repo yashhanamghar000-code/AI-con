@@ -1,5 +1,6 @@
 import { Link } from 'react-router-dom';
 import { cn } from '@/lib/cn';
+import { homeRoute } from '@/lib/routes';
 
 /** Neev AI mark: three stacked pills (foundation) + a leaf, per neev-ai-logo.pdf */
 export function LogoMark({ theme = 'onLight', size = 40 }: { theme?: 'onLight' | 'onDark'; size?: number }) {
@@ -14,9 +15,14 @@ export function LogoMark({ theme = 'onLight', size = 40 }: { theme?: 'onLight' |
   );
 }
 
-export function Logo({ theme = 'onLight', className, to = '/' }: { theme?: 'onLight' | 'onDark'; className?: string; to?: string }) {
+export function Logo({ theme = 'onLight', className, to }: { theme?: 'onLight' | 'onDark'; className?: string; to?: string }) {
+  const target = to ?? homeRoute();
   return (
-    <Link to={to} className={cn('flex items-center gap-2.5', className)} aria-label="Neev AI home">
+    <Link
+      to={target}
+      className={cn('flex items-center gap-2.5 rounded-md focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-iris', className)}
+      aria-label="Neev AI home"
+    >
       <LogoMark theme={theme} />
       <span className={cn('font-display text-[25px] font-extrabold leading-none tracking-[-0.04em]', theme === 'onDark' ? 'text-[#F6F0E3]' : 'text-[#1F3A2B]')}>
         Neev AI

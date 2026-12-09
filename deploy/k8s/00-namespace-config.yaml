@@ -1,0 +1,31 @@
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: neev
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: neev-config
+  namespace: neev
+data:
+  ENVIRONMENT: "production"
+  LOG_FORMAT: "json"
+  LOG_LEVEL: "INFO"
+  WEB_CONCURRENCY: "2"
+  TRUST_PROXY_HEADERS: "true"
+  CORS_ORIGINS: "https://neev.example.in,https://www.neev.example.in"
+  PUBLIC_APP_URL: "https://neev.example.in"
+  RATE_LIMIT_AUTH_PER_MIN: "10"
+  RATE_LIMIT_CHAT_PER_MIN: "20"
+  CHAT_TIMEOUT_SECONDS: "60"
+  WARM_ON_STARTUP: "true"
+---
+# Template only. Create the real secret from your secret manager, e.g.:
+#   kubectl -n neev create secret generic neev-secrets \
+#     --from-literal=JWT_SECRET="$(openssl rand -hex 32)" \
+#     --from-literal=DATABASE_URL="postgresql://..." \
+#     --from-literal=REDIS_URL="rediss://..." \
+#     --from-literal=SENTRY_DSN="https://..." \
+#     --from-literal=METRICS_TOKEN="$(openssl rand -hex 16)"
+# or use External Secrets Operator / AWS Secrets Manager CSI driver.

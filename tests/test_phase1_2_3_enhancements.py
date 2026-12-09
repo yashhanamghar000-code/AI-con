@@ -17,18 +17,22 @@ from scripts.cache_service import CacheService
 from scripts.cap_strategy_service import CAPStrategyService
 from scripts.college_comparison_service import CollegeComparisonService
 from scripts.query_intelligence import QueryIntelligenceParser
-from aicon_ui.app import (
-    save_profile,
-    get_profile,
-    validate_option_form_endpoint,
-    export_option_form_csv,
-    freeze_float_endpoint,
-    document_checklist_endpoint,
-    whatsapp_verify,
-    ProfileRequest,
-    OptionFormValidateRequest,
-    FreezeFloatRequest,
-)
+try:  # legacy aicon_ui package was removed in 6f675b2 (replaced by neev-web + neev_backend)
+    from aicon_ui.app import (
+        save_profile,
+        get_profile,
+        validate_option_form_endpoint,
+        export_option_form_csv,
+        freeze_float_endpoint,
+        document_checklist_endpoint,
+        whatsapp_verify,
+        ProfileRequest,
+        OptionFormValidateRequest,
+        FreezeFloatRequest,
+    )
+    HAS_LEGACY_UI = True
+except ImportError:
+    HAS_LEGACY_UI = False
 
 
 class TestPhase123Enhancements(unittest.TestCase):
@@ -185,6 +189,7 @@ class TestPhase123Enhancements(unittest.TestCase):
         cache.delete("test_key")
         self.assertIsNone(cache.get("test_key"))
 
+    @unittest.skipUnless(HAS_LEGACY_UI, "legacy aicon_ui endpoints removed in 6f675b2")
     def test_api_endpoints_integration(self):
         """Integration tests for all newly registered FastAPI handler functions."""
         # 1. Profile API

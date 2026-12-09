@@ -44,6 +44,15 @@ export type CollegeItem = {
   closing_percentile: number | null;
   closing_rank: number | null;
   predicted_cutoff?: number | null;
+  prediction?: {
+    status: 'ok' | 'unavailable';
+    predicted_cutoff?: number | null;
+    reason?: string | null;
+    model_version?: string | null;
+    training_period?: string | null;
+    target_cycle?: string | null;
+    difference?: number | null;
+  } | null;
   predicted_rank?: number | null;
   academic_year?: string | null;
   round?: number | null;
@@ -98,6 +107,8 @@ export type ChatApiResponse = {
 const KEYS = {
   apiUrl: 'neev_app_api_url',
   token: 'neev_app_token',
+  refresh: 'neev_app_refresh_token',
+  anon: 'neev_app_anon_session',
   user: 'neev_app_user',
   profile: 'neev_app_profile',
   shortlist: 'neev_app_shortlist',
@@ -124,17 +135,23 @@ export function resolveDefaultApiUrl(): string {
 
 let customApiUrl: string | null = null;
 let cachedToken: string | null = null;
+let cachedRefresh: string | null = null;
+let cachedAnon: string | null = null;
 let cachedUser: UserRecord | null = null;
 
 export async function hydrateSession() {
   try {
-    const [u, t, usr] = await Promise.all([
+    const [u, t, usr, rt, anon] = await Promise.all([
       AsyncStorage.getItem(KEYS.apiUrl),
       AsyncStorage.getItem(KEYS.token),
       AsyncStorage.getItem(KEYS.user),
+      AsyncStorage.getItem(KEYS.refresh),
+      AsyncStorage.getItem(KEYS.anon),
     ]);
     if (u) customApiUrl = u;
     cachedToken = t;
+    cachedRefresh = rt;
+    cachedAnon = anon;
     cachedUser = usr ? (JSON.parse(usr) as UserRecord) : null;
   } catch {
     // ignore
@@ -148,6 +165,17 @@ export const session = {
   get user(): UserRecord | null {
     return cachedUser;
   },
+  get refreshToken(): string | null {
+    return cachedRefresh;
+  },
+  /** Anonymous id so guests keep follow-up context; never tied to personal data. */
+  get anonSessionId(): string {
+    if (!cachedAnon) {
+      cachedAnon = `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 12)}`;
+      AsyncStorage.setItem(KEYS.anon, cachedAnon).catch(() => {});
+    }
+    return cachedAnon;
+  },
   get userId(): string {
     return cachedUser?.id || 'guest';
   },
@@ -160,16 +188,29 @@ export const session = {
     if (clean) await AsyncStorage.setItem(KEYS.apiUrl, clean);
     else await AsyncStorage.removeItem(KEYS.apiUrl);
   },
-  async set(token: string, user: UserRecord) {
+  async set(token: string, user: UserRecord, refreshToken?: string | null) {
     cachedToken = token;
     cachedUser = user;
     await AsyncStorage.setItem(KEYS.token, token);
     await AsyncStorage.setItem(KEYS.user, JSON.stringify(user));
+    if (refreshToken) {
+      cachedRefresh = refreshToken;
+      await AsyncStorage.setItem(KEYS.refresh, refreshToken);
+    }
+  },
+  async setTokens(token: string, refreshToken?: string | null) {
+    cachedToken = token;
+    await AsyncStorage.setItem(KEYS.token, token);
+    if (refreshToken) {
+      cachedRefresh = refreshToken;
+      await AsyncStorage.setItem(KEYS.refresh, refreshToken);
+    }
   },
   async clear() {
     cachedToken = null;
+    cachedRefresh = null;
     cachedUser = null;
-    await AsyncStorage.multiRemove([KEYS.token, KEYS.user, KEYS.profile]);
+    await AsyncStorage.multiRemove([KEYS.token, KEYS.refresh, KEYS.user, KEYS.profile]);
   },
 };
 
@@ -256,16 +297,14 @@ export function normalizeCategoryCode(cat: string): string {
 
 export function mapRawTier(rawTier: unknown, cutoff: number | null, userPct: number | null): Tier {
   const t = String(rawTier || '').toLowerCase();
+  if (t === 'unavailable') return 'unavailable';
   if (t === 'reach') return 'reach';
   if (t === 'safe' || t === 'safety' || t.includes('attainable')) return 'safe';
   if (t === 'match' || t === 'target' || t.includes('competitive')) return 'match';
-  if (cutoff != null && userPct != null) {
-    const d = userPct - cutoff;
-    if (d < -2.0) return 'reach';
-    if (d <= 2.5) return 'match';
-    return 'safe';
-  }
-  return 'match';
+  // No client-side guess from historical cutoffs: the backend model decides, otherwise unavailable.
+  void cutoff;
+  void userPct;
+  return 'unavailable';
 }
 
 export function normalizeCollegeItem(r: Record<string, unknown>, userPct: number | null, idx = 0): CollegeItem {
@@ -303,6 +342,7 @@ export function normalizeCollegeItem(r: Record<string, unknown>, userPct: number
     choice_code: s(['choice_code']) || null,
     evidence_id: s(['evidence_id']) || null,
     tier: mapRawTier(r.tier, cutoff, userPct),
+    prediction: (r.prediction as CollegeItem['prediction']) ?? null,
     annual_fee: n(['annual_fee', 'effective_annual_fee']) ?? (typeof feeData.total_annual_fee === 'number' ? feeData.total_annual_fee : null),
     concession_data: (r.concession_data as ConcessionData | undefined) ?? null,
     median_package: n(['median_package']) ?? (typeof plcData.median_package === 'number' ? plcData.median_package : null),
@@ -310,7 +350,39 @@ export function normalizeCollegeItem(r: Record<string, unknown>, userPct: number
   };
 }
 
-async function req<T>(path: string, init: RequestInit = {}): Promise<T> {
+type AuthResult = { success: boolean; token: string; refresh_token?: string; user: UserRecord };
+
+let refreshInFlight: Promise<boolean> | null = null;
+
+/** Exchange the refresh token for a new pair. Concurrent 401s share one refresh call. */
+async function refreshSession(): Promise<boolean> {
+  const rt = session.refreshToken;
+  if (!rt) return false;
+  if (!refreshInFlight) {
+    refreshInFlight = (async () => {
+      try {
+        const res = await fetch(`${session.apiUrl}/api/auth/refresh`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ refresh_token: rt }),
+        });
+        if (!res.ok) return false;
+        const data = (await res.json()) as AuthResult;
+        await session.setTokens(data.token, data.refresh_token);
+        return true;
+      } catch {
+        return false;
+      } finally {
+        setTimeout(() => {
+          refreshInFlight = null;
+        }, 0);
+      }
+    })();
+  }
+  return refreshInFlight;
+}
+
+async function req<T>(path: string, init: RequestInit = {}, retried = false): Promise<T> {
   const headers: Record<string, string> = {
     'Content-Type': 'application/json',
     ...((init.headers as Record<string, string>) || {}),
@@ -319,29 +391,72 @@ async function req<T>(path: string, init: RequestInit = {}): Promise<T> {
     headers.Authorization = `Bearer ${session.token}`;
   }
   const res = await fetch(`${session.apiUrl}${path}`, { ...init, headers });
+  if (res.status === 401 && !retried && session.token && !path.startsWith('/api/auth/')) {
+    if (await refreshSession()) {
+      const { Authorization: _drop, ...rest } = headers;
+      return req<T>(path, { ...init, headers: rest }, true);
+    }
+    await session.clear();
+  }
   const data = await res.json().catch(() => ({}));
   if (!res.ok) {
-    const msg = (data && (data.detail || data.message)) || `Request failed (${res.status})`;
+    const msg = (data && (data.detail || data.error?.message || data.message)) || `Request failed (${res.status})`;
+    if (res.status === 429) throw new Error('You are sending requests too quickly. Please wait a moment.');
     throw new Error(String(msg));
   }
   return data as T;
 }
 
+export type JourneyEvent = {
+  event_id: string;
+  event_type: string;
+  title: string;
+  source_url: string;
+  scheduled_start: string | null;
+  scheduled_end: string | null;
+  status: string;
+  revision: number;
+  last_verified_at: string;
+  date_known: boolean;
+};
+export type JourneyFeed = {
+  events: JourneyEvent[];
+  verification: { state: 'verified' | 'stale' | 'no_events'; message: string; last_verified_at: string | null };
+};
+
 export const api = {
+  async journeyEvents() {
+    return req<JourneyFeed>('/api/journey/events');
+  },
   async health() {
     return req<{ status: string; version: string }>('/api/health');
   },
-  async register(body: { name: string; email: string; password: string }) {
-    return req<{ success: boolean; token: string; user: UserRecord }>('/api/auth/register', {
+  async register(body: { name: string; email: string; password: string; consent?: boolean }) {
+    return req<AuthResult>('/api/auth/register', {
+      method: 'POST',
+      body: JSON.stringify({ consent: true, ...body }),
+    });
+  },
+  async login(body: { email: string; password: string }) {
+    return req<AuthResult>('/api/auth/login', {
       method: 'POST',
       body: JSON.stringify(body),
     });
   },
-  async login(body: { email: string; password: string }) {
-    return req<{ success: boolean; token: string; user: UserRecord }>('/api/auth/login', {
-      method: 'POST',
-      body: JSON.stringify(body),
-    });
+  /** Revoke tokens server-side (best effort), then clear the local session. */
+  async logout() {
+    try {
+      if (session.token) {
+        await req('/api/auth/logout', {
+          method: 'POST',
+          body: JSON.stringify({ refresh_token: session.refreshToken }),
+        });
+      }
+    } catch {
+      // already expired/revoked
+    } finally {
+      await session.clear();
+    }
   },
   async getProfile(userId = session.userId): Promise<StudentProfile> {
     const raw = await req<Record<string, unknown>>(`/api/onboarding/profile/${encodeURIComponent(userId)}`);
@@ -390,7 +505,7 @@ export const api = {
   async chat(query: string) {
     return req<ChatApiResponse>('/api/chat', {
       method: 'POST',
-      body: JSON.stringify({ query, user_id: session.userId, token: session.token }),
+      body: JSON.stringify({ query, user_id: session.userId, session_id: session.token ? undefined : session.anonSessionId }),
     });
   },
   async getChatHistory(userId = session.userId) {

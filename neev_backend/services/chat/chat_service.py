@@ -5,15 +5,27 @@ Coordinates user queries, student context resolution, agent reasoning,
 standardized structured answer formatting, and multi-tenant persistence.
 """
 
+import contextvars
+import logging
 import re
+import secrets
+import threading
+import time
+import uuid
+from concurrent.futures import ThreadPoolExecutor, TimeoutError as FuturesTimeout
 from typing import Dict, Any, Optional, List
+
+from neev_backend.config.settings import settings
+from neev_backend.core import metrics
 from neev_backend.core.interfaces.repository_interface import IChatRepository, IProfileRepository, IUserRepository
 from neev_backend.core.interfaces.auth_interface import ITokenProvider
 from neev_backend.core.interfaces.chat_interface import IContextBuilder
 
+logger = logging.getLogger("neev.chat")
+GUEST_ID = "guest"
 
-# Module-level shortlist cache for PDF exports across student sessions
-USER_SHORTLIST_CACHE: Dict[str, Dict[str, Any]] = {}
+# Bounded pool so a slow/hung pipeline cannot exhaust the server's request threads.
+_CHAT_EXECUTOR = ThreadPoolExecutor(max_workers=4, thread_name_prefix="chat")
 
 
 def _format_evidence_as_answer(
@@ -232,7 +244,12 @@ def _build_structured_answer(
 
 
 class ChatService:
-    """Manages conversational student interactions with evidence-grounded AI reasoning."""
+    """Manages conversational student interactions with evidence-grounded AI reasoning.
+
+    Concurrency: the Orchestrator keeps per-request conversation state on the
+    instance, so calls are serialized with a lock (one chat pipeline at a time
+    per worker process). Scale throughput with more worker processes/replicas.
+    """
 
     def __init__(
         self,
@@ -241,7 +258,8 @@ class ChatService:
         user_repo: IUserRepository,
         token_provider: ITokenProvider,
         context_builder: IContextBuilder,
-        orchestrator=None
+        orchestrator=None,
+        cache=None,
     ):
         self.chat_repo = chat_repo
         self.profile_repo = profile_repo
@@ -249,84 +267,146 @@ class ChatService:
         self.token_provider = token_provider
         self.context_builder = context_builder
         self._orchestrator = orchestrator
+        self._cache = cache
+        self._orchestrator_lock = threading.Lock()
+        self._init_lock = threading.Lock()
+
+    @property
+    def cache(self):
+        if self._cache is None:
+            try:
+                from scripts.cache_service import get_cache_service
+            except ImportError:  # pragma: no cover
+                from cache_service import get_cache_service
+            self._cache = get_cache_service()
+        return self._cache
 
     @property
     def orchestrator(self):
         if self._orchestrator is None:
-            try:
-                from pathlib import Path
-                from scripts.agents.orchestrator import Orchestrator
-                from scripts.agents.cutoff_agent import CutoffAgent
-                from scripts.agents.college_info_agent import CollegeInfoAgent
-
-                base_dir = Path(__file__).resolve().parent.parent.parent.parent
-                cutoffs_dir = base_dir / "cutoffs" / "phase3_final_staging"
-                vector_index_dir = base_dir / "vector_index"
-
-                cutoff_ag = CutoffAgent(cutoffs_dir) if cutoffs_dir.is_dir() else CutoffAgent()
-                college_ag = None
-                if vector_index_dir.is_dir():
-                    try:
-                        snap_dir = Path.home() / ".cache" / "huggingface" / "hub" / "models--sentence-transformers--all-MiniLM-L6-v2" / "snapshots"
-                        local_model = "sentence-transformers/all-MiniLM-L6-v2"
-                        if snap_dir.is_dir():
-                            for s in snap_dir.iterdir():
-                                if s.is_dir():
-                                    local_model = str(s)
-                                    break
-                        college_ag = CollegeInfoAgent(vector_index_dir, model=local_model)
-                    except Exception:
-                        pass
-                llm_call = None
-                try:
-                    import urllib.request
-                    req = urllib.request.Request("http://localhost:11434/api/tags", method="GET")
-                    with urllib.request.urlopen(req, timeout=0.8) as resp:
-                        if resp.status == 200:
-                            from scripts.rag_pipeline import call_llm
-                            llm_call = lambda sys_p, usr_p: call_llm(sys_p, usr_p, model="qwen2.5:7b")
-                except Exception:
-                    llm_call = None
-
-                self._orchestrator = Orchestrator(cutoff_ag, college_ag, llm_call=llm_call)
-            except Exception as e:
-                print(f"[Warning] Orchestrator initialization: {e}")
+            with self._init_lock:
+                if self._orchestrator is None:
+                    self._orchestrator = self._build_orchestrator()
         return self._orchestrator
+
+    def _build_orchestrator(self):
+        try:
+            from pathlib import Path
+            from scripts.agents.orchestrator import Orchestrator
+            from scripts.agents.cutoff_agent import CutoffAgent
+            from scripts.agents.college_info_agent import CollegeInfoAgent
+
+            base_dir = Path(__file__).resolve().parent.parent.parent.parent
+            cutoffs_dir = base_dir / "cutoffs" / "phase3_final_staging"
+            vector_index_dir = base_dir / "vector_index"
+
+            cutoff_ag = CutoffAgent(cutoffs_dir) if cutoffs_dir.is_dir() else CutoffAgent()
+            college_ag = None
+            if vector_index_dir.is_dir():
+                try:
+                    snap_dir = Path.home() / ".cache" / "huggingface" / "hub" / "models--sentence-transformers--all-MiniLM-L6-v2" / "snapshots"
+                    local_model = "sentence-transformers/all-MiniLM-L6-v2"
+                    if snap_dir.is_dir():
+                        for s in snap_dir.iterdir():
+                            if s.is_dir():
+                                local_model = str(s)
+                                break
+                    college_ag = CollegeInfoAgent(vector_index_dir, model=local_model)
+                except Exception as e:
+                    logger.warning("CollegeInfoAgent unavailable: %s", e)
+            llm_call = None
+            try:
+                import urllib.request
+                req = urllib.request.Request(f"{settings.OLLAMA_URL}/api/tags", method="GET")
+                with urllib.request.urlopen(req, timeout=0.8) as resp:
+                    if resp.status == 200:
+                        from scripts.rag_pipeline import call_llm
+                        llm_call = lambda sys_p, usr_p: call_llm(sys_p, usr_p, model="qwen2.5:7b")
+            except Exception:
+                llm_call = None
+
+            orch = Orchestrator(cutoff_ag, college_ag, llm_call=llm_call)
+            logger.info("Orchestrator initialized", extra={"llm_enabled": llm_call is not None,
+                                                           "vector_index": college_ag is not None})
+            return orch
+        except Exception as e:
+            logger.exception("Orchestrator initialization failed: %s", e)
+            return None
+
+    def _run_orchestrator(self, query: str, student_context, session_id: str, user_id: str) -> Dict[str, Any]:
+        timeout = settings.CHAT_TIMEOUT_SECONDS
+
+        def _call():
+            if not self._orchestrator_lock.acquire(timeout=timeout):
+                raise TimeoutError("Chat engine is busy.")
+            try:
+                return self.orchestrator.answer(query, student_context=student_context,
+                                                session_id=session_id, user_id=user_id)
+            finally:
+                self._orchestrator_lock.release()
+
+        future = _CHAT_EXECUTOR.submit(contextvars.copy_context().run, _call)
+        return future.result(timeout=timeout)
+
+    def _resolve_identity(self, raw_token: Optional[str]) -> Optional[Dict[str, Any]]:
+        if not raw_token:
+            return None
+        try:
+            return self.token_provider.decode_token(raw_token)
+        except Exception:
+            return None
 
     def answer_query(
         self,
         query: str,
         user_id: str,
-        raw_token: Optional[str] = None
+        raw_token: Optional[str] = None,
+        session_id: Optional[str] = None,
+        claims: Optional[Dict[str, Any]] = None,
     ) -> Dict[str, Any]:
-        clean_query = query.strip()
-        effective_uid = user_id or "guest"
+        """Answer a chat query.
+
+        Identity comes ONLY from a verified token; a client-supplied ``user_id``
+        is never trusted. Unauthenticated callers are guests: no profile is
+        loaded, nothing is persisted, and conversation memory is keyed by an
+        anonymous ``session_id`` (or is stateless when none is sent).
+        """
+        clean_query = query.strip()[: settings.CHAT_MAX_QUERY_CHARS]
+        claims = claims or self._resolve_identity(raw_token)
+        is_authenticated = bool(claims)
+        effective_uid = claims["sub"] if claims else GUEST_ID
+        memory_sid = effective_uid if is_authenticated else (
+            f"anon:{session_id}" if session_id else f"anon:{uuid.uuid4().hex}"
+        )
         student_context = None
 
-        # Resolve authenticated student context if token is present, else check profile by user_id
-        if raw_token:
+        profile_note = ""
+        if is_authenticated:
             try:
-                payload = self.token_provider.decode_token(raw_token)
-                effective_uid = payload["sub"]
-            except Exception:
-                pass
+                from neev_backend.services.profile.profile_service import (
+                    ProfileUpdateError, apply_update, extract_update)
+                try:
+                    update = extract_update(clean_query)
+                except ProfileUpdateError as exc:
+                    update, profile_note = {}, f"I did not change your profile: {exc}"
+                if update:
+                    current = self.profile_repo.get_by_user_id(effective_uid) or {"user_id": effective_uid}
+                    self.profile_repo.upsert(effective_uid, apply_update(current, update))
+                    profile_note = "Profile updated: " + ", ".join(f"{k} = {v}" for k, v in update.items()) + "."
+                    logger.info("profile_updated user=%s fields=%s", effective_uid, sorted(update))
+            except Exception as e:
+                logger.warning("Profile update skipped: %s", e)
+            try:
+                profile = self.profile_repo.get_by_user_id(effective_uid)
+                user_rec = self.user_repo.get_by_id(effective_uid)
+                if profile:
+                    student_context = self.context_builder.build_context(
+                        user_id=effective_uid, profile=profile, user_record=user_rec
+                    )
+            except Exception as e:
+                logger.warning("Student context unavailable: %s", e)
+            self.chat_repo.add_message(user_id=effective_uid, role="user", content=clean_query)
 
-        try:
-            profile = self.profile_repo.get_by_user_id(effective_uid)
-            user_rec = self.user_repo.get_by_id(effective_uid) if raw_token else None
-            if profile:
-                student_context = self.context_builder.build_context(
-                    user_id=effective_uid,
-                    profile=profile,
-                    user_record=user_rec
-                )
-        except Exception:
-            pass
-
-        # 1. Save user query strictly partitioned by effective_uid
-        self.chat_repo.add_message(user_id=effective_uid, role="user", content=clean_query)
-
-        # 2. Process query via Orchestrator
         res: Optional[Dict[str, Any]] = None
         status_val = "answered"
         matched_college = None
@@ -336,10 +416,11 @@ class ChatService:
         candidates = []
         intent = "info"
         query_type = "single_college"
+        started = time.perf_counter()
 
         if self.orchestrator:
             try:
-                res = self.orchestrator.answer(clean_query, student_context=student_context, session_id=effective_uid, user_id=effective_uid)
+                res = self._run_orchestrator(clean_query, student_context, memory_sid, effective_uid)
                 status_val = res.get("status", "answered")
                 matched_college = res.get("matched_college")
                 evidence = res.get("evidence", "")
@@ -358,9 +439,24 @@ class ChatService:
                     display_text = _format_evidence_as_answer(res, student_context=student_context)
                 else:
                     display_text = "I could not locate specific historical records matching those exact parameters. Please try refining your college name, category, or branch."
-            except Exception as e:
+            except (FuturesTimeout, TimeoutError):
+                res = None
+                status_val = "timeout"
+                display_text = ("This question is taking longer than expected to analyse. "
+                                "Please try again in a moment or narrow it down (college, branch, category).")
+                logger.error("Chat pipeline timed out after %ss", settings.CHAT_TIMEOUT_SECONDS)
+            except Exception:
+                res = None
                 status_val = "error"
-                display_text = f"An issue occurred while processing your request: {str(e)}"
+                display_text = "Something went wrong while analysing your question. Please try again."
+                logger.exception("Chat pipeline failed")
+        else:
+            status_val = "unavailable"
+
+        duration = time.perf_counter() - started
+        metrics.inc("neev_chat_requests_total", {"status": status_val, "intent": intent,
+                                                 "authenticated": str(is_authenticated).lower()})
+        metrics.observe("neev_chat_duration_seconds", duration, {"intent": intent})
 
         offer_pdf = False
         shortlist_data = []
@@ -368,27 +464,39 @@ class ChatService:
             offer_pdf = bool(res.get("offer_pdf", False))
             shortlist_data = res.get("shortlist", [])
 
+        pdf_url = None
         if offer_pdf or shortlist_data:
-            USER_SHORTLIST_CACHE[effective_uid] = {
-                "shortlist": shortlist_data,
-                "query": clean_query,
-                "user_context": student_context or {"user_id": effective_uid}
-            }
+            report_id = secrets.token_urlsafe(24)
+            self.cache.set(
+                f"report:{report_id}",
+                {
+                    "owner": effective_uid,
+                    "shortlist": shortlist_data,
+                    "query": clean_query,
+                    "user_context": student_context or {"user_id": effective_uid},
+                },
+                ttl_seconds=settings.REPORT_TTL_SECONDS,
+            )
+            if offer_pdf:
+                pdf_url = f"/api/chat/pdf/{report_id}"
 
         structured_answer = _build_structured_answer(res, display_text, clean_query, student_context=student_context)
 
-        # 3. Save assistant response strictly partitioned by effective_uid
-        self.chat_repo.add_message(
-            user_id=effective_uid,
-            role="assistant",
-            content=display_text,
-            status=status_val,
-            matched_college=matched_college,
-            evidence=evidence
-        )
+        if is_authenticated:
+            self.chat_repo.add_message(
+                user_id=effective_uid,
+                role="assistant",
+                content=display_text,
+                status=status_val,
+                matched_college=matched_college,
+                evidence=evidence,
+            )
 
+        if profile_note:
+            display_text = f"{profile_note}" + chr(10) * 2 + display_text
         return {
-            "success": True,
+            "profile_note": profile_note or None,
+            "success": status_val not in ("error", "timeout", "unavailable"),
             "status": status_val,
             "intent": intent,
             "query_type": query_type,
@@ -399,48 +507,42 @@ class ChatService:
             "structured_answer": structured_answer,
             "raw_evidence": evidence,
             "offer_pdf": offer_pdf,
-            "pdf_url": f"/api/chat/pdf/{effective_uid}" if offer_pdf else None,
+            "pdf_url": pdf_url,
             "shortlist": shortlist_data,
             "student_context_applied": bool(student_context),
-            "personalized_for": student_context.get("name") if student_context else None
+            "personalized_for": student_context.get("name") if student_context else None,
         }
 
-    def get_shortlist_pdf(self, user_id: str) -> Optional[bytes]:
-        entry = USER_SHORTLIST_CACHE.get(user_id)
+    def get_shortlist_pdf(self, report_id: str) -> Optional[bytes]:
+        """Render the PDF for a report id issued by ``answer_query`` (unguessable, TTL-bound)."""
+        if not report_id or len(report_id) < 16:
+            return None
+        entry = self.cache.get(f"report:{report_id}")
         if not entry or not entry.get("shortlist"):
-            if self.orchestrator and getattr(self.orchestrator, "_conv_context", {}).get("last_shortlist"):
-                entry = {
-                    "shortlist": self.orchestrator._conv_context["last_shortlist"],
-                    "query": "College Shortlist Report",
-                    "user_context": {
-                        "location": self.orchestrator._conv_context.get("location"),
-                        "category": self.orchestrator._conv_context.get("category"),
-                        "percentile": self.orchestrator._conv_context.get("percentile"),
-                        "preferred_branches": self.orchestrator._conv_context.get("preferred_branches"),
-                    }
-                }
-            else:
-                return None
+            return None
         try:
             from scripts.pdf_generator import generate_college_list_pdf
             return generate_college_list_pdf(
                 query_title=entry.get("query", "College Shortlist Report"),
                 colleges=entry["shortlist"],
-                user_context=entry.get("user_context")
+                user_context=entry.get("user_context"),
             )
-        except Exception as e:
-            print(f"[PDF Generation Error] {e}")
+        except Exception:
+            logger.exception("PDF generation failed")
             return None
 
     def get_user_history(self, user_id: str, authenticated_uid: Optional[str] = None, limit: int = 50) -> Dict[str, Any]:
-        if authenticated_uid and user_id != authenticated_uid:
+        """History for ``user_id``. Callers must be that user (enforced here and at the route)."""
+        if user_id == GUEST_ID or not authenticated_uid:
+            return {"success": True, "user_id": user_id, "total_messages": 0, "history": []}
+        if user_id != authenticated_uid:
             from neev_backend.core.exceptions import AuthorizationError
             raise AuthorizationError("Access denied. You cannot view another student's conversation history.")
 
-        history = self.chat_repo.get_history(user_id=user_id, limit=limit)
+        history = self.chat_repo.get_history(user_id=user_id, limit=max(1, min(int(limit), 200)))
         return {
             "success": True,
             "user_id": user_id,
             "total_messages": len(history),
-            "history": history
+            "history": history,
         }

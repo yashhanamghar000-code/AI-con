@@ -1,4 +1,20 @@
-export type Tier = 'reach' | 'match' | 'safe';
+export type Tier = 'reach' | 'match' | 'safe' | 'unavailable';
+
+export const PREDICTION_LABEL = 'AI-CON Model Prediction — Not an Official CAP Cutoff';
+
+export type Prediction = {
+  status: 'ok' | 'unavailable';
+  predicted_cutoff?: number | null;
+  interval?: [number, number] | null;
+  reason?: string | null;
+  model_version?: string | null;
+  training_period?: string | null;
+  target_cycle?: string | null;
+  candidate_percentile?: number | null;
+  difference?: number | null;
+  tier_reason?: string | null;
+  label?: string | null;
+};
 export type DocStatus = 'done' | 'pending' | 'conditional' | 'notNeeded';
 
 export type UserRecord = {
@@ -49,6 +65,7 @@ export type CollegeItem = {
   choice_code?: string | null;
   evidence_id?: string | null;
   tier: Tier;
+  prediction?: Prediction | null;
   annual_fee?: number | null;
   concession_data?: ConcessionData | null;
   median_package?: number | null;
@@ -104,6 +121,8 @@ const API_BASE = (import.meta.env.VITE_API_URL as string | undefined)?.replace(/
 
 const KEYS = {
   token: 'neev_token',
+  refresh: 'neev_refresh_token',
+  anon: 'neev_anon_session',
   user: 'neev_user',
   profile: 'neev_profile',
   shortlist: 'neev_shortlist_codes',
@@ -130,12 +149,30 @@ export const session = {
   get userId(): string {
     return this.user?.id || 'guest';
   },
-  set(token: string, user: UserRecord) {
+  get refreshToken(): string | null {
+    return localStorage.getItem(KEYS.refresh);
+  },
+  /** Anonymous id so guests keep follow-up context; never tied to personal data. */
+  get anonSessionId(): string {
+    let id = localStorage.getItem(KEYS.anon);
+    if (!id) {
+      id = (crypto.randomUUID?.() || `${Date.now()}${Math.random()}`).replace(/[^A-Za-z0-9]/g, '').slice(0, 32);
+      localStorage.setItem(KEYS.anon, id);
+    }
+    return id;
+  },
+  set(token: string, user: UserRecord, refreshToken?: string | null) {
     localStorage.setItem(KEYS.token, token);
     localStorage.setItem(KEYS.user, JSON.stringify(user));
+    if (refreshToken) localStorage.setItem(KEYS.refresh, refreshToken);
+  },
+  setTokens(token: string, refreshToken?: string | null) {
+    localStorage.setItem(KEYS.token, token);
+    if (refreshToken) localStorage.setItem(KEYS.refresh, refreshToken);
   },
   clear() {
     localStorage.removeItem(KEYS.token);
+    localStorage.removeItem(KEYS.refresh);
     localStorage.removeItem(KEYS.user);
     localStorage.removeItem(KEYS.profile);
   },
@@ -194,16 +231,13 @@ export const localStore = {
 
 export function mapRawTier(rawTier: unknown, cutoff: number | null, userPct: number | null): Tier {
   const t = String(rawTier || '').toLowerCase();
+  if (t === 'unavailable') return 'unavailable';
   if (t === 'reach') return 'reach';
   if (t === 'safe' || t === 'safety' || t.includes('attainable')) return 'safe';
   if (t === 'match' || t === 'target' || t.includes('competitive')) return 'match';
-  if (cutoff != null && userPct != null) {
-    const delta = userPct - cutoff;
-    if (delta < -2.0) return 'reach';
-    if (delta <= 2.5) return 'match';
-    return 'safe';
-  }
-  return 'match';
+  // No client-side guess from historical cutoffs: the backend model decides, otherwise unavailable.
+  void cutoff; void userPct;
+  return 'unavailable';
 }
 
 export function normalizeCollegeItem(r: Record<string, unknown>, userPct: number | null, idx = 0): CollegeItem {
@@ -243,6 +277,7 @@ export function normalizeCollegeItem(r: Record<string, unknown>, userPct: number
     choice_code: s(['choice_code']) || null,
     evidence_id: s(['evidence_id']) || null,
     tier: mapRawTier(r.tier, cutoff, userPct),
+    prediction: (r.prediction as Prediction | undefined) ?? null,
     annual_fee: n(['annual_fee', 'effective_annual_fee']) ?? (typeof feeData.total_annual_fee === 'number' ? feeData.total_annual_fee : null),
     concession_data: (r.concession_data as ConcessionData | undefined) ?? null,
     median_package: n(['median_package']) ?? (typeof plcData.median_package === 'number' ? plcData.median_package : null),
@@ -263,7 +298,39 @@ export function normalizeCategoryCode(cat: string): string {
   return c;
 }
 
-async function req<T>(path: string, init: RequestInit = {}): Promise<T> {
+type AuthResult = { success: boolean; token: string; refresh_token?: string; user: UserRecord };
+
+let refreshInFlight: Promise<boolean> | null = null;
+
+/** Exchange the refresh token for a new pair. Concurrent 401s share one refresh call. */
+async function refreshSession(): Promise<boolean> {
+  const rt = session.refreshToken;
+  if (!rt) return false;
+  if (!refreshInFlight) {
+    refreshInFlight = (async () => {
+      try {
+        const res = await fetch(`${API_BASE}/api/auth/refresh`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ refresh_token: rt }),
+        });
+        if (!res.ok) return false;
+        const data = (await res.json()) as AuthResult;
+        session.setTokens(data.token, data.refresh_token);
+        return true;
+      } catch {
+        return false;
+      } finally {
+        setTimeout(() => {
+          refreshInFlight = null;
+        }, 0);
+      }
+    })();
+  }
+  return refreshInFlight;
+}
+
+async function req<T>(path: string, init: RequestInit = {}, retried = false): Promise<T> {
   const headers: Record<string, string> = {
     'Content-Type': 'application/json',
     ...((init.headers as Record<string, string>) || {}),
@@ -273,29 +340,87 @@ async function req<T>(path: string, init: RequestInit = {}): Promise<T> {
   }
 
   const res = await fetch(`${API_BASE}${path}`, { ...init, headers });
+  if (res.status === 401 && !retried && session.token && !path.startsWith('/api/auth/')) {
+    if (await refreshSession()) {
+      const { Authorization: _drop, ...rest } = headers;
+      return req<T>(path, { ...init, headers: rest }, true);
+    }
+    session.clear(); // refresh failed: session is over, fall back to guest
+  }
   const data = await res.json().catch(() => ({}));
   if (!res.ok) {
-    const msg = (data && (data.detail || data.message)) || `Request failed (${res.status})`;
+    const msg = (data && (data.detail || data.error?.message || data.message)) || `Request failed (${res.status})`;
+    if (res.status === 429) throw new Error('You are sending requests too quickly. Please wait a moment.');
     throw new Error(String(msg));
   }
   return data as T;
 }
 
+export type JourneyEvent = {
+  event_id: string;
+  cycle_year: string;
+  event_type: string;
+  title: string;
+  description?: string | null;
+  source_url: string;
+  scheduled_start: string | null;
+  scheduled_end: string | null;
+  actual_date: string | null;
+  status: 'scheduled' | 'ongoing' | 'completed' | 'revised' | 'cancelled';
+  revision: number;
+  last_verified_at: string;
+  last_changed_at: string;
+  date_known: boolean;
+  timing: 'upcoming' | 'ongoing' | 'past' | 'unknown';
+};
+export type JourneyFeed = {
+  events: JourneyEvent[];
+  verification: { state: 'verified' | 'stale' | 'no_events'; message: string; last_verified_at: string | null };
+  source_policy: string;
+};
+
 export const api = {
   baseUrl: API_BASE,
 
-  async register(body: { name: string; email: string; password: string }) {
-    return req<{ success: boolean; token: string; user: UserRecord }>('/api/auth/register', {
+  async journeyEvents(): Promise<JourneyFeed> {
+    return req<JourneyFeed>('/api/journey/events');
+  },
+  async journeyChecklist(): Promise<Record<string, boolean>> {
+    const r = await req<{ items: Record<string, boolean> }>('/api/journey/checklist');
+    return r.items || {};
+  },
+  async setJourneyChecklist(key: string, done: boolean) {
+    return req(`/api/journey/checklist/${encodeURIComponent(key)}`, { method: 'PUT', body: JSON.stringify({ done }) });
+  },
+
+  async register(body: { name: string; email: string; password: string; consent?: boolean }) {
+    return req<AuthResult>('/api/auth/register', {
+      method: 'POST',
+      body: JSON.stringify({ consent: true, ...body }),
+    });
+  },
+
+  async login(body: { email: string; password: string }) {
+    return req<AuthResult>('/api/auth/login', {
       method: 'POST',
       body: JSON.stringify(body),
     });
   },
 
-  async login(body: { email: string; password: string }) {
-    return req<{ success: boolean; token: string; user: UserRecord }>('/api/auth/login', {
-      method: 'POST',
-      body: JSON.stringify(body),
-    });
+  /** Revoke tokens server-side (best effort), then clear local session. */
+  async logout() {
+    try {
+      if (session.token) {
+        await req('/api/auth/logout', {
+          method: 'POST',
+          body: JSON.stringify({ refresh_token: session.refreshToken }),
+        });
+      }
+    } catch {
+      // already expired/revoked — nothing to do
+    } finally {
+      session.clear();
+    }
   },
 
   async getProfile(userId = session.userId) {
@@ -360,7 +485,7 @@ export const api = {
   async chat(query: string) {
     return req<ChatApiResponse>('/api/chat', {
       method: 'POST',
-      body: JSON.stringify({ query, user_id: session.userId, token: session.token }),
+      body: JSON.stringify({ query, user_id: session.userId, session_id: session.token ? undefined : session.anonSessionId }),
     });
   },
 
@@ -406,9 +531,5 @@ export const api = {
     if (branch) qs.set('branch', branch);
     if (percentile != null) qs.set('percentile', String(percentile));
     return req<{ success: boolean; total: number; results: Record<string, unknown>[] }>(`/api/colleges/compare?${qs.toString()}`);
-  },
-
-  pdfUrl(userId = session.userId) {
-    return `${API_BASE}/api/chat/pdf/${encodeURIComponent(userId)}`;
   },
 };

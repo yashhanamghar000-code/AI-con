@@ -1,89 +1,51 @@
 # -*- coding: utf-8 -*-
 """
-AI-CON Authentication & Cryptographic JWT Service.
-Provides:
-- Cryptographic HS256 JWT Token Generation and Verification
-- SHA-256 Secure Password Hashing
-- Strict Multi-Tenant Session Isolation
-- FastAPI Authentication Dependency
+Legacy authentication helpers (backward-compatible shim).
+
+Everything delegates to the production implementations in
+``neev_backend.services.auth`` so there is exactly one signing secret
+(``settings.JWT_SECRET``, injected via env) and one password hashing scheme
+(salted PBKDF2-SHA256). New code should use ``neev_backend`` directly.
 """
 
-import os
-import hashlib
-from datetime import datetime, timedelta
-from typing import Optional, Dict, Any
-import jwt
-from fastapi import HTTPException, status, Header, Request
+from typing import Any, Dict, Optional
 
-JWT_SECRET = os.environ.get(
-    "JWT_SECRET",
-    "b3d7b3cf3b8f381781348558daf5648a742907ffa1e2852e848040f444efe71e"
-)
-JWT_ALGORITHM = "HS256"
-JWT_EXPIRATION_DAYS = 7
+from fastapi import HTTPException, status
+
+from neev_backend.config.settings import settings
+from neev_backend.core.exceptions import AuthenticationError
+from neev_backend.services.auth.hasher import Pbkdf2PasswordHasher
+from neev_backend.services.auth.token_service import JwtTokenProvider
+
+JWT_SECRET = settings.JWT_SECRET
+JWT_ALGORITHM = settings.JWT_ALGORITHM
+JWT_EXPIRATION_DAYS = settings.JWT_EXPIRATION_DAYS
+
+_hasher = Pbkdf2PasswordHasher()
+_tokens = JwtTokenProvider()
+
 
 def hash_password(password: str) -> str:
-    """Returns SHA-256 hexadecimal hash of UTF-8 encoded password."""
-    return hashlib.sha256(password.encode("utf-8")).hexdigest()
+    return _hasher.hash_password(password)
+
 
 def verify_password(plain_password: str, hashed_password: str) -> bool:
-    """Verifies that plaintext password matches stored SHA-256 hash."""
-    return hash_password(plain_password) == hashed_password
+    return _hasher.verify_password(plain_password, hashed_password)
+
 
 def create_access_token(user_id: str, email: str, name: str) -> str:
-    """Generates a cryptographically signed JWT token with HS256."""
-    now = datetime.utcnow()
-    exp = now + timedelta(days=JWT_EXPIRATION_DAYS)
-    payload = {
-        "sub": user_id,
-        "email": email.strip().lower(),
-        "name": name.strip(),
-        "iat": int(now.timestamp()),
-        "exp": int(exp.timestamp())
-    }
-    token = jwt.encode(payload, JWT_SECRET, algorithm=JWT_ALGORITHM)
-    return token
+    return _tokens.create_access_token({"sub": user_id, "email": email.strip().lower(), "name": name.strip()})
+
 
 def decode_access_token(token: str) -> Dict[str, Any]:
-    """
-    Decodes and verifies JWT signature and expiration.
-    Also supports legacy token prefix for backward test compatibility.
-    Raises HTTPException(401) on invalid or expired token.
-    """
+    """Raises HTTPException(401) on missing, invalid, expired or revoked tokens."""
     if not token:
         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Missing authentication token.")
-    
-    if token.startswith("aicon_token_"):
-        user_id = token.replace("aicon_token_", "")
-        return {
-            "sub": user_id,
-            "email": f"{user_id}@example.com",
-            "name": "Student",
-            "legacy": True
-        }
-
     try:
-        payload = jwt.decode(token, JWT_SECRET, algorithms=[JWT_ALGORITHM])
-        return payload
-    except jwt.ExpiredSignatureError:
-        raise HTTPException(
-            status_code=status.HTTP_401_UNAUTHORIZED,
-            detail="Authentication token has expired. Please log in again."
-        )
-    except jwt.InvalidTokenError:
-        raise HTTPException(
-            status_code=status.HTTP_401_UNAUTHORIZED,
-            detail="Invalid authentication token."
-        )
+        return _tokens.decode_token(token)
+    except AuthenticationError as e:
+        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail=e.message)
+
 
 def extract_token_from_header(authorization: Optional[str] = None, token_param: Optional[str] = None) -> Optional[str]:
-    """Extracts raw JWT string from Authorization Bearer header or fallback query param."""
-    if authorization and isinstance(authorization, str):
-        parts = authorization.strip().split()
-        if len(parts) == 2 and parts[0].lower() == "bearer":
-            return parts[1]
-        elif len(parts) == 1:
-            return parts[0]
-    if token_param and isinstance(token_param, str):
-        return token_param.strip()
-    return None
+    return _tokens.extract_token_from_header(authorization, token_param)

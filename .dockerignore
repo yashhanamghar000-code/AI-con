@@ -1,17 +1,27 @@
 .venv
-__pycache__
+**/__pycache__
 *.pyc
 *.pyo
 *.pyd
 .git
+.github
 .gitignore
 .obsidian
-ai_cons/.obsidian
+ai_cons/
 screenshots/
 reports/
+backups/
 *.log
 .ipynb_checkpoints
 tests/
-
+md files/
+training_data/
+neev-app/
 neev-web/node_modules
 neev-web/dist
+# Secrets / local state must never be baked into images
+.env
+.env.*
+.secrets/
+*.db
+*.pkl

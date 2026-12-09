@@ -15,7 +15,7 @@ def search_colleges(
     location: Optional[str] = Query(None),
     percentile: Optional[float] = Query(None),
     query: Optional[str] = Query(None),
-    limit: int = Query(15),
+    limit: int = Query(15, ge=1, le=100),
     cutoff_service=Depends(get_cutoff_service),
     resolver_service=Depends(get_resolver_service)
 ):
@@ -55,13 +55,13 @@ def search_colleges(
 
 @router.get("/compare")
 def compare_colleges(
-    codes: str = Query(..., description="Comma-separated DTE institute codes"),
+    codes: str = Query(..., max_length=200, description="Comma-separated DTE institute codes (max 10)"),
     category: Optional[str] = Query("GOPENS"),
     branch: Optional[str] = Query("Computer"),
     percentile: Optional[float] = Query(None),
     cutoff_service=Depends(get_cutoff_service)
 ):
-    code_list = [c.strip() for c in codes.split(",") if c.strip()]
+    code_list = [c.strip() for c in codes.split(",") if c.strip()][:10]
     if not code_list:
         raise HTTPException(status_code=400, detail="Provide at least one institute code in 'codes'.")
     items = cutoff_service.compare_colleges(

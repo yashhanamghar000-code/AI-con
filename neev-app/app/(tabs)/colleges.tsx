@@ -141,7 +141,7 @@ export default function MobileCollegesScreen() {
 
                 <View style={styles.cutoffBox}>
                   <View>
-                    <Text style={styles.mono}>LAST CLOSING</Text>
+                    <Text style={styles.mono}>HISTORICAL CLOSING (OFFICIAL)</Text>
                     <Text style={styles.pctVal}>
                       {c.closing_percentile != null ? `${c.closing_percentile.toFixed(2)}%` : 'N/A'}
                     </Text>
@@ -151,6 +151,25 @@ export default function MobileCollegesScreen() {
                     <Text style={styles.rankVal}>
                       {c.closing_rank != null ? `#${Math.round(c.closing_rank).toLocaleString('en-IN')}` : 'N/A'}
                     </Text>
+                  </View>
+                </View>
+
+                <View style={styles.cutoffBox}>
+                  <View style={{ flex: 1 }}>
+                    <Text style={styles.mono}>
+                      {c.prediction?.status === 'ok' ? `PREDICTED CUTOFF ${c.prediction.target_cycle ?? ''}` : 'PREDICTION UNAVAILABLE'}
+                    </Text>
+                    {c.prediction?.status === 'ok' && c.prediction.predicted_cutoff != null ? (
+                      <Text style={styles.pctVal}>~{c.prediction.predicted_cutoff.toFixed(2)}%</Text>
+                    ) : (
+                      <Text style={styles.cardMeta}>{c.prediction?.reason ?? 'The model could not produce a reliable prediction.'}</Text>
+                    )}
+                    {c.prediction?.status === 'ok' && (
+                      <Text style={styles.cardMeta}>
+                        Model {c.prediction.model_version} · trained {c.prediction.training_period}
+                      </Text>
+                    )}
+                    <Text style={[styles.cardMeta, { fontStyle: 'italic' }]}>AI-CON Model Prediction — Not an Official CAP Cutoff</Text>
                   </View>
                 </View>
 

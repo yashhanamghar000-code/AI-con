@@ -1,55 +1,106 @@
 # -*- coding: utf-8 -*-
-from fastapi import APIRouter, Depends, HTTPException, Header, Query, status
 from typing import Optional
-from neev_backend.api.schemas.auth_schemas import RegisterRequest, LoginRequest
-from neev_backend.api.dependencies import get_auth_service, get_token_provider
-from neev_backend.core.exceptions import ConflictError, AuthenticationError, EntityNotFoundError
+
+from fastapi import APIRouter, Depends, Request
+
+from neev_backend.api.dependencies import (
+    Principal, get_auth_service, get_client_ip, get_principal, require_user,
+)
+from neev_backend.api.schemas.auth_schemas import (
+    DeleteAccountRequest, ForgotPasswordRequest, LoginRequest, LogoutRequest,
+    RefreshRequest, RegisterRequest, ResetPasswordRequest,
+)
+from neev_backend.config.settings import settings
+from neev_backend.core import metrics
 
 router = APIRouter(prefix="/api/auth", tags=["Authentication"])
 
-@router.post("/register")
-def register_user(req: RegisterRequest, auth_service=Depends(get_auth_service)):
-    try:
-        user, token = auth_service.register(name=req.name, email=req.email, password=req.password)
-        return {
-            "success": True,
-            "message": "Account created successfully.",
-            "token": token,
-            "user": user
-        }
-    except ConflictError as e:
-        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(e))
-    except Exception as e:
-        raise HTTPException(status_code=status.HTTP_500_INTERNAL_SERVER_ERROR, detail=f"Registration failed: {str(e)}")
+
+def _auth_payload(message: str, user, tokens):
+    return {
+        "success": True,
+        "message": message,
+        "token": tokens["access_token"],          # backward-compatible field name
+        "access_token": tokens["access_token"],
+        "refresh_token": tokens["refresh_token"],
+        "token_type": tokens["token_type"],
+        "expires_in": tokens["expires_in"],
+        "user": user,
+    }
+
+
+@router.post("/register", status_code=200)
+def register_user(req: RegisterRequest, request: Request, auth_service=Depends(get_auth_service)):
+    if not req.consent:
+        from neev_backend.core.exceptions import ValidationError
+        raise ValidationError("You must accept the Privacy Policy and Terms to create an account.")
+    user, tokens = auth_service.register_with_tokens(
+        name=req.name, email=req.email, password=req.password, consent=req.consent, ip=get_client_ip(request)
+    )
+    metrics.inc("neev_auth_events_total", {"event": "register"})
+    return _auth_payload("Account created successfully.", user, tokens)
+
 
 @router.post("/login")
-def login_user(req: LoginRequest, auth_service=Depends(get_auth_service)):
+def login_user(req: LoginRequest, request: Request, auth_service=Depends(get_auth_service)):
     try:
-        user, token = auth_service.login(email=req.email, password=req.password)
-        return {
-            "success": True,
-            "message": "Login successful.",
-            "token": token,
-            "user": user
-        }
-    except AuthenticationError as e:
-        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail=str(e))
-    except Exception as e:
-        raise HTTPException(status_code=status.HTTP_500_INTERNAL_SERVER_ERROR, detail=f"Login failed: {str(e)}")
+        user, tokens = auth_service.login_with_tokens(email=req.email, password=req.password,
+                                                      ip=get_client_ip(request))
+    except Exception:
+        metrics.inc("neev_auth_events_total", {"event": "login_failed"})
+        raise
+    metrics.inc("neev_auth_events_total", {"event": "login"})
+    return _auth_payload("Login successful.", user, tokens)
+
+
+@router.post("/refresh")
+def refresh_tokens(req: RefreshRequest, auth_service=Depends(get_auth_service)):
+    user, tokens = auth_service.refresh(req.refresh_token)
+    metrics.inc("neev_auth_events_total", {"event": "refresh"})
+    return _auth_payload("Token refreshed.", user, tokens)
+
+
+@router.post("/logout")
+def logout_user(req: Optional[LogoutRequest] = None, principal: Optional[Principal] = Depends(get_principal),
+                auth_service=Depends(get_auth_service)):
+    req = req or LogoutRequest()
+    auth_service.logout(principal.claims if principal else None, refresh_token=req.refresh_token,
+                        everywhere=req.everywhere)
+    metrics.inc("neev_auth_events_total", {"event": "logout"})
+    return {"success": True, "message": "Logged out."}
+
 
 @router.get("/me")
-def get_authenticated_profile(
-    authorization: Optional[str] = Header(None),
-    token: Optional[str] = Query(None),
-    auth_service=Depends(get_auth_service),
-    token_provider=Depends(get_token_provider)
-):
-    raw_token = token_provider.extract_token_from_header(authorization, token)
-    if not raw_token:
-        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Missing authorization token.")
-    try:
-        return auth_service.get_current_user(raw_token)
-    except AuthenticationError as e:
-        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail=str(e))
-    except EntityNotFoundError as e:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=str(e))
+def get_authenticated_profile(principal: Principal = Depends(require_user), auth_service=Depends(get_auth_service)):
+    return auth_service.describe(principal.claims)
+
+
+@router.get("/me/export")
+def export_my_data(principal: Principal = Depends(require_user), auth_service=Depends(get_auth_service)):
+    """DPDP Act: data portability — everything we store about the caller."""
+    return {"success": True, "data": auth_service.export_account(principal.user_id)}
+
+
+@router.delete("/me")
+def delete_my_account(req: DeleteAccountRequest, request: Request, principal: Principal = Depends(require_user),
+                      auth_service=Depends(get_auth_service)):
+    """DPDP Act: right to erasure. Requires password re-confirmation."""
+    auth_service.delete_account(principal.user_id, req.password, ip=get_client_ip(request))
+    auth_service.logout(principal.claims)
+    return {"success": True, "message": "Your account and all associated data have been deleted."}
+
+
+@router.post("/password/forgot")
+def forgot_password(req: ForgotPasswordRequest, request: Request, auth_service=Depends(get_auth_service)):
+    token = auth_service.request_password_reset(req.email, ip=get_client_ip(request))
+    body = {"success": True,
+            "message": "If an account exists for that email, a reset link has been sent."}
+    if token and settings.ENVIRONMENT in ("development", "test") and not settings.SMTP_HOST:
+        body["debug_reset_token"] = token  # local development only
+    return body
+
+
+@router.post("/password/reset")
+def reset_password(req: ResetPasswordRequest, request: Request, auth_service=Depends(get_auth_service)):
+    auth_service.reset_password(req.token, req.new_password, ip=get_client_ip(request))
+    return {"success": True, "message": "Password updated. Please log in again."}

@@ -1,0 +1,21 @@
+{
+  "_comment": "Curated aliases -> institute codes. One code = unambiguous alias. Several codes = a family; the resolver asks the student which campus. Verified against the cutoff index; add entries here, never in code.",
+  "aliases": {
+    "coep": ["06006"], "coep tech": ["06006"], "coep pune": ["06006"], "college of engineering pune": ["06006"],
+    "pict": ["06271"], "pune institute of computer technology": ["06271"],
+    "vjti": ["03012"], "veermata jijabai": ["03012"],
+    "spit": ["03215"], "sardar patel institute of technology": ["03215"],
+    "pccoe": ["06175"], "pccoer": ["06822"],
+    "viit": ["06289"], "vit pune": ["06273"], "vishwakarma institute of technology": ["06273"],
+    "vishwakarma": ["06273", "06289"], "vishwakarma college": ["06273", "06289"],
+    "cummins": ["06276"], "pvg": ["06274"], "walchand sangli": ["06007"], "wce": ["06007"], "wit solapur": ["06265"],
+    "djsce": ["03199"], "dj sanghvi": ["03199"], "vesit": ["03185"], "tsec": ["03182"], "thadomal": ["03182"],
+    "gcoea": ["01002"], "gcoen": ["04025"], "ict mumbai": ["03036"],
+    "dy patil": ["06207", "06250", "06272", "06780", "06786", "06802", "06834", "06991", "06732"],
+    "d y patil": ["06207", "06250", "06272", "06780", "06786", "06802", "06834", "06991", "06732"],
+    "dy patil akurdi": ["06272"], "dypcoe": ["06272"], "dy patil pimpri": ["06207"],
+    "sinhgad": ["06177", "06178", "06182", "06185", "06187", "06769"],
+    "bharati vidyapeeth": ["03189", "06288", "06796"], "bvp": ["03189", "06288", "06796"],
+    "jspm": ["06145", "06160", "06755", "02772"]
+  }
+}

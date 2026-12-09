@@ -82,7 +82,11 @@ class TestFrontendAPIServer(unittest.TestCase):
         self.assertEqual(user_info["user"]["name"], "Pooja Patil")
 
     def test_onboarding_persistence_lifecycle(self):
-        test_uid = f"uid_test_{int(time.time() * 1000)}"
+        # Profiles are tenant data: saving/reading requires the owner's token.
+        reg = register(RegisterRequest(name="Siddharth Deshmukh",
+                                       email=f"onboard_{int(time.time() * 1000)}@example.com",
+                                       password="SecurePassword123"))
+        test_uid, test_token = reg["user"]["id"], reg["token"]
         save_req = OnboardingSaveRequest(
             user_id=test_uid,
             current_step=4,
@@ -110,11 +114,20 @@ class TestFrontendAPIServer(unittest.TestCase):
             selected_stream="science_pcm",
             is_confirmed=False
         )
-        save_res = save_onboarding(save_req)
+        save_res = save_onboarding(save_req, token=test_token)
         self.assertTrue(save_res["success"])
 
+        # Unauthenticated callers can neither write nor read this tenant's profile
+        from fastapi import HTTPException
+        with self.assertRaises(HTTPException) as cm:
+            save_onboarding(save_req)
+        self.assertEqual(cm.exception.status_code, 401)
+        with self.assertRaises(HTTPException) as cm:
+            get_profile(test_uid)
+        self.assertEqual(cm.exception.status_code, 401)
+
         # Fetch profile and verify fields
-        prof = get_profile(test_uid)
+        prof = get_profile(test_uid, token=test_token)
         self.assertEqual(prof["user_id"], test_uid)
         self.assertEqual(prof["current_step"], 4)
         self.assertEqual(prof["personal_info"]["fullName"], "Siddharth Deshmukh")
@@ -124,8 +137,8 @@ class TestFrontendAPIServer(unittest.TestCase):
 
         # Update profile to confirmed
         confirm_req = OnboardingSaveRequest(user_id=test_uid, current_step=7, is_confirmed=True)
-        save_onboarding(confirm_req)
-        prof_updated = get_profile(test_uid)
+        save_onboarding(confirm_req, token=test_token)
+        prof_updated = get_profile(test_uid, token=test_token)
         self.assertTrue(prof_updated["is_confirmed"])
         self.assertEqual(prof_updated["current_step"], 7)
 
@@ -185,30 +198,17 @@ class TestFrontendAPIServer(unittest.TestCase):
         self.assertIn("total", search_res)
         self.assertIn(search_res["mode"], ("cutoffs", "directory", "empty"))
 
+    @unittest.skipUnless((FRONTEND_DIR / "index.html").is_file(), "neev-web not built (npm run build)")
     def test_frontend_assets_integrity(self):
-        # Verify all frontend files exist on disk with valid content
-        index_file = FRONTEND_DIR / "index.html"
-        styles_file = FRONTEND_DIR / "styles.css"
-        app_file = FRONTEND_DIR / "app.js"
-        questions_file = FRONTEND_DIR / "questions.js"
-
-        self.assertTrue(index_file.is_file(), "index.html must exist")
-        self.assertTrue(styles_file.is_file(), "styles.css must exist")
-        self.assertTrue(app_file.is_file(), "app.js must exist")
-        self.assertTrue(questions_file.is_file(), "questions.js must exist")
-
-        index_text = index_file.read_text(encoding="utf-8")
-        self.assertIn("AI-CON", index_text)
-        self.assertIn("Smart Stream Discovery", index_text)
-        self.assertIn("Aptitude Assessment", index_text)
-
-        styles_text = styles_file.read_text(encoding="utf-8")
-        self.assertIn("#2563EB", styles_text)
-        self.assertIn("#0F172A", styles_text)
-
-        q_text = questions_file.read_text(encoding="utf-8")
-        self.assertIn("APTITUDE_QUESTIONS", q_text)
-        self.assertIn("Logical Reasoning", q_text)
+        # neev-web is a Vite SPA: index.html + content-hashed JS/CSS bundles under assets/
+        index_text = (FRONTEND_DIR / "index.html").read_text(encoding="utf-8")
+        self.assertIn('<div id="root">', index_text)
+        self.assertIn("Neev", index_text)
+        assets = list((FRONTEND_DIR / "assets").glob("index-*.js"))
+        styles = list((FRONTEND_DIR / "assets").glob("index-*.css"))
+        self.assertTrue(assets, "hashed JS bundle must exist")
+        self.assertTrue(styles, "hashed CSS bundle must exist")
+        self.assertGreater(assets[0].stat().st_size, 10_000)
 
     def test_jwt_cryptographic_verification(self):
         from scripts.auth import decode_access_token, JWT_SECRET

@@ -24,7 +24,7 @@ export default function Auth({ mode }: { mode: 'login' | 'signup' }) {
     e.preventDefault(); setErr(''); setBusy(true);
     try {
       const res = signup ? await api.register(f) : await api.login({ email: f.email, password: f.password });
-      session.set(res.token, res.user);
+      session.set(res.token, res.user, res.refresh_token);
       nav(signup ? '/onboarding' : '/app');
     } catch (x) { setErr(x instanceof Error ? x.message : 'Something went wrong.'); }
     finally { setBusy(false); }
@@ -54,7 +54,14 @@ export default function Auth({ mode }: { mode: 'login' | 'signup' }) {
         <div className="flex flex-col gap-4 rounded-[28px] border-[1.5px] border-white/85 bg-white/60 p-6 shadow-[0_14px_40px_rgba(20,38,28,0.12)] backdrop-blur-md">
           {signup && <Field label="Your name" required value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} autoComplete="name" />}
           <Field label="Email" type="email" required value={f.email} onChange={(e) => setF({ ...f, email: e.target.value })} autoComplete="email" />
-          <Field label="Password" type="password" required minLength={6} value={f.password} onChange={(e) => setF({ ...f, password: e.target.value })} autoComplete={signup ? 'new-password' : 'current-password'} />
+          <Field label="Password" type="password" required minLength={signup ? 8 : 1} value={f.password} onChange={(e) => setF({ ...f, password: e.target.value })} autoComplete={signup ? 'new-password' : 'current-password'} />
+          {signup && (
+            <p className="text-body-s text-muted">
+              At least 8 characters with letters and numbers. By creating an account you agree to Neev&apos;s
+              Privacy Policy and Terms, and consent to us storing your academic profile to personalise guidance.
+              You can export or delete your data at any time.
+            </p>
+          )}
           {err && <p role="alert" className="rounded-18 bg-coral-light p-3 text-body-s text-ink">{err}</p>}
           <Button type="submit" variant="dark" full loading={busy} arrow>{signup ? 'Create account' : 'Log in'}</Button>
         </div>

@@ -5,7 +5,7 @@ import { Button } from '@/components/ui/Button';
 import { Chip, ProgressBar } from '@/components/ui/atoms';
 import { Icon } from '@/components/ui/Icon';
 import { useStudent } from '@/lib/StudentContext';
-import { session } from '@/lib/api';
+import { api, session } from '@/lib/api';
 
 const CATEGORIES = ['OPEN', 'OBC', 'SC', 'ST', 'EWS', 'TFWS', 'SEBC', 'VJ/DT-NT(A)', 'NT(B)', 'NT(C)'];
 const BRANCHES = [
@@ -160,8 +160,8 @@ export default function Profile() {
       {user && (
         <Button
           variant="outline"
-          onClick={() => {
-            session.clear();
+          onClick={async () => {
+            await api.logout();
             nav('/');
           }}
         >

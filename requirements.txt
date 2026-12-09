@@ -1,3 +1,8 @@
+# Install (pinned to the tested versions):
+#   pip install --index-url https://download.pytorch.org/whl/cpu -c constraints.txt torch
+#   pip install -c constraints.txt -r requirements.txt
+# Production extras (Gunicorn, Redis client, Postgres driver, Sentry): requirements-prod.txt
+#
 # Core pipeline (always needed)
 # Standard library only for cutoff_agent.py, college_resolver.py, and orchestrator.py
 

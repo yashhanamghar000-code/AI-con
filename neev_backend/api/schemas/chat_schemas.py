@@ -1,13 +1,18 @@
 # -*- coding: utf-8 -*-
-from pydantic import BaseModel
-from typing import Optional, Dict, Any, List
+from typing import Any, Dict, List, Optional
+
+from pydantic import BaseModel, Field
+
 
 class ChatRequest(BaseModel):
-    query: str
-    user_id: Optional[str] = "guest"
-    token: Optional[str] = None
+    query: str = Field(..., max_length=4000)
+    user_id: Optional[str] = Field("guest", max_length=64)
+    token: Optional[str] = Field(None, max_length=4096)
+    # Anonymous, client-generated id so guests keep follow-up context without an account.
+    session_id: Optional[str] = Field(None, max_length=64, pattern=r"^[A-Za-z0-9_-]*$")
     stream: Optional[str] = None
     category: Optional[str] = None
+
 
 class ChatResponse(BaseModel):
     success: bool

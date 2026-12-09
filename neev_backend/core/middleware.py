@@ -1,0 +1,295 @@
+# -*- coding: utf-8 -*-
+"""
+Pure-ASGI middleware (streaming/SSE safe):
+
+* ``RequestContextMiddleware`` – request IDs, access logs, Prometheus metrics.
+* ``ApiVersionMiddleware``     – serves every ``/api/*`` route under ``/api/v1/*``.
+* ``SecurityHeadersMiddleware``– HSTS, CSP, nosniff, frame-deny, referrer policy.
+* ``BodySizeLimitMiddleware``  – rejects request bodies above ``MAX_REQUEST_BYTES``.
+* ``RateLimitMiddleware``      – fixed-window limits per user (JWT ``sub``) or IP,
+  stored in the shared cache (Redis in production) so limits hold across workers.
+"""
+
+import json
+import logging
+import re
+import time
+import uuid
+from typing import Callable, Iterable, List, Optional, Tuple
+
+from neev_backend.config.settings import settings
+from neev_backend.core import metrics
+from neev_backend.core.logging_config import request_id_var, user_id_var
+
+logger = logging.getLogger("neev.http")
+_REQUEST_ID_RE = re.compile(r"^[A-Za-z0-9._-]{8,64}$")
+
+
+def _header(scope, name: bytes) -> Optional[str]:
+    for k, v in scope.get("headers") or []:
+        if k == name:
+            return v.decode("latin-1")
+    return None
+
+
+def client_ip(scope) -> str:
+    if settings.TRUST_PROXY_HEADERS:
+        fwd = _header(scope, b"x-forwarded-for")
+        if fwd:
+            return fwd.split(",")[0].strip()
+        real = _header(scope, b"x-real-ip")
+        if real:
+            return real.strip()
+    client = scope.get("client")
+    return client[0] if client else "unknown"
+
+
+async def _send_json(send, status: int, body: dict, headers: Iterable[Tuple[bytes, bytes]] = ()) -> None:
+    raw = json.dumps(body).encode("utf-8")
+    await send({
+        "type": "http.response.start",
+        "status": status,
+        "headers": [(b"content-type", b"application/json"), (b"content-length", str(len(raw)).encode())] + list(headers),
+    })
+    await send({"type": "http.response.body", "body": raw})
+
+
+class RequestContextMiddleware:
+    def __init__(self, app):
+        self.app = app
+
+    async def __call__(self, scope, receive, send):
+        if scope["type"] != "http":
+            return await self.app(scope, receive, send)
+
+        incoming = _header(scope, b"x-request-id")
+        rid = incoming if incoming and _REQUEST_ID_RE.match(incoming) else uuid.uuid4().hex
+        # Each ASGI request runs in its own task context, so these never leak across requests.
+        request_id_var.set(rid)
+        user_id_var.set("-")
+        scope.setdefault("state", {})["request_id"] = rid
+        start = time.perf_counter()
+        status_holder = {"code": 500}
+
+        async def send_wrapper(message):
+            if message["type"] == "http.response.start":
+                status_holder["code"] = message["status"]
+                headers = list(message.get("headers") or [])
+                headers.append((b"x-request-id", rid.encode()))
+                message["headers"] = headers
+            await send(message)
+
+        try:
+            await self.app(scope, receive, send_wrapper)
+        finally:
+            duration = time.perf_counter() - start
+            route = scope.get("route")
+            route_path = getattr(route, "path", None) or ("static" if not scope["path"].startswith("/api") else "unmatched")
+            labels = {"method": scope["method"], "route": route_path, "status": str(status_holder["code"])}
+            metrics.inc("neev_http_requests_total", labels)
+            metrics.observe("neev_http_request_duration_seconds", duration,
+                            {"method": scope["method"], "route": route_path})
+            if scope["path"] not in ("/api/health", "/metrics"):
+                logger.info(
+                    "%s %s %s %.1fms", scope["method"], scope["path"], status_holder["code"], duration * 1000,
+                    extra={"http_method": scope["method"], "path": scope["path"], "route": route_path,
+                           "status": status_holder["code"], "duration_ms": round(duration * 1000, 1),
+                           "client_ip": client_ip(scope)},
+                )
+
+
+class ApiVersionMiddleware:
+    """Rewrite ``/api/v1/...`` to the canonical ``/api/...`` handlers."""
+
+    PREFIX = "/api/v1/"
+
+    def __init__(self, app):
+        self.app = app
+
+    async def __call__(self, scope, receive, send):
+        if scope["type"] in ("http", "websocket"):
+            path = scope.get("path", "")
+            if path.startswith(self.PREFIX) or path == "/api/v1":
+                scope = dict(scope)
+                new_path = "/api/" + path[len(self.PREFIX):]
+                scope["path"] = new_path.rstrip("/") if path == "/api/v1" else new_path
+                scope["raw_path"] = scope["path"].encode()
+                scope["api_version"] = "v1"
+        await self.app(scope, receive, send)
+
+
+DEFAULT_CSP = (
+    "default-src 'self'; "
+    "script-src 'self'; "
+    "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; "
+    "font-src 'self' https://fonts.gstatic.com data:; "
+    "img-src 'self' data: blob: https:; "
+    "connect-src 'self'; "
+    "frame-ancestors 'none'; base-uri 'self'; object-src 'none'; form-action 'self'"
+)
+
+
+class SecurityHeadersMiddleware:
+    def __init__(self, app, csp: str = DEFAULT_CSP, hsts: bool = False):
+        self.app = app
+        self.csp = csp
+        self.hsts = hsts
+
+    async def __call__(self, scope, receive, send):
+        if scope["type"] != "http":
+            return await self.app(scope, receive, send)
+        path = scope.get("path", "")
+        is_docs = path.startswith(("/docs", "/redoc", "/openapi.json"))
+
+        async def send_wrapper(message):
+            if message["type"] == "http.response.start":
+                headers = list(message.get("headers") or [])
+                existing = {k.lower() for k, _ in headers}
+                add = [
+                    (b"x-content-type-options", b"nosniff"),
+                    (b"x-frame-options", b"DENY"),
+                    (b"referrer-policy", b"strict-origin-when-cross-origin"),
+                    (b"permissions-policy", b"camera=(), microphone=(), geolocation=()"),
+                    (b"cross-origin-opener-policy", b"same-origin"),
+                ]
+                if not is_docs:
+                    add.append((b"content-security-policy", self.csp.encode()))
+                if self.hsts:
+                    add.append((b"strict-transport-security", b"max-age=31536000; includeSubDomains"))
+                if path.startswith("/api/"):
+                    add.append((b"cache-control", b"no-store"))
+                headers.extend((k, v) for k, v in add if k not in existing)
+                message["headers"] = headers
+            await send(message)
+
+        await self.app(scope, receive, send_wrapper)
+
+
+class _BodyTooLarge(Exception):
+    pass
+
+
+class BodySizeLimitMiddleware:
+    def __init__(self, app, max_bytes: int):
+        self.app = app
+        self.max_bytes = max_bytes
+
+    async def __call__(self, scope, receive, send):
+        if scope["type"] != "http":
+            return await self.app(scope, receive, send)
+        declared = _header(scope, b"content-length")
+        if declared and declared.isdigit() and int(declared) > self.max_bytes:
+            return await _send_json(send, 413, {
+                "success": False, "detail": "Request body too large.",
+                "error": {"code": "payload_too_large", "message": "Request body too large."},
+            })
+
+        received = 0
+        response_started = False
+
+        async def limited_receive():
+            nonlocal received
+            message = await receive()
+            if message["type"] == "http.request":
+                received += len(message.get("body", b""))
+                if received > self.max_bytes:
+                    raise _BodyTooLarge()
+            return message
+
+        async def tracking_send(message):
+            nonlocal response_started
+            if message["type"] == "http.response.start":
+                response_started = True
+            await send(message)
+
+        try:
+            await self.app(scope, limited_receive, tracking_send)
+        except _BodyTooLarge:
+            if not response_started:
+                await _send_json(send, 413, {
+                    "success": False, "detail": "Request body too large.",
+                    "error": {"code": "payload_too_large", "message": "Request body too large."},
+                })
+
+
+class RateLimitRule:
+    def __init__(self, name: str, match: Callable[[str, str], bool], limit_getter: Callable[[], int],
+                 window_seconds: int = 60):
+        self.name = name
+        self.match = match
+        self.limit_getter = limit_getter
+        self.window = window_seconds
+
+
+def default_rules() -> List[RateLimitRule]:
+    return [
+        RateLimitRule("auth", lambda m, p: p.startswith("/api/auth/") and m == "POST",
+                      lambda: settings.RATE_LIMIT_AUTH_PER_MIN),
+        RateLimitRule("chat", lambda m, p: p.startswith("/api/chat") and m == "POST",
+                      lambda: settings.RATE_LIMIT_CHAT_PER_MIN),
+        RateLimitRule("pdf", lambda m, p: p.startswith("/api/chat/pdf/"),
+                      lambda: settings.RATE_LIMIT_PDF_PER_MIN),
+        RateLimitRule("api", lambda m, p: p.startswith("/api/") and p != "/api/health",
+                      lambda: settings.RATE_LIMIT_DEFAULT_PER_MIN),
+    ]
+
+
+class RateLimitMiddleware:
+    """First matching rule wins. Identity = authenticated user id, else client IP."""
+
+    def __init__(self, app, cache_getter: Callable, token_decoder: Callable[[str], Optional[str]],
+                 rules: Optional[List[RateLimitRule]] = None):
+        self.app = app
+        self.cache_getter = cache_getter
+        self.token_decoder = token_decoder
+        self.rules = rules or default_rules()
+
+    def _identity(self, scope) -> str:
+        auth = _header(scope, b"authorization")
+        if auth and auth.lower().startswith("bearer "):
+            uid = self.token_decoder(auth[7:].strip())
+            if uid:
+                return f"user:{uid}"
+        return f"ip:{client_ip(scope)}"
+
+    async def __call__(self, scope, receive, send):
+        if scope["type"] != "http" or not settings.RATE_LIMIT_ENABLED or scope.get("method") == "OPTIONS":
+            return await self.app(scope, receive, send)
+
+        method, path = scope["method"], scope["path"]
+        rule = next((r for r in self.rules if r.match(method, path)), None)
+        if rule is None:
+            return await self.app(scope, receive, send)
+
+        limit = rule.limit_getter()
+        window_start = int(time.time()) // rule.window * rule.window
+        reset_in = window_start + rule.window - int(time.time())
+        key = f"rl:{rule.name}:{self._identity(scope)}:{window_start}"
+        try:
+            count = self.cache_getter().incr(key, rule.window + 1)
+        except Exception as e:  # never take the API down because the limiter store is unavailable
+            logger.warning("Rate limiter store error: %s", e)
+            return await self.app(scope, receive, send)
+
+        remaining = max(0, limit - count)
+        rl_headers = [
+            (b"x-ratelimit-limit", str(limit).encode()),
+            (b"x-ratelimit-remaining", str(remaining).encode()),
+            (b"x-ratelimit-reset", str(reset_in).encode()),
+        ]
+        if count > limit:
+            metrics.inc("neev_rate_limited_total", {"rule": rule.name})
+            logger.warning("Rate limit exceeded", extra={"rule": rule.name, "path": path})
+            return await _send_json(send, 429, {
+                "success": False,
+                "detail": "Too many requests. Please slow down and try again shortly.",
+                "error": {"code": "rate_limited", "message": "Too many requests.",
+                          "request_id": request_id_var.get()},
+            }, headers=rl_headers + [(b"retry-after", str(reset_in).encode())])
+
+        async def send_wrapper(message):
+            if message["type"] == "http.response.start":
+                message["headers"] = list(message.get("headers") or []) + rl_headers
+            await send(message)
+
+        await self.app(scope, receive, send_wrapper)

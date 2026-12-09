@@ -1,0 +1,7 @@
+# Conservative baseline for an existing codebase: catch real bugs (syntax errors,
+# undefined names, broken comparisons) without failing on style. Tighten over time.
+target-version = "py311"
+extend-exclude = [".venv", "neev-web", "neev-app", "ai_cons", "md files", "training_data"]
+
+[lint]
+select = ["E9", "F63", "F7", "F82"]

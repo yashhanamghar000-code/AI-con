@@ -20,10 +20,11 @@ export const Theme = {
   white: '#FFFFFF',
 };
 
-export type Tier = 'reach' | 'match' | 'safe';
+export type Tier = 'reach' | 'match' | 'safe' | 'unavailable';
 
 export function tierColors(tier: Tier) {
   if (tier === 'reach') return { bg: Theme.iris, fg: Theme.white, label: 'REACH' };
   if (tier === 'safe') return { bg: Theme.mint, fg: Theme.ink, label: 'SAFE' };
+  if (tier === 'unavailable') return { bg: Theme.line, fg: Theme.muted, label: 'PREDICTION UNAVAILABLE' };
   return { bg: Theme.volt, fg: Theme.ink, label: 'MATCH' };
 }

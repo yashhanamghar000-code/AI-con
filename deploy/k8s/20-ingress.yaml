@@ -1,0 +1,27 @@
+# Requires ingress-nginx + cert-manager (ClusterIssuer "letsencrypt").
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: neev
+  namespace: neev
+  annotations:
+    cert-manager.io/cluster-issuer: letsencrypt
+    nginx.ingress.kubernetes.io/proxy-body-size: "1m"
+    nginx.ingress.kubernetes.io/proxy-read-timeout: "180"
+    nginx.ingress.kubernetes.io/proxy-buffering: "off"   # SSE progress streaming
+    nginx.ingress.kubernetes.io/ssl-redirect: "true"
+    nginx.ingress.kubernetes.io/server-snippet: |
+      location = /metrics { deny all; }
+spec:
+  ingressClassName: nginx
+  tls:
+    - hosts: [neev.example.in]
+      secretName: neev-tls
+  rules:
+    - host: neev.example.in
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service: { name: neev-api, port: { name: http } }

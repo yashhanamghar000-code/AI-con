@@ -1,15 +1,69 @@
+# Local production-like stack: API + PostgreSQL + Redis (+ optional Nginx edge).
+#   cp .env.example .env   # then set JWT_SECRET etc.
+#   docker compose up --build
+#   docker compose --profile edge up --build    # also start nginx on :80
 services:
-  aicon-app:
+  api:
     build:
       context: .
       dockerfile: Dockerfile
-    container_name: aicon_consultant
+    env_file: .env
+    environment:
+      DATABASE_URL: postgresql://neev:${POSTGRES_PASSWORD:-neev_local_only}@postgres:5432/neev
+      REDIS_URL: redis://redis:6379/0
+      TRUST_PROXY_HEADERS: "true"
     ports:
       - "8000:8000"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    restart: unless-stopped
+    stop_grace_period: 40s
+    deploy:
+      resources:
+        limits:
+          memory: 4g
+
+  postgres:
+    image: postgres:16-alpine
     environment:
-      - PORT=8000
-      - PYTHONUNBUFFERED=1
+      POSTGRES_DB: neev
+      POSTGRES_USER: neev
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-neev_local_only}
     volumes:
-      - ./ai_con_app.db:/app/ai_con_app.db
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U neev -d neev"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
     restart: unless-stopped
 
+  redis:
+    image: redis:7-alpine
+    command: ["redis-server", "--appendonly", "yes", "--maxmemory", "256mb", "--maxmemory-policy", "allkeys-lru"]
+    volumes:
+      - redisdata:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+    restart: unless-stopped
+
+  nginx:
+    profiles: ["edge"]
+    image: nginx:1.27-alpine
+    volumes:
+      - ./deploy/nginx/nginx.conf:/etc/nginx/conf.d/default.conf:ro
+    ports:
+      - "80:80"
+    depends_on:
+      - api
+    restart: unless-stopped
+
+volumes:
+  pgdata:
+  redisdata:

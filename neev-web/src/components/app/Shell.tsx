@@ -4,7 +4,7 @@ import { Logo } from '@/components/brand/Logo';
 import { Icon, type IconName } from '@/components/ui/Icon';
 import { IconButton } from '@/components/ui/atoms';
 import { useStudent } from '@/lib/StudentContext';
-import { session } from '@/lib/api';
+import { api, session } from '@/lib/api';
 import { cn } from '@/lib/cn';
 import { ease } from '@/lib/motion';
 import type { ReactNode } from 'react';
@@ -83,14 +83,11 @@ function WebAppHeader() {
             <span className="text-muted">·</span>
             <span>{profile.locations[0] || profile.district}</span>
           </Link>
-          <Link to="/" className="rounded-pill px-3 py-1.5 text-label-s text-muted hover:text-ink">
-            Website
-          </Link>
           {user ? (
             <button
               type="button"
-              onClick={() => {
-                session.clear();
+              onClick={async () => {
+                await api.logout();
                 nav('/');
               }}
               className="rounded-pill border border-line bg-white px-3.5 py-1.5 text-label-s text-ink hover:bg-ink hover:text-paper"

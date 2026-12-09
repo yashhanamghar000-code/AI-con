@@ -11,6 +11,8 @@ from __future__ import annotations
 
 import json
 import logging
+import os
+from collections import OrderedDict
 from datetime import datetime, timezone
 from typing import Any, Dict, List, Optional
 from pydantic import BaseModel, Field
@@ -105,13 +107,34 @@ class ConversationSessionState(BaseModel):
         }
 
 
+class _BoundedSessionCache(OrderedDict):
+    """LRU cache: hot sessions stay in memory, cold ones are reloaded from the DB on demand."""
+
+    def __init__(self, maxsize: int):
+        super().__init__()
+        self.maxsize = maxsize
+
+    def __getitem__(self, key):
+        value = super().__getitem__(key)
+        self.move_to_end(key)
+        return value
+
+    def __setitem__(self, key, value):
+        super().__setitem__(key, value)
+        self.move_to_end(key)
+        while len(self) > self.maxsize:
+            self.popitem(last=False)
+
+
 class ConversationMemoryStore:
     """Session-based conversation memory store supporting SQLite/Postgres persistence."""
 
     def __init__(self, db_manager: Optional[DatabaseManager] = None):
         self.db = db_manager or DatabaseManager()
         self._ensure_schema()
-        self._cache: Dict[str, ConversationSessionState] = {}
+        self._cache: Dict[str, ConversationSessionState] = _BoundedSessionCache(
+            int(os.environ.get("SESSION_CACHE_SIZE", "2000"))
+        )
 
     def _ensure_schema(self):
         try:

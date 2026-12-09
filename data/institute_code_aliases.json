@@ -1,0 +1,8 @@
+{
+  "_comment": "Institute codes that changed between CAP cycles. Maps the NEW/other code -> the code used by the earliest history so a series is not split. Only entries verified by exact institute name are listed; same-prefix names (e.g. 'Government College of Engineering ...') are NOT merged automatically because different colleges share those prefixes.",
+  "aliases": {
+    "16006": "06006",
+    "16126": "06268"
+  },
+  "needs_manual_verification": ["06005->06036", "03286->03224", "04179->04136->04123", "06176->05152", "05449->05545"]
+}

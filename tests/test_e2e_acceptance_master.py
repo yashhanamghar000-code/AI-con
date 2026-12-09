@@ -41,7 +41,9 @@ class TestE2EAcceptanceMaster(unittest.TestCase):
         # 1. Parsed profile is visible and correct
         profile = resp.get("parsed_student_profile") or {}
         self.assertEqual(profile.get("percentile"), 94.0)
-        self.assertEqual(profile.get("category"), "GOPENS")
+        # Stated category is preserved; the CAP seat code is normalized separately.
+        self.assertEqual(profile.get("category"), "OPEN")
+        self.assertEqual(profile.get("normalized_seat_code"), "GOPENS")
         self.assertEqual(profile.get("location"), "Pune")
 
         # 2. Up to 30 unique institutes returned (no duplicate institute codes)

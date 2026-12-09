@@ -21,6 +21,7 @@ from neev_backend.services.cutoff.search_service import CutoffService
 from neev_backend.services.cutoff.resolver_service import CollegeResolverService
 from neev_backend.services.chat.context_builder import StudentContextBuilder
 from neev_backend.services.chat.chat_service import ChatService
+from neev_backend.services.notifications.email_service import EmailService
 
 class Container:
     """Centralized Dependency Injection Container for Neev Platform."""
@@ -32,15 +33,17 @@ class Container:
         self.profile_repo = ProfileRepository(self.db_manager)
         self.chat_repo = ChatRepository(self.db_manager)
 
-        # 2. Security & Tokens
+        # 2. Security, Tokens & Notifications
         self.hasher = Pbkdf2PasswordHasher()
         self.token_provider = JwtTokenProvider()
+        self.email_service = EmailService()
 
         # 3. Domain Services
         self.auth_service = AuthService(
             user_repo=self.user_repo,
             hasher=self.hasher,
-            token_provider=self.token_provider
+            token_provider=self.token_provider,
+            email_service=self.email_service,
         )
 
         self.stream_engine = StreamRecommendationEngine()

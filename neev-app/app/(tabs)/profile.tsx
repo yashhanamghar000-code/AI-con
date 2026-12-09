@@ -128,7 +128,7 @@ export default function MobileProfileScreen() {
           <Pressable
             style={styles.logoutBtn}
             onPress={async () => {
-              await session.clear();
+              await api.logout();
               await refreshProfile();
             }}
           >

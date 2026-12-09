@@ -1,197 +1,440 @@
 # -*- coding: utf-8 -*-
 """
 AI-CON Unified Database Engine.
-Provides production-ready database connectivity supporting:
-1. PostgreSQL (via DATABASE_URL or POSTGRES_* environment variables)
-2. SQLite (local fallback to ai_con_app.db)
 
-Ensures 100% strict tenant isolation: every profile and chat record is bound
-to authenticated user_id extracted from cryptographically verified JWT tokens.
+* PostgreSQL (``DATABASE_URL``) with a thread-safe connection pool, or
+* SQLite (local fallback) in WAL mode with a busy timeout.
+
+Schema changes are applied by a small versioned migration runner
+(``schema_migrations`` table) so existing databases upgrade in place on boot.
+Add new migrations to ``MIGRATIONS`` — never edit an applied one.
+
+Every profile and chat record is bound to the authenticated ``user_id``
+extracted from verified JWTs by the API layer.
 """
 
-import os
-import sys
 import json
+import logging
+import os
 import sqlite3
+import threading
+from datetime import datetime, timezone
 from pathlib import Path
-from typing import Dict, Any, List, Optional
-from datetime import datetime
+from typing import Any, Dict, List, Optional
 
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
-DEFAULT_SQLITE_PATH = PROJECT_ROOT / "ai_con_app.db"
+DEFAULT_SQLITE_PATH = Path(os.environ.get("SQLITE_PATH") or (PROJECT_ROOT / "ai_con_app.db"))
+
+logger = logging.getLogger("aicon.db")
+
+
+def _utcnow() -> str:
+    return datetime.now(timezone.utc).replace(tzinfo=None).isoformat()
+
+
+class _PooledConnection:
+    """Proxy that returns a psycopg2 connection to its pool on ``close()``."""
+
+    def __init__(self, pool, conn):
+        self._pool = pool
+        self._conn = conn
+        self._closed = False
+
+    def close(self):
+        if not self._closed:
+            self._closed = True
+            try:
+                self._pool.putconn(self._conn)
+            except Exception:
+                try:
+                    self._conn.close()
+                except Exception:
+                    pass
+
+    def __getattr__(self, item):
+        return getattr(self._conn, item)
+
+
+# --------------------------------------------------------------------------
+# Migrations: (version, description, sqlite_statements, postgres_statements)
+# --------------------------------------------------------------------------
+MIGRATIONS = [
+    (
+        1,
+        "base schema: users, student_profiles, chat_history",
+        [
+            """CREATE TABLE IF NOT EXISTS users (
+                id TEXT PRIMARY KEY, name TEXT NOT NULL, email TEXT UNIQUE NOT NULL,
+                password_hash TEXT NOT NULL, created_at TEXT NOT NULL)""",
+            """CREATE TABLE IF NOT EXISTS student_profiles (
+                user_id TEXT PRIMARY KEY, personal_info TEXT, academic_info TEXT, marks_info TEXT,
+                interests_info TEXT, aptitude_results TEXT, stream_recommendation TEXT,
+                selected_stream TEXT, current_step INTEGER DEFAULT 1, is_confirmed INTEGER DEFAULT 0,
+                updated_at TEXT NOT NULL, FOREIGN KEY (user_id) REFERENCES users (id))""",
+            """CREATE TABLE IF NOT EXISTS chat_history (
+                id INTEGER PRIMARY KEY AUTOINCREMENT, user_id TEXT, role TEXT NOT NULL,
+                content TEXT NOT NULL, status TEXT, matched_college TEXT, evidence TEXT,
+                created_at TEXT NOT NULL)""",
+            "CREATE INDEX IF NOT EXISTS idx_chat_user_id ON chat_history (user_id)",
+            "CREATE INDEX IF NOT EXISTS idx_users_email ON users (email)",
+        ],
+        [
+            """CREATE TABLE IF NOT EXISTS users (
+                id VARCHAR(64) PRIMARY KEY, name VARCHAR(255) NOT NULL, email VARCHAR(255) UNIQUE NOT NULL,
+                password_hash VARCHAR(255) NOT NULL,
+                created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP)""",
+            """CREATE TABLE IF NOT EXISTS student_profiles (
+                user_id VARCHAR(64) PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
+                personal_info TEXT, academic_info TEXT, marks_info TEXT, interests_info TEXT,
+                aptitude_results TEXT, stream_recommendation TEXT, selected_stream VARCHAR(128),
+                current_step INTEGER DEFAULT 1, is_confirmed INTEGER DEFAULT 0,
+                updated_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP)""",
+            """CREATE TABLE IF NOT EXISTS chat_history (
+                id SERIAL PRIMARY KEY, user_id VARCHAR(64) NOT NULL, role VARCHAR(32) NOT NULL,
+                content TEXT NOT NULL, status VARCHAR(64), matched_college TEXT, evidence TEXT,
+                created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP)""",
+            "CREATE INDEX IF NOT EXISTS idx_chat_user_id ON chat_history (user_id)",
+            "CREATE INDEX IF NOT EXISTS idx_users_email ON users (email)",
+        ],
+    ),
+    (
+        2,
+        "users: role, token_version, last_login_at, consent_at (RBAC, revocation, DPDP consent)",
+        [
+            "ALTER TABLE users ADD COLUMN role TEXT NOT NULL DEFAULT 'student'",
+            "ALTER TABLE users ADD COLUMN token_version INTEGER NOT NULL DEFAULT 0",
+            "ALTER TABLE users ADD COLUMN last_login_at TEXT",
+            "ALTER TABLE users ADD COLUMN consent_at TEXT",
+        ],
+        [
+            "ALTER TABLE users ADD COLUMN IF NOT EXISTS role VARCHAR(32) NOT NULL DEFAULT 'student'",
+            "ALTER TABLE users ADD COLUMN IF NOT EXISTS token_version INTEGER NOT NULL DEFAULT 0",
+            "ALTER TABLE users ADD COLUMN IF NOT EXISTS last_login_at TIMESTAMP WITH TIME ZONE",
+            "ALTER TABLE users ADD COLUMN IF NOT EXISTS consent_at TIMESTAMP WITH TIME ZONE",
+        ],
+    ),
+    (
+        3,
+        "audit_events table + composite chat index",
+        [
+            """CREATE TABLE IF NOT EXISTS audit_events (
+                id INTEGER PRIMARY KEY AUTOINCREMENT, user_id TEXT, event TEXT NOT NULL,
+                ip TEXT, detail TEXT, created_at TEXT NOT NULL)""",
+            "CREATE INDEX IF NOT EXISTS idx_audit_user ON audit_events (user_id, created_at)",
+            "CREATE INDEX IF NOT EXISTS idx_chat_user_id_id ON chat_history (user_id, id)",
+        ],
+        [
+            """CREATE TABLE IF NOT EXISTS audit_events (
+                id SERIAL PRIMARY KEY, user_id VARCHAR(64), event VARCHAR(64) NOT NULL,
+                ip VARCHAR(64), detail TEXT,
+                created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP)""",
+            "CREATE INDEX IF NOT EXISTS idx_audit_user ON audit_events (user_id, created_at)",
+            "CREATE INDEX IF NOT EXISTS idx_chat_user_id_id ON chat_history (user_id, id)",
+        ],
+    ),
+    (
+        4,
+        "journey: official events, revisions, refresh log, per-user checklist, deduped notifications",
+        [
+            """CREATE TABLE IF NOT EXISTS journey_events (
+                event_id TEXT PRIMARY KEY, cycle_year TEXT NOT NULL, event_type TEXT NOT NULL,
+                title TEXT NOT NULL, description TEXT, source_url TEXT NOT NULL,
+                scheduled_start TEXT, scheduled_end TEXT, actual_date TEXT,
+                status TEXT NOT NULL DEFAULT 'scheduled', content_hash TEXT NOT NULL,
+                revision INTEGER NOT NULL DEFAULT 1, first_seen_at TEXT NOT NULL,
+                last_verified_at TEXT NOT NULL, last_changed_at TEXT NOT NULL)""",
+            "CREATE INDEX IF NOT EXISTS idx_journey_year ON journey_events (cycle_year, scheduled_start)",
+            """CREATE TABLE IF NOT EXISTS journey_event_revisions (
+                id INTEGER PRIMARY KEY AUTOINCREMENT, event_id TEXT NOT NULL, revision INTEGER NOT NULL,
+                snapshot TEXT NOT NULL, changed_at TEXT NOT NULL)""",
+            """CREATE TABLE IF NOT EXISTS journey_refresh_log (
+                id INTEGER PRIMARY KEY AUTOINCREMENT, source_url TEXT NOT NULL, checked_at TEXT NOT NULL,
+                outcome TEXT NOT NULL, detail TEXT)""",
+            """CREATE TABLE IF NOT EXISTS journey_checklist (
+                user_id TEXT NOT NULL, item_key TEXT NOT NULL, done INTEGER NOT NULL DEFAULT 0,
+                updated_at TEXT NOT NULL, PRIMARY KEY (user_id, item_key))""",
+            """CREATE TABLE IF NOT EXISTS journey_notifications (
+                id INTEGER PRIMARY KEY AUTOINCREMENT, user_id TEXT NOT NULL, event_id TEXT NOT NULL,
+                kind TEXT NOT NULL, message TEXT NOT NULL, dedupe_key TEXT NOT NULL UNIQUE,
+                created_at TEXT NOT NULL, read_at TEXT)""",
+            "CREATE INDEX IF NOT EXISTS idx_journey_notif_user ON journey_notifications (user_id, created_at)",
+        ],
+        [
+            """CREATE TABLE IF NOT EXISTS journey_events (
+                event_id VARCHAR(64) PRIMARY KEY, cycle_year VARCHAR(16) NOT NULL, event_type VARCHAR(48) NOT NULL,
+                title TEXT NOT NULL, description TEXT, source_url TEXT NOT NULL,
+                scheduled_start VARCHAR(32), scheduled_end VARCHAR(32), actual_date VARCHAR(32),
+                status VARCHAR(24) NOT NULL DEFAULT 'scheduled', content_hash VARCHAR(64) NOT NULL,
+                revision INTEGER NOT NULL DEFAULT 1, first_seen_at VARCHAR(40) NOT NULL,
+                last_verified_at VARCHAR(40) NOT NULL, last_changed_at VARCHAR(40) NOT NULL)""",
+            "CREATE INDEX IF NOT EXISTS idx_journey_year ON journey_events (cycle_year, scheduled_start)",
+            """CREATE TABLE IF NOT EXISTS journey_event_revisions (
+                id SERIAL PRIMARY KEY, event_id VARCHAR(64) NOT NULL, revision INTEGER NOT NULL,
+                snapshot TEXT NOT NULL, changed_at VARCHAR(40) NOT NULL)""",
+            """CREATE TABLE IF NOT EXISTS journey_refresh_log (
+                id SERIAL PRIMARY KEY, source_url TEXT NOT NULL, checked_at VARCHAR(40) NOT NULL,
+                outcome VARCHAR(32) NOT NULL, detail TEXT)""",
+            """CREATE TABLE IF NOT EXISTS journey_checklist (
+                user_id VARCHAR(64) NOT NULL, item_key VARCHAR(64) NOT NULL, done INTEGER NOT NULL DEFAULT 0,
+                updated_at VARCHAR(40) NOT NULL, PRIMARY KEY (user_id, item_key))""",
+            """CREATE TABLE IF NOT EXISTS journey_notifications (
+                id SERIAL PRIMARY KEY, user_id VARCHAR(64) NOT NULL, event_id VARCHAR(64) NOT NULL,
+                kind VARCHAR(32) NOT NULL, message TEXT NOT NULL, dedupe_key VARCHAR(160) NOT NULL UNIQUE,
+                created_at VARCHAR(40) NOT NULL, read_at VARCHAR(40))""",
+            "CREATE INDEX IF NOT EXISTS idx_journey_notif_user ON journey_notifications (user_id, created_at)",
+        ],
+    ),
+]
+
+_USER_COLUMNS = "id, name, email, password_hash, created_at, role, token_version, last_login_at, consent_at"
+
 
 class DatabaseManager:
-    def __init__(self, db_url: Optional[str] = None):
+    def __init__(self, db_url: Optional[str] = None, sqlite_path: Optional[Path] = None):
         self.db_url = db_url or os.environ.get("DATABASE_URL") or os.environ.get("POSTGRES_URL")
         self.is_postgres = False
+        self.sqlite_path = Path(sqlite_path) if sqlite_path else DEFAULT_SQLITE_PATH
+        self._pool = None
+        self._pool_lock = threading.Lock()
         self._check_engine()
 
+    # ------------------------------------------------------------ connections
     def _check_engine(self):
         if self.db_url and (self.db_url.startswith("postgres://") or self.db_url.startswith("postgresql://")):
-            # Modern SQLAlchemy/psycopg2 prefers postgresql://
             if self.db_url.startswith("postgres://"):
                 self.db_url = self.db_url.replace("postgres://", "postgresql://", 1)
             try:
                 import psycopg2
+                from psycopg2 import pool as pg_pool
                 conn = psycopg2.connect(self.db_url, connect_timeout=3)
                 conn.close()
+                self._pool = pg_pool.ThreadedConnectionPool(
+                    int(os.environ.get("DB_POOL_MIN", "1")),
+                    int(os.environ.get("DB_POOL_MAX", "10")),
+                    self.db_url,
+                    connect_timeout=5,
+                )
                 self.is_postgres = True
-                print(f"[AI-CON DB] Connected to PostgreSQL instance.")
+                logger.info("Connected to PostgreSQL (pooled).")
                 return
             except Exception as e:
-                print(f"[AI-CON DB Warning] PostgreSQL connection failed ({e}). Falling back to SQLite.")
+                if os.environ.get("ENVIRONMENT", "").lower() in {"production", "staging"}:
+                    raise RuntimeError(f"PostgreSQL unavailable in production: {e}") from e
+                logger.warning("PostgreSQL connection failed (%s). Falling back to SQLite.", e)
 
         self.is_postgres = False
-        self.sqlite_path = DEFAULT_SQLITE_PATH
+        try:
+            conn = sqlite3.connect(str(self.sqlite_path), timeout=10)
+            conn.execute("PRAGMA journal_mode=WAL")
+            conn.close()
+        except sqlite3.Error as e:
+            logger.warning("Could not enable SQLite WAL mode: %s", e)
 
     def get_connection(self):
+        """Returns ``(conn, placeholder, cursor_factory)``. Callers must ``conn.close()``."""
         if self.is_postgres:
-            import psycopg2
             from psycopg2.extras import RealDictCursor
-            conn = psycopg2.connect(self.db_url)
-            conn.autocommit = True
-            return conn, "%s", RealDictCursor
-        else:
-            conn = sqlite3.connect(str(self.sqlite_path))
-            conn.row_factory = sqlite3.Row
-            return conn, "?", None
+            raw = self._pool.getconn()
+            raw.autocommit = True
+            return _PooledConnection(self._pool, raw), "%s", RealDictCursor
+        conn = sqlite3.connect(str(self.sqlite_path), timeout=10)
+        conn.row_factory = sqlite3.Row
+        conn.execute("PRAGMA busy_timeout = 10000")
+        return conn, "?", None
 
-    def init_db(self):
-        conn, ph, _ = self.get_connection()
-        cursor = conn.cursor()
+    def _cursor(self, conn, cursor_factory):
+        return conn.cursor(cursor_factory=cursor_factory) if cursor_factory else conn.cursor()
 
-        if self.is_postgres:
-            # PostgreSQL schema
-            cursor.execute("""
-            CREATE TABLE IF NOT EXISTS users (
-                id VARCHAR(64) PRIMARY KEY,
-                name VARCHAR(255) NOT NULL,
-                email VARCHAR(255) UNIQUE NOT NULL,
-                password_hash VARCHAR(255) NOT NULL,
-                created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
-            );
-            """)
-            cursor.execute("""
-            CREATE TABLE IF NOT EXISTS student_profiles (
-                user_id VARCHAR(64) PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
-                personal_info TEXT,
-                academic_info TEXT,
-                marks_info TEXT,
-                interests_info TEXT,
-                aptitude_results TEXT,
-                stream_recommendation TEXT,
-                selected_stream VARCHAR(128),
-                current_step INTEGER DEFAULT 1,
-                is_confirmed INTEGER DEFAULT 0,
-                updated_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
-            );
-            """)
-            cursor.execute("""
-            CREATE TABLE IF NOT EXISTS chat_history (
-                id SERIAL PRIMARY KEY,
-                user_id VARCHAR(64) NOT NULL,
-                role VARCHAR(32) NOT NULL,
-                content TEXT NOT NULL,
-                status VARCHAR(64),
-                matched_college TEXT,
-                evidence TEXT,
-                created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
-            );
-            """)
-            cursor.execute("CREATE INDEX IF NOT EXISTS idx_chat_user_id ON chat_history (user_id);")
-            cursor.execute("CREATE INDEX IF NOT EXISTS idx_users_email ON users (email);")
-        else:
-            # SQLite schema
-            cursor.execute("""
-            CREATE TABLE IF NOT EXISTS users (
-                id TEXT PRIMARY KEY,
-                name TEXT NOT NULL,
-                email TEXT UNIQUE NOT NULL,
-                password_hash TEXT NOT NULL,
-                created_at TEXT NOT NULL
-            );
-            """)
-            cursor.execute("""
-            CREATE TABLE IF NOT EXISTS student_profiles (
-                user_id TEXT PRIMARY KEY,
-                personal_info TEXT,
-                academic_info TEXT,
-                marks_info TEXT,
-                interests_info TEXT,
-                aptitude_results TEXT,
-                stream_recommendation TEXT,
-                selected_stream TEXT,
-                current_step INTEGER DEFAULT 1,
-                is_confirmed INTEGER DEFAULT 0,
-                updated_at TEXT NOT NULL,
-                FOREIGN KEY (user_id) REFERENCES users (id)
-            );
-            """)
-            cursor.execute("""
-            CREATE TABLE IF NOT EXISTS chat_history (
-                id INTEGER PRIMARY KEY AUTOINCREMENT,
-                user_id TEXT,
-                role TEXT NOT NULL,
-                content TEXT NOT NULL,
-                status TEXT,
-                matched_college TEXT,
-                evidence TEXT,
-                created_at TEXT NOT NULL
-            );
-            """)
-            cursor.execute("CREATE INDEX IF NOT EXISTS idx_chat_user_id ON chat_history (user_id);")
-            cursor.execute("CREATE INDEX IF NOT EXISTS idx_users_email ON users (email);")
-            conn.commit()
-
-        cursor.close()
-        conn.close()
-
-    # User repository operations
-    def get_user_by_email(self, email: str) -> Optional[Dict[str, Any]]:
-        conn, ph, cursor_factory = self.get_connection()
-        cursor = conn.cursor(cursor_factory=cursor_factory) if cursor_factory else conn.cursor()
-        sql = f"SELECT id, name, email, password_hash, created_at FROM users WHERE LOWER(email) = LOWER({ph})"
-        cursor.execute(sql, (email.strip(),))
-        row = cursor.fetchone()
-        cursor.close()
-        conn.close()
-        return dict(row) if row else None
-
-    def get_user_by_id(self, user_id: str) -> Optional[Dict[str, Any]]:
-        conn, ph, cursor_factory = self.get_connection()
-        cursor = conn.cursor(cursor_factory=cursor_factory) if cursor_factory else conn.cursor()
-        sql = f"SELECT id, name, email, password_hash, created_at FROM users WHERE id = {ph}"
-        cursor.execute(sql, (user_id.strip(),))
-        row = cursor.fetchone()
-        cursor.close()
-        conn.close()
-        return dict(row) if row else None
-
-    def create_user(self, user_id: str, name: str, email: str, password_hash: str) -> Dict[str, Any]:
-        conn, ph, _ = self.get_connection()
-        cursor = conn.cursor()
-        now = datetime.utcnow().isoformat()
-        sql_u = f"INSERT INTO users (id, name, email, password_hash, created_at) VALUES ({ph}, {ph}, {ph}, {ph}, {ph})"
-        cursor.execute(sql_u, (user_id, name.strip(), email.strip().lower(), password_hash, now))
-        sql_p = f"INSERT INTO student_profiles (user_id, current_step, is_confirmed, updated_at) VALUES ({ph}, 1, 0, {ph})"
-        cursor.execute(sql_p, (user_id, now))
+    def _commit(self, conn):
         if not self.is_postgres:
             conn.commit()
-        cursor.close()
-        conn.close()
-        return {"id": user_id, "name": name.strip(), "email": email.strip().lower(), "created_at": now}
 
-    # Profile repository operations (Strict user isolation)
+    def ping(self) -> bool:
+        try:
+            conn, _, _ = self.get_connection()
+            cur = conn.cursor()
+            cur.execute("SELECT 1")
+            cur.fetchone()
+            cur.close()
+            conn.close()
+            return True
+        except Exception as e:
+            logger.error("Database ping failed: %s", e)
+            return False
+
+    # ------------------------------------------------------------- migrations
+    def _sqlite_has_column(self, cursor, table: str, column: str) -> bool:
+        cursor.execute(f"PRAGMA table_info({table})")
+        return any(row[1] == column for row in cursor.fetchall())
+
+    def init_db(self):
+        """Apply pending schema migrations (idempotent)."""
+        conn, ph, _ = self.get_connection()
+        cursor = conn.cursor()
+        try:
+            cursor.execute(
+                "CREATE TABLE IF NOT EXISTS schema_migrations ("
+                "version INTEGER PRIMARY KEY, description TEXT, applied_at TEXT NOT NULL)"
+            )
+            self._commit(conn)
+            cursor.execute("SELECT version FROM schema_migrations")
+            applied = {int(r[0]) for r in cursor.fetchall()}
+
+            for version, description, sqlite_stmts, pg_stmts in MIGRATIONS:
+                if version in applied:
+                    continue
+                stmts = pg_stmts if self.is_postgres else sqlite_stmts
+                for stmt in stmts:
+                    if not self.is_postgres and stmt.startswith("ALTER TABLE") and "ADD COLUMN" in stmt:
+                        parts = stmt.split()
+                        table, column = parts[2], parts[5]
+                        if self._sqlite_has_column(cursor, table, column):
+                            continue
+                    cursor.execute(stmt)
+                cursor.execute(
+                    f"INSERT INTO schema_migrations (version, description, applied_at) VALUES ({ph}, {ph}, {ph})",
+                    (version, description, _utcnow()),
+                )
+                self._commit(conn)
+                logger.info("Applied DB migration %s: %s", version, description)
+        finally:
+            cursor.close()
+            conn.close()
+
+    def schema_version(self) -> int:
+        conn, _, _ = self.get_connection()
+        cur = conn.cursor()
+        try:
+            cur.execute("SELECT MAX(version) FROM schema_migrations")
+            row = cur.fetchone()
+            val = row[0] if not isinstance(row, dict) else list(row.values())[0]
+            return int(val or 0)
+        finally:
+            cur.close()
+            conn.close()
+
+    # ---------------------------------------------------------- generic query
+    def _fetchone(self, sql: str, params: tuple) -> Optional[Dict[str, Any]]:
+        conn, _, cf = self.get_connection()
+        cur = self._cursor(conn, cf)
+        try:
+            cur.execute(sql, params)
+            row = cur.fetchone()
+            return dict(row) if row else None
+        finally:
+            cur.close()
+            conn.close()
+
+    def _fetchall(self, sql: str, params: tuple = ()) -> list:
+        conn, _, cf = self.get_connection()
+        cur = self._cursor(conn, cf)
+        try:
+            cur.execute(sql, params)
+            return [dict(r) for r in cur.fetchall()]
+        finally:
+            cur.close()
+            conn.close()
+
+    def _execute(self, sql: str, params: tuple) -> int:
+        conn, _, _ = self.get_connection()
+        cur = conn.cursor()
+        try:
+            cur.execute(sql, params)
+            self._commit(conn)
+            return cur.rowcount
+        finally:
+            cur.close()
+            conn.close()
+
+    @property
+    def ph(self) -> str:
+        return "%s" if self.is_postgres else "?"
+
+    # ------------------------------------------------------------------ users
+    def get_user_by_email(self, email: str) -> Optional[Dict[str, Any]]:
+        return self._fetchone(
+            f"SELECT {_USER_COLUMNS} FROM users WHERE LOWER(email) = LOWER({self.ph})", (email.strip(),)
+        )
+
+    def get_user_by_id(self, user_id: str) -> Optional[Dict[str, Any]]:
+        return self._fetchone(f"SELECT {_USER_COLUMNS} FROM users WHERE id = {self.ph}", (user_id.strip(),))
+
+    def create_user(self, user_id: str, name: str, email: str, password_hash: str,
+                    role: str = "student", consent: bool = False) -> Dict[str, Any]:
+        conn, ph, _ = self.get_connection()
+        cursor = conn.cursor()
+        now = _utcnow()
+        try:
+            cursor.execute(
+                f"INSERT INTO users (id, name, email, password_hash, created_at, role, token_version, consent_at) "
+                f"VALUES ({ph}, {ph}, {ph}, {ph}, {ph}, {ph}, 0, {ph})",
+                (user_id, name.strip(), email.strip().lower(), password_hash, now, role, now if consent else None),
+            )
+            cursor.execute(
+                f"INSERT INTO student_profiles (user_id, current_step, is_confirmed, updated_at) VALUES ({ph}, 1, 0, {ph})",
+                (user_id, now),
+            )
+            self._commit(conn)
+        finally:
+            cursor.close()
+            conn.close()
+        return {"id": user_id, "name": name.strip(), "email": email.strip().lower(),
+                "created_at": now, "role": role, "token_version": 0}
+
+    def update_password(self, user_id: str, password_hash: str, bump_token_version: bool = True) -> None:
+        extra = ", token_version = token_version + 1" if bump_token_version else ""
+        self._execute(f"UPDATE users SET password_hash = {self.ph}{extra} WHERE id = {self.ph}", (password_hash, user_id))
+
+    def bump_token_version(self, user_id: str) -> None:
+        self._execute(f"UPDATE users SET token_version = token_version + 1 WHERE id = {self.ph}", (user_id,))
+
+    def set_user_role(self, user_id: str, role: str) -> int:
+        return self._execute(f"UPDATE users SET role = {self.ph} WHERE id = {self.ph}", (role, user_id))
+
+    def touch_last_login(self, user_id: str) -> None:
+        self._execute(f"UPDATE users SET last_login_at = {self.ph} WHERE id = {self.ph}", (_utcnow(), user_id))
+
+    def delete_user(self, user_id: str) -> None:
+        """Hard-delete a user and all personal data (DPDP right to erasure)."""
+        conn, ph, _ = self.get_connection()
+        cursor = conn.cursor()
+        try:
+            for table, col in (
+                ("chat_history", "user_id"),
+                ("student_profiles", "user_id"),
+                ("conversation_sessions", "user_id"),
+                ("users", "id"),
+            ):
+                try:
+                    cursor.execute(f"DELETE FROM {table} WHERE {col} = {ph}", (user_id,))
+                except Exception as e:  # table may not exist yet (conversation_sessions)
+                    logger.debug("delete_user skip %s: %s", table, e)
+                    if not self.is_postgres:
+                        continue
+            self._commit(conn)
+        finally:
+            cursor.close()
+            conn.close()
+
+    def count_users(self) -> int:
+        row = self._fetchone("SELECT COUNT(*) AS n FROM users", ())
+        return int(row["n"]) if row else 0
+
+    def record_audit_event(self, event: str, user_id: Optional[str] = None,
+                           ip: Optional[str] = None, detail: Optional[str] = None) -> None:
+        try:
+            self._execute(
+                f"INSERT INTO audit_events (user_id, event, ip, detail, created_at) "
+                f"VALUES ({self.ph}, {self.ph}, {self.ph}, {self.ph}, {self.ph})",
+                (user_id, event, ip, (detail or "")[:500], _utcnow()),
+            )
+        except Exception as e:
+            logger.warning("Audit event write failed: %s", e)
+
+    # --------------------------------------------------------------- profiles
     def get_student_profile(self, user_id: str) -> Dict[str, Any]:
-        conn, ph, cursor_factory = self.get_connection()
-        cursor = conn.cursor(cursor_factory=cursor_factory) if cursor_factory else conn.cursor()
-        sql = f"SELECT * FROM student_profiles WHERE user_id = {ph}"
-        cursor.execute(sql, (user_id,))
-        row = cursor.fetchone()
-        cursor.close()
-        conn.close()
-
-        if not row:
+        data = self._fetchone(f"SELECT * FROM student_profiles WHERE user_id = {self.ph}", (user_id,))
+        if not data:
             return {
                 "user_id": user_id,
                 "current_step": 1,
@@ -203,10 +446,9 @@ class DatabaseManager:
                 "interests_info": {},
                 "aptitude_results": {},
                 "stream_recommendation": {},
-                "selected_stream": None
+                "selected_stream": None,
             }
 
-        data = dict(row)
         def _parse(field):
             val = data.get(field)
             if not val:
@@ -229,107 +471,104 @@ class DatabaseManager:
             "aptitude_results": _parse("aptitude_results"),
             "stream_recommendation": _parse("stream_recommendation"),
             "selected_stream": data.get("selected_stream"),
-            "updated_at": str(data.get("updated_at", ""))
+            "updated_at": str(data.get("updated_at", "")),
         }
 
     def upsert_student_profile(self, user_id: str, data: Dict[str, Any]) -> Dict[str, Any]:
         conn, ph, cursor_factory = self.get_connection()
-        cursor = conn.cursor(cursor_factory=cursor_factory) if cursor_factory else conn.cursor()
-        now = datetime.utcnow().isoformat()
+        cursor = self._cursor(conn, cursor_factory)
+        now = _utcnow()
+        try:
+            cursor.execute(f"SELECT user_id FROM student_profiles WHERE user_id = {ph}", (user_id,))
+            exists = cursor.fetchone()
 
-        # Check existing
-        cursor.execute(f"SELECT user_id FROM student_profiles WHERE user_id = {ph}", (user_id,))
-        exists = cursor.fetchone()
+            def _j(key):
+                return json.dumps(data[key]) if data.get(key) is not None else None
 
-        p_info = json.dumps(data["personal_info"]) if data.get("personal_info") is not None else None
-        a_info = json.dumps(data["academic_info"]) if data.get("academic_info") is not None else None
-        m_info = json.dumps(data["marks_info"]) if data.get("marks_info") is not None else None
-        i_info = json.dumps(data["interests_info"]) if data.get("interests_info") is not None else None
-        apt_info = json.dumps(data["aptitude_results"]) if data.get("aptitude_results") is not None else None
-        s_rec = json.dumps(data["stream_recommendation"]) if data.get("stream_recommendation") is not None else None
-        sel_stream = data.get("selected_stream")
-        step = data.get("current_step")
-        confirmed = 1 if data.get("is_confirmed") else 0
+            p_info, a_info, m_info = _j("personal_info"), _j("academic_info"), _j("marks_info")
+            i_info, apt_info, s_rec = _j("interests_info"), _j("aptitude_results"), _j("stream_recommendation")
+            sel_stream = data.get("selected_stream")
+            step = data.get("current_step")
+            confirmed = 1 if data.get("is_confirmed") else 0
 
-        if not exists:
-            sql = f"""
-            INSERT INTO student_profiles 
-            (user_id, personal_info, academic_info, marks_info, interests_info, 
-             aptitude_results, stream_recommendation, selected_stream, current_step, is_confirmed, updated_at)
-            VALUES ({ph}, {ph}, {ph}, {ph}, {ph}, {ph}, {ph}, {ph}, {ph}, {ph}, {ph})
-            """
-            cursor.execute(sql, (user_id, p_info, a_info, m_info, i_info, apt_info, s_rec, sel_stream, step or 1, confirmed, now))
-        else:
-            updates = [f"updated_at = {ph}"]
-            params = [now]
-            if p_info is not None:
-                updates.append(f"personal_info = {ph}")
-                params.append(p_info)
-            if a_info is not None:
-                updates.append(f"academic_info = {ph}")
-                params.append(a_info)
-            if m_info is not None:
-                updates.append(f"marks_info = {ph}")
-                params.append(m_info)
-            if i_info is not None:
-                updates.append(f"interests_info = {ph}")
-                params.append(i_info)
-            if apt_info is not None:
-                updates.append(f"aptitude_results = {ph}")
-                params.append(apt_info)
-            if s_rec is not None:
-                updates.append(f"stream_recommendation = {ph}")
-                params.append(s_rec)
-            if sel_stream is not None:
-                updates.append(f"selected_stream = {ph}")
-                params.append(sel_stream)
-            if step is not None:
-                updates.append(f"current_step = {ph}")
-                params.append(step)
-            if data.get("is_confirmed") is not None:
-                updates.append(f"is_confirmed = {ph}")
-                params.append(confirmed)
-
-            params.append(user_id)
-            sql = f"UPDATE student_profiles SET {', '.join(updates)} WHERE user_id = {ph}"
-            cursor.execute(sql, tuple(params))
-
-        if not self.is_postgres:
-            conn.commit()
-        cursor.close()
-        conn.close()
+            if not exists:
+                cursor.execute(
+                    f"""INSERT INTO student_profiles
+                    (user_id, personal_info, academic_info, marks_info, interests_info,
+                     aptitude_results, stream_recommendation, selected_stream, current_step, is_confirmed, updated_at)
+                    VALUES ({ph}, {ph}, {ph}, {ph}, {ph}, {ph}, {ph}, {ph}, {ph}, {ph}, {ph})""",
+                    (user_id, p_info, a_info, m_info, i_info, apt_info, s_rec, sel_stream, step or 1, confirmed, now),
+                )
+            else:
+                updates = [f"updated_at = {ph}"]
+                params: List[Any] = [now]
+                for col, val in (
+                    ("personal_info", p_info), ("academic_info", a_info), ("marks_info", m_info),
+                    ("interests_info", i_info), ("aptitude_results", apt_info),
+                    ("stream_recommendation", s_rec), ("selected_stream", sel_stream), ("current_step", step),
+                ):
+                    if val is not None:
+                        updates.append(f"{col} = {ph}")
+                        params.append(val)
+                if data.get("is_confirmed") is not None:
+                    updates.append(f"is_confirmed = {ph}")
+                    params.append(confirmed)
+                params.append(user_id)
+                cursor.execute(f"UPDATE student_profiles SET {', '.join(updates)} WHERE user_id = {ph}", tuple(params))
+            self._commit(conn)
+        finally:
+            cursor.close()
+            conn.close()
         return {"success": True, "updated_at": now}
 
-    # Chat history operations (Strict user isolation)
+    # ------------------------------------------------------------------- chat
     def add_chat_message(self, user_id: str, role: str, content: str, status: Optional[str] = None,
                          matched_college: Optional[str] = None, evidence: Optional[str] = None):
-        conn, ph, _ = self.get_connection()
-        cursor = conn.cursor()
-        now = datetime.utcnow().isoformat()
-        sql = f"""
-        INSERT INTO chat_history (user_id, role, content, status, matched_college, evidence, created_at)
-        VALUES ({ph}, {ph}, {ph}, {ph}, {ph}, {ph}, {ph})
-        """
-        cursor.execute(sql, (user_id, role, content, status, matched_college, evidence, now))
-        if not self.is_postgres:
-            conn.commit()
-        cursor.close()
-        conn.close()
+        ph = self.ph
+        self._execute(
+            f"INSERT INTO chat_history (user_id, role, content, status, matched_college, evidence, created_at) "
+            f"VALUES ({ph}, {ph}, {ph}, {ph}, {ph}, {ph}, {ph})",
+            (user_id, role, content, status, matched_college, evidence, _utcnow()),
+        )
 
     def get_chat_history(self, user_id: str, limit: int = 50) -> List[Dict[str, Any]]:
+        """Most recent ``limit`` messages, returned oldest-first."""
         conn, ph, cursor_factory = self.get_connection()
-        cursor = conn.cursor(cursor_factory=cursor_factory) if cursor_factory else conn.cursor()
-        sql = f"""
-        SELECT role, content, status, matched_college, evidence, created_at 
-        FROM chat_history 
-        WHERE user_id = {ph} 
-        ORDER BY id ASC LIMIT {ph}
-        """
-        cursor.execute(sql, (user_id, limit))
-        rows = cursor.fetchall()
-        cursor.close()
-        conn.close()
-        return [dict(r) for r in rows]
+        cursor = self._cursor(conn, cursor_factory)
+        try:
+            cursor.execute(
+                f"""SELECT role, content, status, matched_college, evidence, created_at FROM (
+                        SELECT id, role, content, status, matched_college, evidence, created_at
+                        FROM chat_history WHERE user_id = {ph} ORDER BY id DESC LIMIT {ph}
+                    ) recent ORDER BY id ASC""",
+                (user_id, int(limit)),
+            )
+            rows = cursor.fetchall()
+        finally:
+            cursor.close()
+            conn.close()
+        out = []
+        for r in rows:
+            d = dict(r)
+            if d.get("created_at") is not None and not isinstance(d["created_at"], str):
+                d["created_at"] = d["created_at"].isoformat()
+            out.append(d)
+        return out
+
+    def export_user_data(self, user_id: str) -> Dict[str, Any]:
+        """Everything stored about a user (DPDP data-portability request)."""
+        user = self.get_user_by_id(user_id) or {}
+        user.pop("password_hash", None)
+        for k, v in list(user.items()):
+            if v is not None and not isinstance(v, (str, int, float, bool)):
+                user[k] = str(v)
+        return {
+            "user": user,
+            "profile": self.get_student_profile(user_id),
+            "chat_history": self.get_chat_history(user_id, limit=100_000),
+            "exported_at": _utcnow(),
+        }
+
 
 # Singleton instance
 db_manager = DatabaseManager()

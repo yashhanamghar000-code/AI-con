@@ -3,22 +3,38 @@ import { Link } from 'react-router-dom';
 import { Page, TopBar } from '@/components/app/Shell';
 import { DocStatusPill, ProgressBar } from '@/components/ui/atoms';
 import { Icon } from '@/components/ui/Icon';
+import { useEffect, useState } from 'react';
+import { api, session, type JourneyFeed } from '@/lib/api';
 import { useStudent } from '@/lib/StudentContext';
 import { cn } from '@/lib/cn';
 
-const CAP_STAGES = [
-  { state: 'done', step: 'STEP 1', title: 'Registration & FC verification', desc: 'Online CAP registration and document scrutiny.' },
-  { state: 'done', step: 'STEP 2', title: 'Provisional & final merit list', desc: 'Verify State General Merit Number and category claims.' },
-  { state: 'current', step: 'CAP ROUND 1', title: 'Fill your CAP option form', desc: 'Order choices strictly from dream (#1) to safety backups.' },
-  { state: 'upcoming', step: 'CAP ROUND 1', title: 'Seat allotment', desc: 'Check Round 1 allotment; Option #1 auto-freezes if allotted.' },
-  { state: 'upcoming', step: 'DECIDE', title: 'Freeze, Betterment (Not Freeze), or Float', desc: 'Confirm seat acceptance fees within the CET Cell window.' },
-  { state: 'upcoming', step: 'CAP ROUNDS 2–3', title: 'Subsequent rounds', desc: 'Re-order preferences for upward movement in later CAP rounds.' },
+/** Generic, undated CAP process outline. This is guidance, NOT a live status or schedule. */
+const PROCESS_OUTLINE = [
+  { key: 'registration', title: 'Registration & document verification', desc: 'Online CAP registration and document scrutiny.' },
+  { key: 'merit_list', title: 'Provisional & final merit list', desc: 'Verify your merit number and category claims.' },
+  { key: 'option_form', title: 'Fill the CAP option form', desc: 'Order choices from most wanted to safest.' },
+  { key: 'allotment', title: 'Seat allotment', desc: 'Check the allotment result for each CAP round.' },
+  { key: 'reporting', title: 'Accept / report to the college', desc: 'Respond within the window stated in the allotment.' },
 ] as const;
+
+const fmtDate = (d: string | null) => (d ? new Date(`${d}T00:00:00`).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' }) : null);
 
 export function Journey() {
   const { profile, shortlistedCodes, documents } = useStudent();
   const applicable = documents.filter((d) => d.status !== 'notNeeded' && d.status !== 'conditional');
   const pendingDocs = applicable.filter((d) => d.status !== 'done').length;
+  const [feed, setFeed] = useState<JourneyFeed | null>(null);
+  const [feedError, setFeedError] = useState(false);
+  const [progress, setProgress] = useState<Record<string, boolean>>({});
+  useEffect(() => {
+    api.journeyEvents().then(setFeed).catch(() => setFeedError(true));
+    if (session.user) api.journeyChecklist().then(setProgress).catch(() => undefined);
+  }, []);
+  const toggleStep = (key: string, done: boolean) => {
+    setProgress((p) => ({ ...p, [key]: done }));
+    api.setJourneyChecklist(key, done).catch(() => setProgress((p) => ({ ...p, [key]: !done })));
+  };
+  const doneCount = PROCESS_OUTLINE.filter((st) => progress[st.key]).length;
 
   return (
     <Page>
@@ -33,9 +49,10 @@ export function Journey() {
 
       <div className="grid gap-5 lg:grid-cols-12">
         <section className="flex flex-col gap-3 rounded-lg bg-ink p-6 text-paper lg:col-span-5">
-          <p className="font-mono text-mono-s uppercase text-volt">CAP Workflow Tracker</p>
-          <h2 className="text-h4">CAP Round 1 · Option Form</h2>
-          <ProgressBar value={3 / 6} theme="dark" />
+          <p className="font-mono text-mono-s uppercase text-volt">Personal checklist</p>
+          <h2 className="text-h4">Your progress</h2>
+          <ProgressBar value={doneCount / PROCESS_OUTLINE.length} theme="dark" />
+          <p className="text-body-xs text-muted-dark">{doneCount}/{PROCESS_OUTLINE.length} steps you marked complete</p>
           <div className="flex flex-col gap-2 rounded-md bg-ink-2 p-4">
             <p className="font-mono text-mono-s uppercase text-muted-dark">Action Checklist</p>
             <p className="flex items-start gap-2 text-body-s">
@@ -56,42 +73,65 @@ export function Journey() {
           </Link>
         </section>
 
-        <ol className="rounded-lg border border-line bg-white px-5 pt-5 lg:col-span-7">
-          {CAP_STAGES.map((s, i) => (
-            <motion.li
-              key={s.title}
-              initial={{ opacity: 0, x: -10 }}
-              whileInView={{ opacity: 1, x: 0 }}
-              viewport={{ once: true }}
-              transition={{ delay: i * 0.04 }}
-              className="flex gap-4"
-            >
-              <div className="flex w-7 flex-col items-center">
-                <span
-                  className={cn(
-                    'flex h-7 w-7 shrink-0 items-center justify-center rounded-full',
-                    s.state === 'done' && 'bg-mint',
-                    s.state === 'current' && 'border-2 border-ink bg-volt',
-                    s.state === 'upcoming' && 'border-1.5 border-line bg-paper',
-                  )}
-                >
-                  {s.state === 'done' && <Icon name="check" size={14} />}
-                  {s.state === 'current' && <span className="h-2 w-2 rounded-full bg-ink" />}
-                </span>
-                {i < CAP_STAGES.length - 1 && (
-                  <span className={cn('w-0.5 flex-1', s.state === 'done' ? 'bg-mint' : 'bg-line')} />
-                )}
-              </div>
-              <div className="flex flex-col gap-1 pb-5 pt-0.5">
-                <p className={cn('font-mono text-mono-s uppercase', s.state === 'current' ? 'text-iris' : 'text-muted')}>
-                  {s.step}
-                </p>
-                <h3 className={cn('text-h5', s.state === 'upcoming' && 'text-muted')}>{s.title}</h3>
-                <p className="text-body-s text-muted">{s.desc}</p>
-              </div>
-            </motion.li>
-          ))}
-        </ol>
+        <section className="flex flex-col gap-4 lg:col-span-7">
+          <div
+            className={cn(
+              'rounded-lg border p-4 text-body-s',
+              feed?.verification.state === 'verified' ? 'border-mint bg-mint-light' : 'border-line bg-coral-light',
+            )}
+            role="status"
+          >
+            <p className="font-mono text-mono-s uppercase text-muted">Official updates</p>
+            <p>{feedError ? 'Unable to verify official updates right now. Check the official CAP portal.' : feed?.verification.message ?? 'Checking official sources…'}</p>
+            {feed && <p className="text-body-xs text-muted">{feed.source_policy}</p>}
+          </div>
+
+          {feed && feed.events.length > 0 && (
+            <ol className="rounded-lg border border-line bg-white px-5 pt-5" aria-label="Official CAP events">
+              {feed.events.map((e) => (
+                <li key={e.event_id} className="flex flex-col gap-1 border-b border-paper-2 pb-4 pt-0.5 last:border-0">
+                  <p className="font-mono text-mono-s uppercase text-muted">
+                    {e.event_type.replace('_', ' ')} · {e.status}
+                    {e.revision > 1 ? ` · revised (v${e.revision})` : ''}
+                  </p>
+                  <h3 className="text-h5">{e.title}</h3>
+                  <p className="text-body-s text-ink">
+                    {e.date_known
+                      ? [fmtDate(e.scheduled_start), fmtDate(e.scheduled_end)].filter(Boolean).join(' → ') || fmtDate(e.actual_date)
+                      : 'Date not published in the source notice'}
+                  </p>
+                  <p className="text-body-xs text-muted">
+                    <a href={e.source_url} target="_blank" rel="noreferrer" className="underline">Official source</a>
+                    {' · '}last verified {new Date(e.last_verified_at).toLocaleString('en-IN')}
+                  </p>
+                </li>
+              ))}
+            </ol>
+          )}
+
+          <div className="rounded-lg border border-line bg-white p-5">
+            <p className="font-mono text-mono-s uppercase text-muted">Your checklist · process outline (not dated)</p>
+            <ul className="mt-2 flex flex-col gap-2">
+              {PROCESS_OUTLINE.map((st) => (
+                <li key={st.key} className="flex items-start gap-3">
+                  <input
+                    id={`step-${st.key}`}
+                    type="checkbox"
+                    className="mt-1 h-4 w-4"
+                    checked={!!progress[st.key]}
+                    disabled={!session.user}
+                    onChange={(ev) => toggleStep(st.key, ev.target.checked)}
+                  />
+                  <label htmlFor={`step-${st.key}`} className="flex flex-col">
+                    <span className="text-label-strong text-ink">{st.title}</span>
+                    <span className="text-body-xs text-muted">{st.desc}</span>
+                  </label>
+                </li>
+              ))}
+            </ul>
+            {!session.user && <p className="mt-2 text-body-xs text-muted">Log in to save your progress.</p>}
+          </div>
+        </section>
       </div>
     </Page>
   );

@@ -1,52 +1,62 @@
-# AI-CON: Containerized Multi-Agent Admission Intelligence Engine & Neev Web Application
+# syntax=docker/dockerfile:1.7
+# Neev / AI-CON — production image
+#   docker build -t neev-api .
+#   docker run --env-file .env -p 8000:8000 neev-api
 
-# Stage 1: Build neev-web React + Vite frontend
-FROM node:20-alpine AS frontend-builder
+# ---- Stage 1: build the neev-web SPA ----------------------------------------
+FROM node:20.18-alpine AS frontend-builder
 WORKDIR /app/neev-web
 COPY neev-web/package*.json ./
-RUN npm ci
+RUN npm ci --no-audit --no-fund
 COPY neev-web/ ./
 RUN npm run build
 
-# Stage 2: Python FastAPI Backend + Static SPA
-FROM python:3.11-slim
+# ---- Stage 2: Python runtime -----------------------------------------------
+FROM python:3.11-slim AS runtime
 
-# Set environment variables
 ENV PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1 \
     PIP_NO_CACHE_DIR=1 \
-    PORT=8000
+    PIP_DISABLE_PIP_VERSION_CHECK=1 \
+    PORT=8000 \
+    ENVIRONMENT=production \
+    LOG_FORMAT=json \
+    HF_HOME=/app/.cache/huggingface
 
-# Set working directory
 WORKDIR /app
 
-# Install system dependencies (curl for healthcheck)
-RUN apt-get update && apt-get install -y --no-install-recommends \
-    curl \
+RUN apt-get update && apt-get install -y --no-install-recommends curl tini \
     && rm -rf /var/lib/apt/lists/*
 
-# Install PyTorch CPU first to avoid pulling heavy CUDA packages inside container
-RUN pip install torch --index-url https://download.pytorch.org/whl/cpu
+# CPU-only torch first so sentence-transformers does not pull CUDA wheels.
+COPY constraints.txt ./
+RUN pip install --extra-index-url https://download.pytorch.org/whl/cpu -c constraints.txt torch
 
-# Copy and install python dependencies
-COPY requirements.txt .
-RUN pip install -r requirements.txt
+COPY requirements.txt requirements-prod.txt ./
+RUN pip install -c constraints.txt -r requirements.txt -r requirements-prod.txt
 
-# Copy application backend modules and scripts
-COPY scripts/ ./scripts/
-COPY neev_backend/ ./neev_backend/
-COPY model_artifacts/ ./model_artifacts/
-COPY cutoffs/ ./cutoffs/
-COPY vector_index/ ./vector_index/
-COPY --from=frontend-builder /app/neev-web/dist ./neev-web/dist
-COPY interactive_terminal.py extract_data_v4.py build_college_list.py ./
+# Unprivileged runtime user
+RUN groupadd --system --gid 10001 neev && useradd --system --uid 10001 --gid neev --home /app neev
 
-# Expose server port
+COPY --chown=neev:neev scripts/ ./scripts/
+COPY --chown=neev:neev neev_backend/ ./neev_backend/
+COPY --chown=neev:neev model_artifacts/ ./model_artifacts/
+COPY --chown=neev:neev cutoffs/ ./cutoffs/
+COPY --chown=neev:neev data/ ./data/
+COPY --chown=neev:neev vector_index/ ./vector_index/
+COPY --chown=neev:neev gunicorn.conf.py ./
+COPY --from=frontend-builder --chown=neev:neev /app/neev-web/dist ./neev-web/dist
+
+# Pre-download the embedding model at build time (no network needed at runtime).
+RUN python -c "from sentence_transformers import SentenceTransformer; SentenceTransformer('sentence-transformers/all-MiniLM-L6-v2')" \
+    && chown -R neev:neev /app/.cache
+
+USER neev
 EXPOSE 8000
 
-# Health check
-HEALTHCHECK --interval=30s --timeout=10s --start-period=30s --retries=3 \
-  CMD curl -f http://127.0.0.1:8000/api/health || exit 1
+HEALTHCHECK --interval=30s --timeout=5s --start-period=60s --retries=3 \
+  CMD curl -fsS http://127.0.0.1:${PORT}/api/health || exit 1
 
-# Start FastAPI application
-CMD ["python", "scripts/api_server.py", "--host", "0.0.0.0", "--port", "8000"]
+# tini reaps zombies and forwards SIGTERM so Gunicorn can drain gracefully.
+ENTRYPOINT ["/usr/bin/tini", "--"]
+CMD ["gunicorn", "-c", "gunicorn.conf.py", "scripts.api_server:app"]

@@ -276,6 +276,25 @@ class Orchestrator:
                     record_id=entry.get("record_id"),
                 )
 
+        # Layered entity resolution (code -> exact -> alias -> fuzzy); canonical identity is the institute code.
+        self.entity_resolver = None
+        try:
+            from scripts.agents.entity_resolution import EntityResolver
+        except Exception:  # pragma: no cover - import path differs when run from scripts/
+            try:
+                from agents.entity_resolution import EntityResolver  # type: ignore
+            except Exception:
+                EntityResolver = None  # type: ignore
+        if EntityResolver is not None:
+            try:
+                self.entity_resolver = EntityResolver(
+                    self.resolver._name_index, code_to_name=dict(self.resolver._code_to_canonical)
+                )
+            except Exception:
+                self.entity_resolver = None
+        # session_id -> institute_code of the college being discussed (for "its placements" follow-ups). Bounded.
+        self._active_institute: Dict[str, Tuple[str, str]] = {}
+
         # Phase 3 Admission Intelligence services
         self.rules_engine = AdmissionRulesEngine() if AdmissionRulesEngine is not None else None
         if cutoff_agent is not None and CutoffAnalyzer is not None:
@@ -1381,6 +1400,122 @@ class Orchestrator:
             "shortlist": shortlist
         }
 
+    _FOLLOWUP_RE = re.compile(r"\b(its|this college|that college|the college)\b", re.I)
+
+    def _record_id_for(self, name: Optional[str]) -> Optional[str]:
+        entry = self.resolver._name_index.get(name or "") or {}
+        return entry.get("record_id")
+
+    def _entity_resolve(self, question: str, institute_hint: Optional[str], session_id: str):
+        """Run the layered resolver; fall back to the pinned college for pronoun follow-ups. Never guesses."""
+        er = getattr(self, "entity_resolver", None)
+        if er is None:
+            return None
+        res = er.resolve(institute_hint) if institute_hint else None
+        if res is None or res.status == "not_found":
+            res = er.resolve(question)
+        if res.status == "not_found" and self._FOLLOWUP_RE.search(question or ""):
+            pinned = self._active_institute.get(session_id)
+            if pinned:
+                from dataclasses import replace
+                return replace(res, status="resolved", institute_code=pinned[0], institute_name=pinned[1],
+                               confidence=0.9, layer="conversation_context")
+        return res
+
+    def _route(self, question: str):
+        from types import SimpleNamespace
+        try:
+            try:
+                from scripts.agents.query_router import route
+            except ImportError:
+                from query_router import route  # type: ignore
+            return route(question)
+        except Exception:
+            return SimpleNamespace(intent="general", confidence=0.0, matched=[])
+
+    @property
+    def _guidance(self):
+        if not hasattr(self, "_guidance_obj"):
+            try:
+                try:
+                    from scripts.agents.query_router import AdmissionGuidance
+                except ImportError:
+                    from query_router import AdmissionGuidance  # type: ignore
+                self._guidance_obj = AdmissionGuidance()
+            except Exception:
+                self._guidance_obj = None
+        return self._guidance_obj
+
+    def _grounded_answer(self, intent: str, question: str, name: Optional[str], code: Optional[str],
+                         student_context: Optional[Dict[str, Any]], parsed: Dict[str, Any]) -> Optional[Dict[str, Any]]:
+        """Deterministic answers from verified stores. Missing facts are stated as unavailable, never invented."""
+        base = {"matched_college": name, "institute_code": code, "intent": intent, "query_type": "single_college"}
+        if intent == "placement" and code:
+            try:
+                try:
+                    from scripts.college_metrics_service import CollegeMetricsService
+                except ImportError:
+                    from college_metrics_service import CollegeMetricsService  # type: ignore
+                m = CollegeMetricsService.get_instance().get_metrics_for_code(code) or {}
+            except Exception:
+                m = {}
+            pd = m.get("placement_data") or {}
+            if not any(pd.get(k) is not None for k in ("median_package", "average_package", "highest_package", "placement_percentage")):
+                msg = f"Verified placement data for {name} is not available in my records, so I won't estimate it."
+                return {**base, "status": "unavailable", "message": msg, "answer": msg, "sources": []}
+            parts = []
+            if pd.get("median_package"):
+                parts.append(f"median package Rs. {pd['median_package'] / 100000:.1f} LPA")
+            if pd.get("highest_package"):
+                parts.append(f"highest package Rs. {pd['highest_package'] / 100000:.1f} LPA")
+            if pd.get("placement_percentage") is not None:
+                parts.append(f"{pd['placement_percentage']:g}% students placed")
+            src = pd.get("source_citation") or "source not recorded"
+            yr = pd.get("placement_year") or "year not recorded"
+            msg = f"{name}: " + ", ".join(parts) + f". (Placement year: {yr}; source: {src}; verification: {pd.get('verification_status', 'unknown')}.)"
+            if pd.get("top_recruiters"):
+                msg += " Recruiters listed: " + ", ".join(pd["top_recruiters"][:6]) + "."
+            return {**base, "status": "answered", "message": msg, "answer": msg,
+                    "sources": [{"source": src, "year": yr}]}
+        if intent == "admission_chance" and code:
+            return self._admission_chance_answer(base, question, name, code, student_context, parsed)
+        return None
+
+    def _admission_chance_answer(self, base, question, name, code, student_context, parsed):
+        ctx = student_context or {}
+        pct = parsed.get("percentile") if parsed else None
+        if pct is None:
+            pct = ctx.get("percentile") or ctx.get("percentage")
+        m = re.search(r"(\d{2,3}(?:\.\d+)?)\s*(?:%|percentile|pct|%ile)", question, re.I)
+        if m:
+            pct = float(m.group(1))
+        if pct is None:
+            msg = f"What percentile should I use to assess your chances at {name}? (Or complete your profile so I don't need to ask.)"
+            return {**base, "status": "needs_clarification", "message": msg, "candidates": []}
+        category = self.extract_category(question) or ctx.get("category") or "GOPENS"
+        branch = self.extract_branch(question, code) or self._requested_branch_in_query(question) or "Computer Engineering"
+        try:
+            try:
+                from scripts.cutoff_forecaster import get_forecaster
+            except ImportError:
+                from cutoff_forecaster import get_forecaster  # type: ignore
+            fc = get_forecaster()
+            pred = fc.predict(code, branch, category)
+            cls = fc.classify(float(pct), pred)
+        except Exception:
+            msg = "The prediction model is not available right now, so I can't estimate your chances."
+            return {**base, "status": "unavailable", "message": msg, "answer": msg, "sources": []}
+        if cls["tier"] == "unavailable":
+            msg = (f"Prediction unavailable for {branch} at {name} ({category}): {pred.get('reason')}. "
+                   "I won't substitute a historical cutoff for a prediction.")
+        else:
+            msg = (f"For {branch} at {name} ({category}), the model predicts a {pred['target_cycle']} cutoff of about "
+                   f"{pred['predicted_cutoff']:.2f} percentile. Your {float(pct):.2f} is {cls['difference']:+.2f} from that, "
+                   f"which is a **{cls['tier'].title()}** choice. Model {pred['model_version']}, trained on {pred['training_period']}. "
+                   f"{pred['label']}.")
+        return {**base, "status": "answered", "message": msg, "answer": msg,
+                "sources": [{"source": "AI-CON cutoff forecaster", "model_version": pred.get("model_version")}]}
+
     def answer(
         self,
         question: str,
@@ -1400,6 +1535,22 @@ class Orchestrator:
         if getattr(self, "memory_store", None) is not None:
             session_state = self.memory_store.get_or_create_session(active_sid, user_id=active_uid)
             self._conv_context = session_state.to_legacy_context()
+
+        # Step 0a: deterministic routing for single-college facts that must come from verified stores / the model.
+        routed = self._route(question)
+        early_ent = self._entity_resolve(question, institute_hint, active_sid)
+        if routed.intent in ("placement", "admission_chance") and early_ent is not None and early_ent.status == "resolved":
+            early_parsed: Dict[str, Any] = {}
+            if self.query_parser is not None:
+                try:
+                    early_parsed = self.query_parser.parse_query(question, conversation_context=self._conv_context)
+                except Exception:
+                    early_parsed = {}
+            g = self._grounded_answer(routed.intent, question, early_ent.institute_name, early_ent.institute_code,
+                                      student_context, early_parsed)
+            if g is not None:
+                self._active_institute[active_sid] = (early_ent.institute_code, early_ent.institute_name or "")
+                return g
 
         # Step 0: Robust Intent & Entity Parsing (Qwen / Rule-based)
         parsed = {}
@@ -1459,13 +1610,41 @@ class Orchestrator:
             if cross_res is not None:
                 return cross_res
 
+        if routed.intent == "admission_guidance" and self.entity_resolver is not None \
+                and self.entity_resolver.resolve(question).status == "not_found":
+            g = self._guidance.lookup(question) if self._guidance else None
+            if g:
+                return {"status": "answered", "intent": "admission_guidance", "query_type": "guidance",
+                        "answer": g["answer"], "message": g["answer"],
+                        "sources": [{"source": g["source"], "url": g["source_url"], "reviewed": g["last_reviewed"]}]}
+
         resolution: CollegeResolution
-        if institute_hint:
+        ent = self._entity_resolve(question, institute_hint, active_sid)
+        if ent is not None and ent.status == "needs_clarification":
+            return {
+                "status": "needs_clarification",
+                "message": ent.question,
+                "candidates": [c.get("institute_name") for c in ent.candidates],
+                "candidate_codes": [c.get("institute_code") for c in ent.candidates],
+                "confidence": ent.confidence,
+                "resolution_layer": ent.layer,
+            }
+        if ent is not None and ent.status == "resolved":
+            resolution = CollegeResolution(
+                matched=True, status="resolved", institute_name=ent.institute_name,
+                institute_code=ent.institute_code, record_id=self._record_id_for(ent.institute_name),
+                confidence=ent.confidence, match_type=ent.layer,
+            )
+        elif institute_hint:
             resolution = self.resolver.resolve(institute_hint)
             if not resolution.matched and resolution.status != "needs_clarification":
                 resolution = self.resolver.resolve(question)
         else:
             resolution = self.resolver.resolve(question)
+        if resolution.matched and resolution.institute_code:
+            if len(self._active_institute) > 5000:
+                self._active_institute.clear()
+            self._active_institute[active_sid] = (resolution.institute_code, resolution.institute_name or "")
 
         # Handle ambiguous match requiring clarification
         if resolution.status == "needs_clarification":
@@ -1496,6 +1675,10 @@ class Orchestrator:
         code = resolution.institute_code
 
         record_id = resolution.record_id
+
+        grounded = self._grounded_answer(routed.intent, question, matched_name, code, student_context, parsed)
+        if grounded is not None:
+            return grounded
 
         intent = self.classify_intent(question)
         evidence_blocks: List[str] = []

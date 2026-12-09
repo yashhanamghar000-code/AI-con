@@ -16,6 +16,7 @@ type DetailBranch = {
   round: number;
   academic_year: string;
   tier: string;
+  prediction?: import('@/lib/api').Prediction | null;
 };
 
 type CollegeDetailData = {
@@ -229,6 +230,19 @@ export function CollegeDetails() {
                     <p className="text-body-xs text-muted">
                       {b.closing_rank != null ? `Rank #${b.closing_rank.toLocaleString('en-IN')}` : ''}
                     </p>
+                  </div>
+                  <div className="max-w-[220px] text-right">
+                    <p className="text-label-strong text-ink">
+                      {b.prediction?.status === 'ok' && b.prediction.predicted_cutoff != null
+                        ? `Predicted ~${b.prediction.predicted_cutoff.toFixed(2)}%`
+                        : 'Prediction unavailable'}
+                    </p>
+                    <p className="text-body-xs text-muted">
+                      {b.prediction?.status === 'ok'
+                        ? `Model ${b.prediction.model_version} · ${b.prediction.training_period}`
+                        : b.prediction?.reason || ''}
+                    </p>
+                    <p className="text-body-xs italic text-muted">AI-CON Model Prediction — Not an Official CAP Cutoff</p>
                   </div>
                   <TierBadge tier={tier} />
                 </div>

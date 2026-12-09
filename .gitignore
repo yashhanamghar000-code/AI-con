@@ -67,3 +67,11 @@ ai_con_app.db
 *.pt
 *.safetensors
 
+
+# Secrets & environment (never commit)
+.secrets/
+.env
+.env.*
+!.env.example
+!.env.production.example
+backups/

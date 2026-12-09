@@ -5,9 +5,13 @@ Enables clean Dependency Injection into route handlers.
 """
 
 from typing import Optional
-from fastapi import Header, Query, HTTPException, status
+from fastapi import Header, Query, Request
 from neev_backend.container import container
 from neev_backend.core.exceptions import AuthenticationError
+from neev_backend.core.security import (  # noqa: F401  (re-exported for routes)
+    Principal, get_principal, require_user, require_roles, ensure_owner,
+)
+
 
 def get_auth_service():
     return container.auth_service
@@ -27,8 +31,10 @@ def get_resolver_service():
 def get_token_provider():
     return container.token_provider
 
+
 def extract_raw_token(authorization: Optional[str] = Header(None), token: Optional[str] = Query(None)) -> Optional[str]:
     return container.token_provider.extract_token_from_header(authorization, token)
+
 
 def get_current_user_id(authorization: Optional[str] = Header(None), token: Optional[str] = Query(None)) -> Optional[str]:
     raw_token = extract_raw_token(authorization, token)
@@ -39,3 +45,8 @@ def get_current_user_id(authorization: Optional[str] = Header(None), token: Opti
         return payload.get("sub")
     except AuthenticationError:
         return None
+
+
+def get_client_ip(request: Request) -> str:
+    from neev_backend.core.middleware import client_ip
+    return client_ip(request.scope)

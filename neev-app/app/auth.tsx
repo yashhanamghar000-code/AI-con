@@ -20,7 +20,7 @@ export default function MobileAuthScreen() {
     setBusy(true);
     try {
       const res = mode === 'signup' ? await api.register({ name, email, password }) : await api.login({ email, password });
-      await session.set(res.token, res.user);
+      await session.set(res.token, res.user, res.refresh_token);
       await refreshProfile();
       router.replace(mode === 'signup' ? '/onboarding' : '/(tabs)');
     } catch (e) {

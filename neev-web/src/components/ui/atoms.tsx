@@ -10,6 +10,7 @@ const tierStyle: Record<Tier, { bg: string; fg: string; label: string }> = {
   reach: { bg: 'bg-iris', fg: 'text-white', label: 'Reach' },
   match: { bg: 'bg-volt', fg: 'text-ink', label: 'Match' },
   safe: { bg: 'bg-mint', fg: 'text-ink', label: 'Safe' },
+  unavailable: { bg: 'bg-paper-2', fg: 'text-muted', label: 'Prediction unavailable' },
 };
 export function TierBadge({ tier, className }: { tier: Tier; className?: string }) {
   const s = tierStyle[tier];

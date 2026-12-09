@@ -175,26 +175,35 @@ class CollegeComparisonService:
         }
 
     def _get_college_placements(self, code: str) -> Dict[str, Any]:
-        """Fetch verified placement benchmarks."""
-        known_pkgs: Dict[str, Dict[str, Any]] = {
-            "06006": {"median": 1050000, "highest": 5050000, "placed_pct": 89},
-            "6006": {"median": 1050000, "highest": 5050000, "placed_pct": 89},
-            "06175": {"median": 650000, "highest": 3200000, "placed_pct": 84},
-            "6175": {"median": 650000, "highest": 3200000, "placed_pct": 84},
-            "06289": {"median": 600000, "highest": 2400000, "placed_pct": 81},
-            "6289": {"median": 600000, "highest": 2400000, "placed_pct": 81},
-            "03012": {"median": 1150000, "highest": 5700000, "placed_pct": 91},
-            "3012": {"median": 1150000, "highest": 5700000, "placed_pct": 91},
-            "06271": {"median": 1200000, "highest": 4800000, "placed_pct": 92},
-            "6271": {"median": 1200000, "highest": 4800000, "placed_pct": 92},
-        }
-        pkg = known_pkgs.get(code, {"median": 550000, "highest": 1800000, "placed_pct": 75})
+        """Placement facts from the verified metrics store only. Missing data is reported as unavailable,
+        never replaced by a default or a benchmark guess."""
+        try:
+            try:
+                from scripts.college_metrics_service import CollegeMetricsService
+            except ImportError:
+                from college_metrics_service import CollegeMetricsService  # type: ignore
+            m = CollegeMetricsService.get_instance().get_metrics_for_code(code)
+        except Exception:
+            m = None
+        pd = (m or {}).get("placement_data") or {}
+        median, highest, pct = pd.get("median_package"), pd.get("highest_package"), pd.get("placement_percentage")
+        if median is None and highest is None and pct is None:
+            return {
+                "median_ctc": None, "median_ctc_formatted": "Unavailable",
+                "highest_ctc_formatted": "Unavailable", "placement_rate": "Unavailable",
+                "status": "unavailable", "scope": "No verified placement data for this institute",
+                "source": None, "year": None,
+            }
         return {
-            "median_ctc": pkg["median"],
-            "median_ctc_formatted": f"Rs. {pkg['median']/100000:.1f} LPA",
-            "highest_ctc_formatted": f"Rs. {pkg['highest']/100000:.1f} LPA",
-            "placement_rate": f"{pkg['placed_pct']}%",
-            "scope": "Institute Level (NIRF verified)",
+            "median_ctc": median,
+            "median_ctc_formatted": f"Rs. {median/100000:.1f} LPA" if median else "Unavailable",
+            "highest_ctc_formatted": f"Rs. {highest/100000:.1f} LPA" if highest else "Unavailable",
+            "placement_rate": f"{pct:g}%" if pct is not None else "Unavailable",
+            "status": "available",
+            "scope": "Institute level",
+            "source": pd.get("source_citation"),
+            "year": pd.get("placement_year"),
+            "verification_status": pd.get("verification_status"),
         }
 
     def _generate_takeaways(self, colleges: List[Dict[str, Any]], student_percentile: Optional[float]) -> List[str]:

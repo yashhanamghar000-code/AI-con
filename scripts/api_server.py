@@ -1,23 +1,25 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 """
-Neev (नींव) API Server & Application Backend.
-FastAPI backend service powering the Neev EdTech platform:
-- Decoupled Clean Architecture following SOLID Principles
-- Authentication & Session Management with 256-bit Cryptographic JWT
-- Multi-Tenant Student Isolation with PostgreSQL & SQLite dual persistence
-- 7-Step Student Onboarding & 25-Question Aptitude Stream Discovery
-- Agentic RAG Cutoffs (181,137 records) & College Resolver (1,041 profiles)
-- Serves the responsive frontend with interactive 3D logo & splash experience.
+Neev (नींव) API Server.
+
+FastAPI application assembly: configuration, middleware (request IDs, security
+headers, CORS, body limits, rate limiting, API versioning), error envelopes,
+observability (structured logs, Prometheus metrics, optional Sentry), health/
+readiness probes, domain routers and the neev-web SPA.
+
+Run locally:   python scripts/api_server.py
+Production:    gunicorn -c gunicorn.conf.py scripts.api_server:app
 """
 
+import logging
 import os
 import sys
+from contextlib import asynccontextmanager
+from datetime import datetime, timezone
 from pathlib import Path
-from typing import Dict, Any, List, Optional
-from datetime import datetime
+from typing import Any, Dict, List, Optional
 
-# Path resolution
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
 SCRIPTS_DIR = PROJECT_ROOT / "scripts"
 AGENTS_DIR = SCRIPTS_DIR / "agents"
@@ -28,289 +30,331 @@ for p in (str(PROJECT_ROOT), str(SCRIPTS_DIR), str(AGENTS_DIR)):
     if p not in sys.path:
         sys.path.insert(0, p)
 
-from fastapi import FastAPI, HTTPException, Request, Depends, Header, Query, status
+from fastapi import FastAPI, HTTPException, Header, Query, Request, status
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import FileResponse, JSONResponse, PlainTextResponse
 from fastapi.staticfiles import StaticFiles
-from fastapi.responses import FileResponse, JSONResponse
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 
-# Neev Decoupled Backend Modular Architecture
+from neev_backend.config.settings import settings
+from neev_backend.core.logging_config import configure_logging
+
+configure_logging(settings.LOG_LEVEL, settings.LOG_FORMAT)
+logger = logging.getLogger("neev.api")
+
 from neev_backend.container import container
+from neev_backend.core import metrics
+from neev_backend.core.errors import install_error_handlers
 from neev_backend.core.exceptions import (
-    ConflictError,
     AuthenticationError,
     AuthorizationError,
-    EntityNotFoundError
+    ConflictError,
+    EntityNotFoundError,
+    ValidationError,
 )
+from neev_backend.core.middleware import (
+    ApiVersionMiddleware,
+    BodySizeLimitMiddleware,
+    RateLimitMiddleware,
+    RequestContextMiddleware,
+    SecurityHeadersMiddleware,
+)
+from neev_backend.core.security import GUEST_ID
 from neev_backend.api.schemas.auth_schemas import RegisterRequest, LoginRequest
 from neev_backend.api.schemas.onboarding_schemas import OnboardingSaveRequest
 from neev_backend.api.schemas.stream_schemas import StreamRecommendRequest
 from neev_backend.api.schemas.chat_schemas import ChatRequest
 from neev_backend.api.routes import (
+    admin_router,
     auth_router,
+    chat_router,
+    college_router,
+    journey_router,
     onboarding_router,
     stream_router,
-    chat_router,
-    college_router
 )
 
 # Backward-compatible re-exports
-from auth import (
+from auth import (  # noqa: E402,F401
     create_access_token,
     decode_access_token,
     extract_token_from_header,
     hash_password,
     verify_password,
     JWT_SECRET,
-    JWT_ALGORITHM
+    JWT_ALGORITHM,
 )
-from db import db_manager
+from db import db_manager  # noqa: E402,F401
+from cache_service import get_cache_service  # noqa: E402
 
-# Initialize FastAPI app
+
+# ---------------------------------------------------------------------------
+# Optional error tracking
+# ---------------------------------------------------------------------------
+def _init_sentry() -> None:
+    if not settings.SENTRY_DSN:
+        return
+    try:
+        import sentry_sdk
+        sentry_sdk.init(
+            dsn=settings.SENTRY_DSN,
+            environment=settings.ENVIRONMENT,
+            release=f"neev-api@{settings.APP_VERSION}",
+            traces_sample_rate=settings.SENTRY_TRACES_SAMPLE_RATE,
+            send_default_pii=False,
+        )
+        logger.info("Sentry error tracking enabled.")
+    except ImportError:
+        logger.warning("SENTRY_DSN is set but sentry-sdk is not installed (pip install sentry-sdk).")
+
+
+_init_sentry()
+
+
+# ---------------------------------------------------------------------------
+# Lifespan (startup / graceful shutdown)
+# ---------------------------------------------------------------------------
+@asynccontextmanager
+async def lifespan(_app: FastAPI):
+    logger.info("Neev API starting", extra={"environment": settings.ENVIRONMENT, "version": settings.APP_VERSION,
+                                            "database": "postgresql" if container.db_manager.is_postgres else "sqlite",
+                                            "cache": get_cache_service().backend})
+    if settings.is_production and get_cache_service().backend != "redis":
+        logger.warning("Production is running WITHOUT Redis: rate limits, token revocation and PDF "
+                       "reports are per-process. Set REDIS_URL.")
+    if os.environ.get("WARM_ON_STARTUP", "").lower() in {"1", "true", "yes"}:
+        _ = container.chat_service.orchestrator
+    yield
+    logger.info("Neev API shutting down: draining in-flight chat jobs.")
+    try:
+        from neev_backend.services.chat.chat_service import _CHAT_EXECUTOR
+        _CHAT_EXECUTOR.shutdown(wait=True, cancel_futures=True)
+    except Exception as e:  # pragma: no cover
+        logger.warning("Executor shutdown error: %s", e)
+
+
 app = FastAPI(
     title="Neev AI College & Career Foundation API",
-    description="Evidence-grounded education counseling and student onboarding platform with JWT & PostgreSQL multi-tenancy",
-    version="2.2.0"
+    description="Evidence-grounded education counselling and student onboarding platform.",
+    version=settings.APP_VERSION,
+    lifespan=lifespan,
+    docs_url="/docs" if settings.DOCS_ENABLED else None,
+    redoc_url="/redoc" if settings.DOCS_ENABLED else None,
+    openapi_url="/openapi.json" if settings.DOCS_ENABLED else None,
 )
 
-# Enable CORS for neev-web (Vite), neev-app (Expo Web / Mobile), and local server
+
+# ---------------------------------------------------------------------------
+# Middleware (added innermost -> outermost)
+# ---------------------------------------------------------------------------
+def _uid_from_token(raw: str) -> Optional[str]:
+    try:
+        return container.token_provider.decode_token(raw).get("sub")
+    except Exception:
+        return None
+
+
+app.add_middleware(RateLimitMiddleware, cache_getter=get_cache_service, token_decoder=_uid_from_token)
+app.add_middleware(BodySizeLimitMiddleware, max_bytes=settings.MAX_REQUEST_BYTES)
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=[
-        "http://localhost:8000",
-        "http://127.0.0.1:8000",
-        "http://0.0.0.0:8000",
-        "http://localhost:5173",
-        "http://127.0.0.1:5173",
-        "http://localhost:8081",
-        "http://127.0.0.1:8081",
-        "http://localhost:19006",
-        "http://127.0.0.1:19006",
-    ],
-    allow_origin_regex=r"^https?://(localhost|127\.0\.0\.1|0\.0\.0\.0|192\.168\.\d+\.\d+|10\.\d+\.\d+\.\d+)(:\d+)?$",
+    allow_origins=settings.CORS_ORIGINS,
+    allow_origin_regex=settings.CORS_ORIGIN_REGEX,
     allow_credentials=True,
-    allow_methods=["*"],
-    allow_headers=["*"],
+    allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
+    allow_headers=["Authorization", "Content-Type", "X-Request-ID"],
+    expose_headers=["X-Request-ID", "X-RateLimit-Limit", "X-RateLimit-Remaining", "Retry-After"],
+    max_age=600,
 )
+if settings.TRUSTED_HOSTS and settings.TRUSTED_HOSTS != ["*"]:
+    from starlette.middleware.trustedhost import TrustedHostMiddleware
+    app.add_middleware(TrustedHostMiddleware, allowed_hosts=settings.TRUSTED_HOSTS)
+app.add_middleware(SecurityHeadersMiddleware, hsts=settings.ENABLE_HSTS)
+app.add_middleware(RequestContextMiddleware)
+app.add_middleware(ApiVersionMiddleware)
 
-# Mount Decoupled Modular Service Routers
+install_error_handlers(app)
+
 app.include_router(auth_router)
 app.include_router(onboarding_router)
 app.include_router(stream_router)
 app.include_router(chat_router)
 app.include_router(college_router)
+app.include_router(admin_router)
+app.include_router(journey_router)
 
 
-# -------------------------------------------------------------
+# ---------------------------------------------------------------------------
 # CAP Option Form Blunder Detector & Risk Auditor Endpoint
-# -------------------------------------------------------------
+# ---------------------------------------------------------------------------
 class AuditOptionItem(BaseModel):
     preference_no: int
-    institute_code: str
-    institute_name: Optional[str] = None
-    branch: Optional[str] = "Computer Engineering"
+    institute_code: str = Field(..., max_length=20)
+    institute_name: Optional[str] = Field(None, max_length=300)
+    branch: Optional[str] = Field("Computer Engineering", max_length=200)
     cutoff_percentile: Optional[float] = None
-    choice_code: Optional[str] = None
+    choice_code: Optional[str] = Field(None, max_length=32)
 
 
 class AuditOptionFormRequest(BaseModel):
     student_profile: Dict[str, Any]
-    options: List[AuditOptionItem]
+    options: List[AuditOptionItem] = Field(..., max_length=300)
 
 
-@app.post("/api/audit-option-form")
+@app.post("/api/audit-option-form", tags=["CAP Tools"])
 def audit_option_form_endpoint(payload: AuditOptionFormRequest) -> Dict[str, Any]:
-    """Audits a candidate's drafted CAP Option Form for auto-freeze risks, inversions, and safety gaps."""
+    """Audits a drafted CAP Option Form for auto-freeze risks, inversions, and safety gaps."""
     try:
         from cap_blunder_auditor import CAPOptionFormAuditor
     except ImportError:
         from scripts.cap_blunder_auditor import CAPOptionFormAuditor
 
     auditor = CAPOptionFormAuditor(cutoff_agent=None)
-    options_dicts = [opt.model_dump() if hasattr(opt, "model_dump") else opt.dict() for opt in payload.options]
+    options_dicts = [opt.model_dump() for opt in payload.options]
     report = auditor.audit_option_form(options_dicts, payload.student_profile)
-    return {
-        "success": True,
-        "data": report.to_dict()
-    }
+    return {"success": True, "data": report.to_dict()}
 
-# Mount Static Assets for neev-web React SPA
-if FRONTEND_DIR.is_dir():
-    assets_dir = FRONTEND_DIR / "assets"
-    if assets_dir.is_dir():
-        app.mount("/assets", StaticFiles(directory=str(assets_dir)), name="neev_assets")
 
-    @app.get("/favicon.svg")
-    def serve_favicon():
-        target = FRONTEND_DIR / "favicon.svg"
-        if target.is_file():
-            return FileResponse(str(target), media_type="image/svg+xml")
-        raise HTTPException(status_code=404, detail="favicon.svg not found")
-
-@app.on_event("startup")
-def on_startup():
-    print("[Neev Backend] API Server online and ready. Decoupled micro-services operational.")
-
-# Root Route
-@app.get("/")
-def serve_index():
-    index_file = FRONTEND_DIR / "index.html"
-    if index_file.is_file():
-        return FileResponse(str(index_file))
-    return {
-        "service": "Neev AI College Consultant",
-        "status": "online",
-        "documentation": "/docs"
-    }
-
-# ============================================================================
-# HEALTH & TELEMETRY ENDPOINT
-# ============================================================================
-
-@app.get("/api/health")
+# ---------------------------------------------------------------------------
+# Health, readiness & metrics
+# ---------------------------------------------------------------------------
+@app.get("/api/health", tags=["Ops"])
 def health():
-    db_status = "postgresql" if container.db_manager.is_postgres else f"sqlite:{container.db_manager.sqlite_path}"
+    """Liveness probe: process is up. Cheap; never touches external dependencies."""
+    db_status = "postgresql" if container.db_manager.is_postgres else "sqlite"
     return {
         "status": "healthy",
         "service": "AI-CON College Consultant",
         "brand": "Neev (नींव) Career Foundation",
-        "version": "2.2.0",
+        "version": settings.APP_VERSION,
+        "environment": settings.ENVIRONMENT,
         "agents_loaded": bool(container.chat_service._orchestrator is not None),
         "cutoffs_indexed_institutes": len(getattr(container.cutoff_service.agent, "colleges_data", {})) if container.cutoff_service._cutoff_agent else 0,
         "vector_profiles_indexed": 0,
         "database": db_status,
-        "timestamp": datetime.utcnow().isoformat()
+        "timestamp": datetime.now(timezone.utc).isoformat(),
     }
 
-# ============================================================================
-# BACKWARD COMPATIBLE HANDLERS (Direct function calls in tests)
-# ============================================================================
+
+@app.get("/api/ready", tags=["Ops"])
+def readiness():
+    """Readiness probe: dependencies reachable. Returns 503 so load balancers drain the instance."""
+    cache = get_cache_service()
+    checks = {
+        "database": container.db_manager.ping(),
+        "cache": cache.ping(),
+    }
+    ready = all(checks.values())
+    body = {"status": "ready" if ready else "degraded", "checks": checks, "cache_backend": cache.backend}
+    return JSONResponse(status_code=200 if ready else 503, content=body)
+
+
+@app.get("/metrics", include_in_schema=False)
+def prometheus_metrics(authorization: Optional[str] = Header(None)):
+    if not settings.METRICS_ENABLED:
+        raise HTTPException(status_code=404, detail="Not found")
+    if settings.METRICS_TOKEN and authorization != f"Bearer {settings.METRICS_TOKEN}":
+        raise HTTPException(status_code=401, detail="Unauthorized")
+    metrics.set_gauge("neev_cache_hit_ratio", get_cache_service().get_stats()["hit_ratio"])
+    return PlainTextResponse(metrics.render(), media_type="text/plain; version=0.0.4")
+
+
+# ---------------------------------------------------------------------------
+# BACKWARD COMPATIBLE HANDLERS (direct function calls in tests)
+# These enforce exactly the same tenant rules as the HTTP routes.
+# ---------------------------------------------------------------------------
+def _claims_or_none(authorization: Optional[Any], token: Optional[Any]) -> Optional[Dict[str, Any]]:
+    raw = container.token_provider.extract_token_from_header(
+        authorization if isinstance(authorization, str) else None,
+        token if isinstance(token, str) else None,
+    )
+    if not raw:
+        return None
+    try:
+        return container.token_provider.decode_token(raw)
+    except AuthenticationError as e:
+        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail=str(e))
+
 
 def register(req: RegisterRequest) -> Dict[str, Any]:
     try:
-        user, token = container.auth_service.register(name=req.name, email=req.email, password=req.password)
-        return {
-            "success": True,
-            "message": "Account created successfully.",
-            "token": token,
-            "user": user
-        }
-    except ConflictError as e:
+        user, tokens = container.auth_service.register_with_tokens(name=req.name, email=req.email,
+                                                                   password=req.password, consent=req.consent)
+        return {"success": True, "message": "Account created successfully.", "token": tokens["access_token"],
+                "refresh_token": tokens["refresh_token"], "user": user}
+    except (ConflictError, ValidationError) as e:
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(e))
-    except Exception as e:
-        raise HTTPException(status_code=status.HTTP_500_INTERNAL_SERVER_ERROR, detail=str(e))
+
 
 def login(req: LoginRequest) -> Dict[str, Any]:
     try:
-        user, token = container.auth_service.login(email=req.email, password=req.password)
-        return {
-            "success": True,
-            "message": "Login successful.",
-            "token": token,
-            "user": user
-        }
+        user, tokens = container.auth_service.login_with_tokens(email=req.email, password=req.password)
+        return {"success": True, "message": "Login successful.", "token": tokens["access_token"],
+                "refresh_token": tokens["refresh_token"], "user": user}
     except AuthenticationError as e:
         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail=str(e))
 
-def get_current_user(
-    authorization: Optional[Any] = Header(None),
-    token: Optional[Any] = Query(None)
-) -> Dict[str, Any]:
-    raw_token = container.token_provider.extract_token_from_header(authorization, token)
-    if not raw_token:
+
+def get_current_user(authorization: Optional[Any] = Header(None), token: Optional[Any] = Query(None)) -> Dict[str, Any]:
+    claims = _claims_or_none(authorization, token)
+    if not claims:
         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Missing authorization token.")
     try:
-        return container.auth_service.get_current_user(raw_token)
-    except AuthenticationError as e:
-        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail=str(e))
+        return container.auth_service.describe(claims)
     except EntityNotFoundError as e:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=str(e))
 
-def save_onboarding(
-    req: OnboardingSaveRequest,
-    authorization: Optional[Any] = Header(None),
-    token: Optional[Any] = Query(None)
-) -> Dict[str, Any]:
-    effective_token = token if isinstance(token, str) else getattr(req, "token", None)
-    raw_token = container.token_provider.extract_token_from_header(authorization, effective_token)
-    authenticated_uid = None
-    if raw_token:
-        try:
-            claims = container.token_provider.decode_token(raw_token)
-            authenticated_uid = claims.get("sub")
-        except Exception:
-            pass
 
-    save_payload = req.model_dump() if hasattr(req, "model_dump") else req.dict()
-    return container.onboarding_service.save_profile(
-        user_id=req.user_id or "user_demo",
-        payload=save_payload,
-        authenticated_user_id=authenticated_uid
-    )
+def save_onboarding(req: OnboardingSaveRequest, authorization: Optional[Any] = Header(None),
+                    token: Optional[Any] = Query(None)) -> Dict[str, Any]:
+    claims = _claims_or_none(authorization, token if isinstance(token, str) else getattr(req, "token", None))
+    if not claims:
+        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Authentication required. Please log in.")
+    payload = req.model_dump(exclude={"token"})
+    return container.onboarding_service.save_profile(user_id=claims["sub"], payload=payload,
+                                                     authenticated_user_id=claims["sub"])
 
-def get_profile(
-    user_id: str,
-    authorization: Optional[Any] = Header(None),
-    token: Optional[Any] = Query(None)
-) -> Dict[str, Any]:
-    raw_token = container.token_provider.extract_token_from_header(authorization, token)
-    authenticated_uid = None
-    if raw_token:
-        try:
-            claims = container.token_provider.decode_token(raw_token)
-            authenticated_uid = claims.get("sub")
-        except Exception:
-            pass
 
+def get_profile(user_id: str, authorization: Optional[Any] = Header(None), token: Optional[Any] = Query(None)) -> Dict[str, Any]:
+    claims = _claims_or_none(authorization, token)
+    if not claims:
+        if user_id == GUEST_ID:
+            return container.onboarding_service.empty_profile(GUEST_ID)
+        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Authentication required. Please log in.")
     try:
-        return container.onboarding_service.get_profile(user_id=user_id, authenticated_user_id=authenticated_uid)
+        return container.onboarding_service.get_profile(user_id=user_id, authenticated_user_id=claims["sub"])
     except AuthorizationError as e:
         raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail=str(e))
+
 
 def calculate_stream_recommendation(req: StreamRecommendRequest) -> Dict[str, Any]:
     return container.onboarding_service.calculate_stream(
-        marks=req.marks,
-        interests=req.interests or {},
-        aptitude_scores=req.aptitude_scores or {}
+        marks=req.marks, interests=req.interests or {}, aptitude_scores=req.aptitude_scores or {}
     )
 
-def chat(
-    req: ChatRequest,
-    authorization: Optional[Any] = Header(None),
-    token: Optional[Any] = Query(None)
-) -> Dict[str, Any]:
+
+def chat(req: ChatRequest, authorization: Optional[Any] = Header(None), token: Optional[Any] = Query(None)) -> Dict[str, Any]:
     if not req.query or not req.query.strip():
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Empty query provided.")
-    effective_token = token if isinstance(token, str) else getattr(req, "token", None)
-    raw_token = container.token_provider.extract_token_from_header(authorization, effective_token)
+    claims = _claims_or_none(authorization, token if isinstance(token, str) else getattr(req, "token", None))
     return container.chat_service.answer_query(
-        query=req.query,
-        user_id=req.user_id or "guest",
-        raw_token=raw_token
+        query=req.query, user_id=claims["sub"] if claims else GUEST_ID,
+        session_id=req.session_id, claims=claims,
     )
 
-def get_chat_history(
-    user_id: str,
-    authorization: Optional[Any] = Header(None),
-    token: Optional[Any] = Query(None),
-    limit: int = 50
-) -> Dict[str, Any]:
-    raw_token = container.token_provider.extract_token_from_header(authorization, token)
-    authenticated_uid = None
-    if raw_token:
-        try:
-            payload = container.token_provider.decode_token(raw_token)
-            authenticated_uid = payload.get("sub")
-        except Exception:
-            pass
+
+def get_chat_history(user_id: str, authorization: Optional[Any] = Header(None), token: Optional[Any] = Query(None),
+                     limit: int = 50) -> Dict[str, Any]:
+    claims = _claims_or_none(authorization, token)
+    if not claims:
+        if user_id == GUEST_ID:
+            return {"success": True, "user_id": GUEST_ID, "total_messages": 0, "history": []}
+        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Authentication required. Please log in.")
     try:
-        return container.chat_service.get_user_history(
-            user_id=user_id,
-            authenticated_uid=authenticated_uid,
-            limit=limit
-        )
+        return container.chat_service.get_user_history(user_id=user_id, authenticated_uid=claims["sub"], limit=limit)
     except AuthorizationError as e:
         raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail=str(e))
+
 
 def search_colleges(
     branch: Optional[str] = None,
@@ -320,43 +364,26 @@ def search_colleges(
     location: Optional[str] = None,
     percentile: Optional[float] = None,
     query: Optional[str] = None,
-    limit: int = 10
+    limit: int = 10,
 ) -> Dict[str, Any]:
+    limit = max(1, min(int(limit), 100))
     if min_percentile is not None or max_percentile is not None or branch or location or percentile is not None:
         results = container.cutoff_service.search_cutoffs(
-            branch=branch,
-            category=category or "GOPENS",
-            min_percentile=min_percentile,
-            max_percentile=max_percentile,
-            location=location,
-            percentile=percentile,
-            limit=limit
+            branch=branch, category=category or "GOPENS", min_percentile=min_percentile,
+            max_percentile=max_percentile, location=location, percentile=percentile, limit=limit,
         )
-        return {
-            "success": True,
-            "mode": "cutoffs",
-            "total": len(results),
-            "results": results
-        }
+        return {"success": True, "mode": "cutoffs", "total": len(results), "results": results}
 
     if query:
         matches = container.resolver_service.search_directory(query=query, limit=limit)
-        return {
-            "success": True,
-            "mode": "directory",
-            "total": len(matches),
-            "results": matches
-        }
+        return {"success": True, "mode": "directory", "total": len(matches), "results": matches}
 
-    return {
-        "success": True,
-        "mode": "empty",
-        "total": 0,
-        "results": []
-    }
+    return {"success": True, "mode": "empty", "total": 0, "results": []}
 
-# Agent Manager facade for backward compatibility
+
 class AgentManagerFacade:
+    """Agent Manager facade for backward compatibility."""
+
     def __init__(self, chat_svc):
         self._chat_svc = chat_svc
 
@@ -375,31 +402,79 @@ class AgentManagerFacade:
     def load_agents(self):
         _ = self.orchestrator
 
+
 agent_manager = AgentManagerFacade(container.chat_service)
 
 
-@app.get("/{full_path:path}")
-def serve_spa_fallback(full_path: str):
-    """Serve neev-web React SPA index.html for client-side routes (excluding /api/*)."""
-    if full_path.startswith("api/"):
-        raise HTTPException(status_code=404, detail="API endpoint not found")
+# ---------------------------------------------------------------------------
+# neev-web SPA (in production, prefer serving dist/ from a CDN — see deploy/)
+# ---------------------------------------------------------------------------
+class ImmutableStaticFiles(StaticFiles):
+    """Vite emits content-hashed filenames under /assets, so they can be cached forever."""
+
+    async def get_response(self, path, scope):
+        response = await super().get_response(path, scope)
+        if response.status_code == 200:
+            response.headers["Cache-Control"] = "public, max-age=31536000, immutable"
+        return response
+
+
+if FRONTEND_DIR.is_dir():
+    assets_dir = FRONTEND_DIR / "assets"
+    if assets_dir.is_dir():
+        app.mount("/assets", ImmutableStaticFiles(directory=str(assets_dir)), name="neev_assets")
+
+    @app.get("/favicon.svg", include_in_schema=False)
+    def serve_favicon():
+        target = FRONTEND_DIR / "favicon.svg"
+        if target.is_file():
+            return FileResponse(str(target), media_type="image/svg+xml",
+                                headers={"Cache-Control": "public, max-age=86400"})
+        raise HTTPException(status_code=404, detail="favicon.svg not found")
+
+
+def _spa_index():
     index_file = FRONTEND_DIR / "index.html"
     if index_file.is_file():
-        return FileResponse(str(index_file))
+        return FileResponse(str(index_file), headers={"Cache-Control": "no-cache"})
+    return None
+
+
+@app.get("/", include_in_schema=False)
+def serve_index():
+    resp = _spa_index()
+    if resp is not None:
+        return resp
+    return {"service": "Neev AI College Consultant", "status": "online",
+            "documentation": "/docs" if settings.DOCS_ENABLED else None}
+
+
+@app.get("/{full_path:path}", include_in_schema=False)
+def serve_spa_fallback(full_path: str):
+    """Serve the SPA index for client-side routes (never for /api/*)."""
+    if full_path.startswith("api/"):
+        raise HTTPException(status_code=404, detail="API endpoint not found")
+    resp = _spa_index()
+    if resp is not None:
+        return resp
     raise HTTPException(status_code=404, detail="Frontend build not found")
 
 
 if __name__ == "__main__":
-    import argparse, uvicorn
+    import argparse
+    import uvicorn
+
     parser = argparse.ArgumentParser()
-    parser.add_argument("--host", default="0.0.0.0")
-    parser.add_argument("--port", type=int, default=8000)
+    parser.add_argument("--host", default=os.environ.get("HOST", "0.0.0.0"))  # LAN access for Expo dev
+    parser.add_argument("--port", type=int, default=int(os.environ.get("PORT", "8000")))
     args, _ = parser.parse_known_args()
     uvicorn.run(
         "api_server:app",
         host=args.host,
         port=args.port,
-        timeout_keep_alive=120,   # keep connections alive for 2 min (supports long recommendations)
+        timeout_keep_alive=120,
         timeout_graceful_shutdown=30,
-        reload=False
+        proxy_headers=settings.TRUST_PROXY_HEADERS,
+        log_config=None,
+        reload=False,
     )

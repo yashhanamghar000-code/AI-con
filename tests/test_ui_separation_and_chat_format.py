@@ -15,12 +15,14 @@ from neev_backend.api.routes.onboarding_routes import get_student_profile
 from neev_backend.api.routes.chat_routes import send_chat_message
 from neev_backend.api.schemas.chat_schemas import ChatRequest
 from neev_backend.container import container
+from neev_backend.core.security import Principal
 
 
 class TestUISeparationAndChatFormat(unittest.TestCase):
     def test_01_onboarding_profile_has_no_hardcoded_fake_scores(self):
         uid = f"fresh_student_{int(time.time() * 1000)}"
-        data = get_student_profile(user_id=uid, authorization=None, token=None, onboarding_service=container.onboarding_service, token_provider=container.token_provider)
+        # Profiles are tenant-scoped: the caller must be the owner.
+        data = get_student_profile(user_id=uid, principal=Principal(user_id=uid), onboarding_service=container.onboarding_service)
         self.assertTrue(data.get("is_new_profile"))
         self.assertEqual(data.get("personal_info"), {})
         self.assertEqual(data.get("marks_info"), {})
@@ -58,10 +60,8 @@ class TestUISeparationAndChatFormat(unittest.TestCase):
     def test_03_chat_returns_structured_answer_for_multi_college_and_single_college(self):
         d1 = send_chat_message(
             ChatRequest(query="Suggest Computer Engineering colleges in Pune for 94.5 percentile OPEN", user_id="test_fmt_user"),
-            authorization=None,
-            token=None,
+            principal=None,  # guest
             chat_service=container.chat_service,
-            token_provider=container.token_provider,
         )
         self.assertTrue(d1["success"])
         self.assertIn("structured_answer", d1)
@@ -74,10 +74,8 @@ class TestUISeparationAndChatFormat(unittest.TestCase):
 
         d2 = send_chat_message(
             ChatRequest(query="What is the Computer Engineering cutoff for COEP Pune?", user_id="test_fmt_user"),
-            authorization=None,
-            token=None,
+            principal=None,  # guest
             chat_service=container.chat_service,
-            token_provider=container.token_provider,
         )
         self.assertTrue(d2["success"])
         self.assertIn("structured_answer", d2)

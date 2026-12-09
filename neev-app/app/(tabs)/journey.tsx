@@ -1,24 +1,22 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { useRouter } from 'expo-router';
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Theme } from '@/constants/Theme';
+import { api, type JourneyFeed } from '@/lib/api';
 import { useStudent } from '@/lib/StudentContext';
-
-const CAP_STAGES = [
-  { state: 'done', step: 'STEP 1', title: 'Registration & FC verification', desc: 'Online CAP registration and document scrutiny.' },
-  { state: 'done', step: 'STEP 2', title: 'Provisional & final merit list', desc: 'Confirm your State Merit Rank and category.' },
-  { state: 'current', step: 'CAP ROUND 1', title: 'Fill your CAP option form', desc: 'Order choices from Dream (#1) to Safety backups.' },
-  { state: 'upcoming', step: 'CAP ROUND 1', title: 'Seat allotment', desc: 'Option #1 auto-freezes if allotted in Round 1.' },
-  { state: 'upcoming', step: 'DECIDE', title: 'Freeze, Betterment, or Float', desc: 'Confirm seat acceptance within official window.' },
-];
 
 export default function MobileJourneyScreen() {
   const router = useRouter();
   const { profile, shortlistedCodes, documents } = useStudent();
   const mandatory = documents.filter((d) => d.status !== 'notNeeded' && d.status !== 'conditional');
   const pending = mandatory.filter((d) => d.status !== 'done').length;
+  const [feed, setFeed] = useState<JourneyFeed | null>(null);
+  const [failed, setFailed] = useState(false);
+  useEffect(() => {
+    api.journeyEvents().then(setFeed).catch(() => setFailed(true));
+  }, []);
 
   return (
     <SafeAreaView style={styles.safe} edges={['top']}>
@@ -29,8 +27,8 @@ export default function MobileJourneyScreen() {
         </Text>
 
         <View style={styles.inkCard}>
-          <Text style={styles.voltLabel}>CAP WORKFLOW TRACKER</Text>
-          <Text style={styles.inkTitle}>CAP Round 1 · Option Form</Text>
+          <Text style={styles.voltLabel}>YOUR CHECKLIST</Text>
+          <Text style={styles.inkTitle}>Your progress</Text>
           <View style={styles.actionBox}>
             <Text style={styles.actionText}>
               • {shortlistedCodes.length > 0 ? `${shortlistedCodes.length} colleges shortlisted` : 'Shortlist Reach, Match & Safety colleges'}
@@ -45,22 +43,22 @@ export default function MobileJourneyScreen() {
         </View>
 
         <View style={styles.timelineCard}>
-          {CAP_STAGES.map((s) => (
-            <View key={s.title} style={styles.stepRow}>
-              <View
-                style={[
-                  styles.dot,
-                  s.state === 'done' && { backgroundColor: Theme.mint },
-                  s.state === 'current' && { backgroundColor: Theme.volt, borderWidth: 2, borderColor: Theme.ink },
-                  s.state === 'upcoming' && { backgroundColor: Theme.paper, borderWidth: 1, borderColor: Theme.line },
-                ]}
-              >
-                {s.state === 'done' && <Ionicons name="checkmark" size={14} color={Theme.ink} />}
-              </View>
+          <Text style={styles.stepKicker}>OFFICIAL UPDATES</Text>
+          <Text style={styles.stepDesc}>
+            {failed ? 'Unable to verify official updates right now. Check the official CAP portal.' : feed?.verification.message ?? 'Checking official sources…'}
+          </Text>
+          {feed?.events.map((e) => (
+            <View key={e.event_id} style={styles.stepRow}>
               <View style={{ flex: 1, gap: 2 }}>
-                <Text style={styles.stepKicker}>{s.step}</Text>
-                <Text style={styles.stepTitle}>{s.title}</Text>
-                <Text style={styles.stepDesc}>{s.desc}</Text>
+                <Text style={styles.stepKicker}>
+                  {e.event_type.replace('_', ' ').toUpperCase()} · {e.status.toUpperCase()}
+                  {e.revision > 1 ? ` · REVISED v${e.revision}` : ''}
+                </Text>
+                <Text style={styles.stepTitle}>{e.title}</Text>
+                <Text style={styles.stepDesc}>
+                  {e.date_known ? [e.scheduled_start, e.scheduled_end].filter(Boolean).join(' → ') : 'Date not published in the source notice'}
+                </Text>
+                <Text style={styles.stepDesc}>Last verified {new Date(e.last_verified_at).toLocaleString('en-IN')}</Text>
               </View>
             </View>
           ))}

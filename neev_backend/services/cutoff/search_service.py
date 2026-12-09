@@ -52,8 +52,35 @@ class CutoffService:
                 pass
         return self._metrics_service
 
+    @property
+    def forecaster(self):
+        if getattr(self, "_forecaster", None) is None:
+            from scripts.cutoff_forecaster import get_forecaster
+            self._forecaster = get_forecaster()
+        return self._forecaster
+
+    def _attach_prediction(self, item: Dict[str, Any], percentile: Optional[float]) -> Dict[str, Any]:
+        """Classify with the target-cycle MODEL PREDICTION. The historical cutoff stays as separate evidence.
+
+        No fallback: when the model abstains the tier is "unavailable" with the reason, never a guess
+        derived from some historical year.
+        """
+        hist_pct = item.get("closing_percentile")
+        item["historical_cutoff"] = {"percentile": hist_pct, "academic_year": item.get("academic_year"),
+                                     "round": item.get("round"), "source": "official CAP cutoff (historical)"}
+        pred = self.forecaster.predict(item.get("institute_code", ""), item.get("branch", ""), item.get("category", ""))
+        cls = self.forecaster.classify(percentile, pred)
+        item["prediction"] = {k: pred.get(k) for k in ("status", "predicted_cutoff", "interval", "reason", "model_version",
+                                                       "training_period", "target_cycle", "seat_level", "history", "label")}
+        item["prediction"].update({"candidate_percentile": percentile, "difference": cls["difference"],
+                                   "tier_reason": cls["tier_reason"]})
+        item["predicted_cutoff"] = pred.get("predicted_cutoff")
+        item["tier"] = cls["tier"]
+        return item
+
     @staticmethod
     def _compute_tier(cutoff_pct: Optional[float], percentile: Optional[float]) -> str:
+        """Legacy helper retained for callers outside the Colleges section; NOT used for classification there."""
         if cutoff_pct is None or percentile is None:
             return "match"
         delta = percentile - cutoff_pct
@@ -171,7 +198,7 @@ class CutoffService:
                     if len(formatted) >= limit:
                         break
                 if formatted:
-                    return formatted
+                    return [self._attach_prediction(it, ref_pct) for it in formatted]
             except Exception:
                 pass
 
@@ -186,10 +213,7 @@ class CutoffService:
                 limit=limit,
             )
             if isinstance(raw, list):
-                for item in raw:
-                    if "tier" not in item:
-                        item["tier"] = self._compute_tier(item.get("closing_percentile"), ref_pct)
-                return raw
+                return [self._attach_prediction(it, ref_pct) for it in raw]
         except Exception:
             pass
         return []
@@ -275,6 +299,7 @@ class CutoffService:
                     break
 
             branches_out.append({
+                "institute_code": canon_code,
                 "branch": b_name,
                 "choice_code": choice_code,
                 "category": matched_cat,
@@ -283,8 +308,9 @@ class CutoffService:
                 "round": round_no,
                 "academic_year": latest_year,
                 "evidence_id": ev_id or f"EV-{canon_code}-{matched_cat}-R{round_no}",
-                "tier": self._compute_tier(cut_pct, percentile),
+                "tier": "unavailable",
             })
+            self._attach_prediction(branches_out[-1], percentile)
 
         # Historical trend across available years for top branch
         history_years: List[Dict[str, Any]] = []

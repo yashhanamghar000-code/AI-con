@@ -50,6 +50,7 @@ export default function HomeDashboardScreen() {
     reach: colleges.filter((c) => c.tier === 'reach').length,
     match: colleges.filter((c) => c.tier === 'match').length,
     safe: colleges.filter((c) => c.tier === 'safe').length,
+    unavailable: colleges.filter((c) => c.tier === 'unavailable').length,
   };
 
   const mandatoryDocs = documents.filter((d) => d.status !== 'notNeeded' && d.status !== 'conditional');

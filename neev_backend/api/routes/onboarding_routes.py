@@ -1,55 +1,44 @@
 # -*- coding: utf-8 -*-
-from fastapi import APIRouter, Depends, HTTPException, Header, Query, status
 from typing import Optional
+
+from fastapi import APIRouter, Depends
+
+from neev_backend.api.dependencies import Principal, ensure_owner, get_onboarding_service, get_principal
 from neev_backend.api.schemas.onboarding_schemas import OnboardingSaveRequest
-from neev_backend.api.dependencies import get_onboarding_service, get_token_provider
-from neev_backend.core.exceptions import AuthorizationError
+from neev_backend.core.security import GUEST_ID
 
 router = APIRouter(prefix="/api/onboarding", tags=["Onboarding"])
+
 
 @router.post("/save")
 def save_student_onboarding(
     req: OnboardingSaveRequest,
-    authorization: Optional[str] = Header(None),
-    token: Optional[str] = Query(None),
+    principal: Optional[Principal] = Depends(get_principal),
     onboarding_service=Depends(get_onboarding_service),
-    token_provider=Depends(get_token_provider)
 ):
-    raw_token = token_provider.extract_token_from_header(authorization, token or req.token)
-    authenticated_uid = None
-    if raw_token:
-        try:
-            claims = token_provider.decode_token(raw_token)
-            authenticated_uid = claims.get("sub")
-        except Exception:
-            pass
+    if principal is None:
+        # Guests keep their profile client-side only; nothing is written server-side.
+        return {"success": True, "user_id": GUEST_ID, "saved_step": req.current_step or 1, "persisted": False}
 
-    # Support model_dump / dict across pydantic versions
-    save_payload = req.model_dump() if hasattr(req, "model_dump") else req.dict()
-    return onboarding_service.save_profile(
-        user_id=req.user_id,
-        payload=save_payload,
-        authenticated_user_id=authenticated_uid
+    payload = req.model_dump(exclude={"token"})
+    result = onboarding_service.save_profile(
+        user_id=principal.user_id, payload=payload, authenticated_user_id=principal.user_id
     )
+    result["persisted"] = True
+    return result
+
 
 @router.get("/profile/{user_id}")
 def get_student_profile(
     user_id: str,
-    authorization: Optional[str] = Header(None),
-    token: Optional[str] = Query(None),
+    principal: Optional[Principal] = Depends(get_principal),
     onboarding_service=Depends(get_onboarding_service),
-    token_provider=Depends(get_token_provider)
 ):
-    raw_token = token_provider.extract_token_from_header(authorization, token)
-    authenticated_uid = None
-    if raw_token:
-        try:
-            claims = token_provider.decode_token(raw_token)
-            authenticated_uid = claims.get("sub")
-        except Exception:
-            pass
+    if principal is None:
+        if user_id != GUEST_ID:
+            from neev_backend.core.exceptions import AuthenticationError
+            raise AuthenticationError("Authentication required. Please log in.")
+        return onboarding_service.empty_profile(GUEST_ID)
 
-    try:
-        return onboarding_service.get_profile(user_id=user_id, authenticated_user_id=authenticated_uid)
-    except AuthorizationError as e:
-        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail=str(e))
+    ensure_owner(principal, user_id)
+    return onboarding_service.get_profile(user_id=user_id, authenticated_user_id=user_id)

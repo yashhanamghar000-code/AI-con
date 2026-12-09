@@ -16,39 +16,40 @@ class OnboardingService:
         self.profile_repo = profile_repo
         self.stream_engine = stream_engine
 
-    def save_profile(self, user_id: str, payload: Dict[str, Any], authenticated_user_id: Optional[str] = None) -> Dict[str, Any]:
-        # Enforce tenant match if authenticated
-        effective_uid = authenticated_user_id or user_id
-        if authenticated_user_id and user_id and user_id != authenticated_user_id:
-            # Rebind strictly to authenticated user
-            effective_uid = authenticated_user_id
+    @staticmethod
+    def empty_profile(user_id: str) -> Dict[str, Any]:
+        """Clean baseline structure without fabricated scores/preferences."""
+        return {
+            "user_id": user_id,
+            "current_step": 1,
+            "is_new_profile": True,
+            "personal_info": {},
+            "academic_info": {},
+            "marks_info": {},
+            "interests_info": {},
+            "selected_stream": None,
+            "is_confirmed": False,
+        }
 
-        # Merge with existing profile if present
+    def save_profile(self, user_id: str, payload: Dict[str, Any], authenticated_user_id: Optional[str] = None) -> Dict[str, Any]:
+        """Persist a profile. Writes are only ever bound to the authenticated user."""
+        if not authenticated_user_id:
+            raise AuthorizationError("Authentication required to save a profile.")
+        effective_uid = authenticated_user_id
+
         existing = self.profile_repo.get_by_user_id(effective_uid) or {}
-        merged = {**existing, **payload, "user_id": effective_uid}
+        merged = {**existing, **{k: v for k, v in payload.items() if k != "token"}, "user_id": effective_uid}
 
         self.profile_repo.upsert(effective_uid, merged)
         return {"success": True, "user_id": effective_uid, "saved_step": merged.get("current_step", 1)}
 
     def get_profile(self, user_id: str, authenticated_user_id: Optional[str] = None) -> Dict[str, Any]:
-        if authenticated_user_id and user_id != authenticated_user_id:
+        if not authenticated_user_id:
+            raise AuthorizationError("Authentication required to view a profile.")
+        if user_id != authenticated_user_id:
             raise AuthorizationError("Access denied. You cannot inspect another student's profile.")
 
-        profile = self.profile_repo.get_by_user_id(user_id)
-        if not profile:
-            # Return clean empty baseline structure without fabricated scores/preferences
-            profile = {
-                "user_id": user_id,
-                "current_step": 1,
-                "is_new_profile": True,
-                "personal_info": {},
-                "academic_info": {},
-                "marks_info": {},
-                "interests_info": {},
-                "selected_stream": None,
-                "is_confirmed": False
-            }
-        return profile
+        return self.profile_repo.get_by_user_id(user_id) or self.empty_profile(user_id)
 
     def calculate_stream(self, marks: Dict[str, Any], interests: Dict[str, Any], aptitude_scores: Dict[str, Any]) -> Dict[str, Any]:
         return self.stream_engine.recommend(marks, interests, aptitude_scores)
