@@ -7,19 +7,21 @@ import { useStudent } from '@/lib/StudentContext';
 import { api, session } from '@/lib/api';
 import { cn } from '@/lib/cn';
 import { ease } from '@/lib/motion';
+import { LanguageSwitcher, useLanguage, type StringKey } from '@/lib/i18n';
 import type { ReactNode } from 'react';
 
-const tabs: { to: string; label: string; icon: IconName; end?: boolean }[] = [
-  { to: '/app', label: 'Home', icon: 'home', end: true },
-  { to: '/app/chat', label: 'Neev AI', icon: 'sparkle' },
-  { to: '/app/colleges', label: 'Colleges', icon: 'building' },
-  { to: '/app/journey', label: 'Journey', icon: 'route' },
-  { to: '/app/profile', label: 'Profile', icon: 'user' },
+const tabs: { to: string; label: StringKey; icon: IconName; end?: boolean }[] = [
+  { to: '/app', label: 'tab.home', icon: 'home', end: true },
+  { to: '/app/chat', label: 'tab.chat', icon: 'sparkle' },
+  { to: '/app/colleges', label: 'tab.colleges', icon: 'building' },
+  { to: '/app/journey', label: 'tab.journey', icon: 'route' },
+  { to: '/app/profile', label: 'tab.profile', icon: 'user' },
 ];
 
 /** Persistent Downside Dashboard Dock — visible across ALL app screens (including Chat on phone & web). */
 export function TabBar() {
   const { pathname } = useLocation();
+  const { t } = useLanguage();
   const active = tabs.find((t) => (t.end ? pathname === t.to : pathname.startsWith(t.to)))?.to;
   return (
     <nav
@@ -27,14 +29,15 @@ export function TabBar() {
       className="fixed inset-x-3 z-40 mx-auto flex h-[62px] max-w-[460px] items-center justify-between rounded-2xl border border-ink-3/70 bg-ink/95 p-2 shadow-float backdrop-blur-md lg:max-w-[560px]"
       style={{ bottom: 'calc(12px + env(safe-area-inset-bottom))' }}
     >
-      {tabs.map((t) => {
-        const on = active === t.to;
+      {tabs.map((tab) => {
+        const on = active === tab.to;
+        const label = t(tab.label);
         return (
           <NavLink
-            key={t.to}
-            to={t.to}
-            end={t.end}
-            aria-label={t.label}
+            key={tab.to}
+            to={tab.to}
+            end={tab.end}
+            aria-label={label}
             className="relative flex h-11 items-center justify-center rounded-pill transition-colors"
             style={{ minWidth: 48 }}
           >
@@ -46,8 +49,8 @@ export function TabBar() {
               />
             )}
             <span className={cn('relative z-10 flex items-center gap-1.5 px-3', on ? 'text-ink' : 'text-muted-dark hover:text-paper')}>
-              <Icon name={t.icon} />
-              <span className={cn('text-label-s', on ? 'font-semibold' : 'hidden sm:inline')}>{t.label}</span>
+              <Icon name={tab.icon} />
+              <span className={cn('whitespace-nowrap text-label-s', on ? 'font-semibold' : 'hidden sm:inline')}>{label}</span>
             </span>
           </NavLink>
         );
@@ -60,6 +63,7 @@ export function TabBar() {
 function WebAppHeader() {
   const { profile } = useStudent();
   const nav = useNavigate();
+  const { t } = useLanguage();
   const user = session.user;
   return (
     <header className="sticky top-0 z-30 hidden border-b border-line bg-paper/90 backdrop-blur-md lg:block">
@@ -72,16 +76,21 @@ function WebAppHeader() {
         </div>
 
         <div className="flex items-center gap-3">
+          <LanguageSwitcher />
           <Link
             to="/app/profile"
             className="flex items-center gap-2 rounded-pill border border-line bg-white px-3.5 py-1.5 text-label-s text-ink hover:border-ink"
           >
             <span className="h-2 w-2 rounded-full bg-mint" />
-            <span>{profile.percentile != null ? `${profile.percentile.toFixed(2)} %ile` : 'Score not set'}</span>
+            <span>{profile.percentile != null ? `${profile.percentile.toFixed(2)} %ile` : t('home.setupScore')}</span>
             <span className="text-muted">·</span>
             <span>{profile.category}</span>
-            <span className="text-muted">·</span>
-            <span>{profile.locations[0] || profile.district}</span>
+            {(profile.locations[0] || profile.district) && (
+              <>
+                <span className="text-muted">·</span>
+                <span>{profile.locations[0] || profile.district}</span>
+              </>
+            )}
           </Link>
           {user ? (
             <button
@@ -92,11 +101,11 @@ function WebAppHeader() {
               }}
               className="rounded-pill border border-line bg-white px-3.5 py-1.5 text-label-s text-ink hover:bg-ink hover:text-paper"
             >
-              Log out
+              {t('common.signOut')}
             </button>
           ) : (
             <Link to="/login" className="rounded-pill bg-ink px-4 py-1.5 text-label-s text-paper">
-              Log in
+              {t('common.signIn')}
             </Link>
           )}
         </div>

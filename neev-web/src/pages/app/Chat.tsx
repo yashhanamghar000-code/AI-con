@@ -4,8 +4,12 @@ import { Link, useNavigate } from 'react-router-dom';
 import { AIAvatar, AITyping, Chip, IconButton, PromptChip, TierBadge } from '@/components/ui/atoms';
 import { Icon } from '@/components/ui/Icon';
 import { useStudent } from '@/lib/StudentContext';
-import { api, normalizeCollegeItem, session, type CollegeItem, type StructuredAnswer } from '@/lib/api';
+import { api, normalizeCollegeItem, session, type CollegeItem, type StructuredAnswer, type UploadedDoc } from '@/lib/api';
 import { cn } from '@/lib/cn';
+import { LanguageSwitcher, useLanguage } from '@/lib/i18n';
+import { useVoiceInput } from '@/lib/voice';
+
+const PDF_MAX_BYTES = 10 * 1024 * 1024;
 
 type Msg = {
   role: 'user' | 'ai';
@@ -13,6 +17,7 @@ type Msg = {
   structured?: StructuredAnswer;
   shortlist?: CollegeItem[];
   pdfUrl?: string | null;
+  attachment?: string | null;
 };
 
 function renderInlineBold(text: string) {
@@ -44,6 +49,7 @@ function FormattedAnswer({
   onFollowUp: (q: string) => void;
 }) {
   const s = m.structured;
+  const { t, tierLabel } = useLanguage();
   const colleges = m.shortlist || [];
   const [showAll, setShowAll] = useState(false);
   const visibleColleges = showAll ? colleges : colleges.slice(0, 5);
@@ -87,7 +93,7 @@ function FormattedAnswer({
       {/* Header & Summary */}
       <div className="rounded-bubble-ai border border-line bg-white p-4 shadow-card">
         <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
-          <span className="font-mono text-mono-s uppercase text-iris">Neev AI · Verified Format</span>
+          <span className="font-mono text-mono-s uppercase text-iris">Neev AI · {t('chat.verified')}</span>
           {s.profile_applied && (s.profile_applied.percentile != null || s.profile_applied.category) && (
             <div className="flex flex-wrap gap-1">
               {s.profile_applied.percentile != null && (
@@ -109,6 +115,12 @@ function FormattedAnswer({
           )}
         </div>
 
+        {s.grounded_on_pdf && s.document && (
+          <span className="mb-2 inline-flex max-w-full items-center gap-1.5 rounded-pill bg-volt/30 px-2.5 py-1 text-label-s font-semibold text-ink">
+            <Icon name="paperclip" size={13} />
+            <span className="truncate">{s.document.filename}</span>
+          </span>
+        )}
         <h3 className="text-h5 font-bold text-ink">{s.title}</h3>
         <p className="mt-1 text-body-s text-muted">{s.summary}</p>
 
@@ -116,22 +128,22 @@ function FormattedAnswer({
         {s.tier_summary && s.tier_summary.total > 0 && (
           <div className="mt-3 grid grid-cols-3 gap-2">
             <div className="rounded-12 bg-iris-light/70 px-3 py-2 text-center">
-              <p className="font-mono text-mono-s uppercase text-iris">Reach</p>
+              <p className="truncate font-mono text-mono-s uppercase text-iris">{tierLabel('reach')}</p>
               <p className="font-display text-h4 text-ink">{s.tier_summary.reach}</p>
             </div>
             <div className="rounded-12 bg-volt/30 px-3 py-2 text-center">
-              <p className="font-mono text-mono-s uppercase text-ink">Target</p>
+              <p className="truncate font-mono text-mono-s uppercase text-ink">{tierLabel('match')}</p>
               <p className="font-display text-h4 text-ink">{s.tier_summary.target}</p>
             </div>
             <div className="rounded-12 bg-mint-light px-3 py-2 text-center">
-              <p className="font-mono text-mono-s uppercase text-ink">Safety</p>
+              <p className="truncate font-mono text-mono-s uppercase text-ink">{tierLabel('safe')}</p>
               <p className="font-display text-h4 text-ink">{s.tier_summary.safety}</p>
             </div>
           </div>
         )}
 
         {/* Structured Sections (for non-shortlist or explanatory answers) */}
-        {colleges.length === 0 && s.sections.length > 0 && (
+        {(colleges.length === 0 || s.grounded_on_pdf) && s.sections.length > 0 && (
           <div className="mt-3 flex flex-col gap-3 border-t border-paper-2 pt-3">
             {s.sections.map((sec, idx) => (
               <div key={idx} className="flex flex-col gap-1">
@@ -163,21 +175,21 @@ function FormattedAnswer({
                 <div className="min-w-0 flex-1">
                   <p className="truncate text-label-strong text-ink">{c.institute_name}</p>
                   <p className="mt-0.5 text-body-xs text-muted">
-                    {c.branch} · Code {c.institute_code}
+                    {c.branch} · {c.institute_code}
                     {c.choice_code ? ` · CAP ${c.choice_code}` : ''}
                   </p>
                   <div className="mt-1 flex flex-wrap gap-x-3 gap-y-0.5 text-body-xs">
                     <span className="font-semibold text-ink">
-                      Cutoff: {c.closing_percentile != null ? `${c.closing_percentile.toFixed(2)}%` : 'N/A'}
+                      {t('chat.cutoff')}: {c.closing_percentile != null ? `${c.closing_percentile.toFixed(2)}%` : 'N/A'}
                     </span>
                     {c.predicted_cutoff != null && (
-                      <span className="text-iris">2026 Pred: ~{c.predicted_cutoff.toFixed(2)}%</span>
+                      <span className="text-iris">{t('chat.predicted')}: ~{c.predicted_cutoff.toFixed(2)}%</span>
                     )}
                     {c.annual_fee != null && (
-                      <span className="text-muted">Fee: Rs. {Math.round(c.annual_fee).toLocaleString('en-IN')}/yr</span>
+                      <span className="text-muted">₹{Math.round(c.annual_fee).toLocaleString('en-IN')}/yr</span>
                     )}
                     {c.median_package != null && (
-                      <span className="text-muted">Median: Rs. {(c.median_package / 100000).toFixed(2)}L</span>
+                      <span className="text-muted">₹{(c.median_package / 100000).toFixed(2)}L</span>
                     )}
                   </div>
                 </div>
@@ -197,21 +209,34 @@ function FormattedAnswer({
                     onClick={() => setShowAll((v) => !v)}
                     className="font-semibold text-iris underline"
                   >
-                    {showAll ? 'Show top 5' : `Show all ${colleges.length}`}
+                    {showAll ? 'Top 5' : `${colleges.length} ↓`}
                   </button>
                 )}
                 {m.pdfUrl && (
-                  <a
-                    href={`${api.baseUrl}${m.pdfUrl}`}
-                    target="_blank"
-                    rel="noreferrer"
+                  <button
+                    type="button"
+                    onClick={() => api.downloadPdf(m.pdfUrl as string).catch(() => {})}
                     className="rounded-pill bg-ink px-3 py-1 font-semibold text-paper hover:bg-ink-2"
                   >
-                    Download PDF
-                  </a>
+                    {t('chat.download')}
+                  </button>
                 )}
               </div>
             </div>
+          </div>
+        )}
+
+        {colleges.length === 0 && <p className="mt-3 text-body-xs text-muted">{s.disclaimer}</p>}
+        {!!s.translation_note && <p className="mt-1 text-body-xs italic text-muted">{s.translation_note}</p>}
+
+        {s.citations?.length > 0 && (
+          <div className="mt-3 border-t border-paper-2 pt-2">
+            <p className="font-mono text-mono-s uppercase text-muted">{t('chat.sources')}</p>
+            <ul className="mt-1 flex flex-col gap-0.5">
+              {s.citations.slice(0, 5).map((c) => (
+                <li key={c} className="truncate text-body-xs text-muted">• {c}</li>
+              ))}
+            </ul>
           </div>
         )}
 
@@ -233,14 +258,30 @@ function FormattedAnswer({
 export default function Chat() {
   const nav = useNavigate();
   const { profile } = useStudent();
+  const { t, lang } = useLanguage();
   const [msgs, setMsgs] = useState<Msg[]>([]);
   const [text, setText] = useState('');
   const [busy, setBusy] = useState(false);
   const [loadedHistory, setLoadedHistory] = useState(false);
+  const [doc, setDoc] = useState<UploadedDoc | null>(null);
+  const [uploading, setUploading] = useState(false);
+  const [notice, setNotice] = useState('');
   const end = useRef<HTMLDivElement>(null);
+  const fileRef = useRef<HTMLInputElement>(null);
+
+  const voice = useVoiceInput(
+    lang,
+    (spoken) => setText((cur) => (cur.trim() ? `${cur.trim()} ${spoken}` : spoken)),
+    (kind, detail) => setNotice(kind === 'denied' ? t('chat.micDenied') : kind === 'unavailable' ? t('chat.micUnavailable') : detail || t('chat.micUnavailable')),
+  );
 
   useEffect(() => {
     let off = false;
+    // History belongs to an account: never call it without a token.
+    if (!session.token) {
+      setLoadedHistory(true);
+      return;
+    }
     api
       .getChatHistory(session.userId)
       .then((res) => {
@@ -267,14 +308,45 @@ export default function Chat() {
     end.current?.scrollIntoView({ behavior: 'smooth', block: 'end' });
   }, [msgs, busy]);
 
+  async function onFile(file: File | undefined) {
+    if (fileRef.current) fileRef.current.value = '';
+    if (!file) return;
+    setNotice('');
+    if (file.type !== 'application/pdf' && !/\.pdf$/i.test(file.name)) {
+      setNotice(t('chat.pdfOnly'));
+      return;
+    }
+    if (file.size > PDF_MAX_BYTES) {
+      setNotice(t('chat.pdfTooBig'));
+      return;
+    }
+    setUploading(true);
+    const previous = doc;
+    try {
+      const res = await api.uploadPdf(file);
+      setDoc(res.document);
+      if (previous && previous.doc_id !== res.document.doc_id) api.deleteDocument(previous.doc_id).catch(() => {});
+    } catch (e) {
+      setNotice(e instanceof Error ? e.message : String(e));
+    } finally {
+      setUploading(false);
+    }
+  }
+
+  function removeDoc() {
+    if (doc) api.deleteDocument(doc.doc_id).catch(() => {});
+    setDoc(null);
+  }
+
   async function send(q: string) {
     const query = q.trim();
     if (!query || busy) return;
     setText('');
+    setNotice('');
     setBusy(true);
-    setMsgs((m) => [...m, { role: 'user', text: query }]);
+    setMsgs((m) => [...m, { role: 'user', text: query, attachment: doc?.filename ?? null }]);
     try {
-      const res = await api.chat(query);
+      const res = await api.chat(query, { language: lang, uploadedDocId: doc?.doc_id });
       const shortlist = (res.shortlist || []).map((r, i) => normalizeCollegeItem(r, profile.percentile, i));
       setMsgs((m) => [
         ...m,
@@ -287,59 +359,37 @@ export default function Chat() {
         },
       ]);
     } catch (e) {
-      setMsgs((m) => [
-        ...m,
-        {
-          role: 'ai',
-          text:
-            e instanceof Error && e.message
-              ? `Could not reach the Neev backend (${e.message}). Make sure api_server.py is running on port 8000.`
-              : 'Could not reach the Neev backend. Please try again.',
-        },
-      ]);
+      setMsgs((m) => [...m, { role: 'ai', text: `${t('chat.error')} ${e instanceof Error ? e.message : ''}`.trim() }]);
     } finally {
       setBusy(false);
     }
   }
 
-  const starterPrompts =
-    profile.percentile != null
-      ? [
-          `Suggest 20 ${profile.branches[0] || 'Computer Engineering'} colleges in ${profile.locations[0] || 'Pune'} for ${profile.percentile.toFixed(2)} percentile ${profile.category}`,
-          'Compare COEP vs PICT for Computer Engineering',
-          'Explain CAP Round 1 Freeze vs Float rules',
-        ]
-      : [
-          'Explain MHT-CET CAP Round 1 Freeze vs Float rules',
-          'What documents are required for TFWS fee waiver?',
-          'Compare COEP vs PICT for Computer Engineering',
-        ];
+  const starterPrompts = [t('chat.s1'), t('chat.s2'), t('chat.s3')];
+  const listening = voice.state === 'listening';
 
   return (
-    /* Height sits cleanly ABOVE the persistent downside TabBar on both phone and desktop web */
+    /* Height sits cleanly ABOVE the persistent bottom TabBar on both phone and desktop web */
     <div className="mx-auto flex h-[calc(100dvh-92px)] max-w-[960px] flex-col lg:h-[calc(100dvh-158px)]">
       <header className="flex items-center gap-2.5 border-b border-line/70 px-4 py-2.5">
         <IconButton icon="chevron-left" label="Back" onClick={() => nav('/app')} />
         <AIAvatar />
         <div className="min-w-0 flex-1">
-          <h1 className="text-h5">Neev AI Counsellor</h1>
-          <p className="truncate text-body-xs text-muted">
-            Official DTE CAP · FRA Fees · NIRF Placements · Structured Answers
-          </p>
+          <h1 className="text-h5">{t('chat.title')}</h1>
+          <p className="truncate text-body-xs text-muted">{t('chat.sub')}</p>
         </div>
-        <Link to="/app/profile">
-          <Chip tone="context">
-            {profile.percentile != null ? `${profile.percentile.toFixed(2)}%` : 'Set Score'} · {profile.category}
-          </Chip>
-        </Link>
+        <LanguageSwitcher className="hidden xs:inline-flex" />
       </header>
 
       <div className="flex flex-wrap items-center gap-1.5 border-b border-paper-2 bg-paper/70 px-4 py-2">
-        <span className="font-mono text-mono-s uppercase text-muted">Context</span>
-        <Chip tone="context">{profile.percentile != null ? `${profile.percentile.toFixed(2)} %ile` : 'Score not set'}</Chip>
-        <Chip tone="context">{profile.category}</Chip>
-        <Chip tone="context">{profile.branches[0] || 'Engineering'}</Chip>
-        <Chip tone="context">{profile.locations[0] || profile.district}</Chip>
+        <LanguageSwitcher className="xs:hidden" />
+        <Link to="/app/profile">
+          <Chip tone="context">
+            {profile.percentile != null ? `${profile.percentile.toFixed(2)}%` : t('home.setupScore')} · {profile.category}
+          </Chip>
+        </Link>
+        {profile.branches[0] && <Chip tone="context">{profile.branches[0]}</Chip>}
+        {(profile.locations[0] || profile.district) && <Chip tone="context">{profile.locations[0] || profile.district}</Chip>}
       </div>
 
       <div className="flex flex-1 flex-col gap-4 overflow-y-auto px-4 py-4" role="log" aria-live="polite">
@@ -347,10 +397,8 @@ export default function Chat() {
           <div className="my-auto flex flex-col items-center gap-4 rounded-20 border border-line bg-white p-6 text-center shadow-card">
             <AIAvatar size={44} />
             <div>
-              <h2 className="text-h4 text-ink">Ask Neev anything about MHT-CET &amp; CAP</h2>
-              <p className="mt-1 max-w-md text-body-s text-muted">
-                Every response follows a verified structured format with Reach/Target/Safety tiers, historical cutoffs, FRA fees, and citations.
-              </p>
+              <h2 className="text-h4 text-ink">{t('chat.emptyTitle')}</h2>
+              <p className="mt-1 max-w-md text-body-s text-muted">{t('chat.emptyBody')}</p>
             </div>
             <div className="flex flex-wrap justify-center gap-2">
               {starterPrompts.map((p) => (
@@ -373,6 +421,7 @@ export default function Chat() {
             <div className={cn(m.role === 'user' ? 'max-w-[82%] sm:max-w-[70%]' : 'min-w-0 flex-1 max-w-[780px]')}>
               {m.role === 'user' ? (
                 <div className="rounded-bubble-user bg-ink px-[18px] py-3 text-body-m text-paper">
+                  {m.attachment && <p className="mb-1 text-label-s font-semibold text-volt">📄 {m.attachment}</p>}
                   {m.text}
                 </div>
               ) : (
@@ -393,26 +442,80 @@ export default function Chat() {
         }}
         className="border-t border-line bg-paper px-4 py-3"
       >
-        <div className="no-scrollbar mb-2 flex gap-2 overflow-x-auto">
-          {starterPrompts.slice(0, 2).map((q) => (
-            <PromptChip key={q} onClick={() => send(q)}>
-              {q}
-            </PromptChip>
-          ))}
-        </div>
-        <div className="flex h-[52px] items-center rounded-pill border border-line bg-white py-1.5 pl-[18px] pr-1.5 focus-within:border-2 focus-within:border-iris">
+        {(doc || uploading) && (
+          <div className="mb-2 flex items-center gap-2">
+            <button
+              type="button"
+              onClick={() => fileRef.current?.click()}
+              disabled={uploading}
+              title={t('common.replace')}
+              className="inline-flex min-w-0 max-w-[85%] items-center gap-1.5 rounded-pill bg-iris-light px-3 py-1.5 text-label-s font-semibold text-ink"
+            >
+              <span className="truncate">{uploading ? t('chat.uploading') : `📄 ${doc?.filename}`}</span>
+            </button>
+            {doc && !uploading && (
+              <button
+                type="button"
+                onClick={removeDoc}
+                aria-label={t('common.remove')}
+                className="flex h-7 w-7 items-center justify-center rounded-full border border-line bg-white text-ink"
+              >
+                <Icon name="x" size={14} />
+              </button>
+            )}
+            {doc && !uploading && <span className="hidden truncate text-body-xs text-muted sm:inline">{t('chat.pdfHint')} · {doc.page_count}p</span>}
+          </div>
+        )}
+        {notice && <p role="alert" className="mb-2 text-body-xs font-semibold text-[#B4471F]">{notice}</p>}
+        {voice.state !== 'idle' && (
+          <p className="mb-2 text-body-xs font-semibold text-iris">{listening ? t('chat.listening') : t('chat.transcribing')}</p>
+        )}
+        {!doc && !uploading && msgs.length > 0 && (
+          <div className="no-scrollbar mb-2 flex gap-2 overflow-x-auto">
+            {starterPrompts.slice(0, 2).map((q) => (
+              <PromptChip key={q} onClick={() => send(q)}>
+                {q}
+              </PromptChip>
+            ))}
+          </div>
+        )}
+        <input ref={fileRef} type="file" accept="application/pdf,.pdf" className="hidden" onChange={(e) => onFile(e.target.files?.[0])} />
+        <div className="flex h-[52px] items-center gap-1 rounded-pill border border-line bg-white py-1.5 pl-1.5 pr-1.5 focus-within:border-2 focus-within:border-iris">
+          <button
+            type="button"
+            onClick={() => fileRef.current?.click()}
+            disabled={uploading}
+            aria-label={t('chat.attach')}
+            title={t('chat.attach')}
+            className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-ink hover:bg-paper disabled:opacity-40"
+          >
+            <Icon name="paperclip" size={19} />
+          </button>
           <input
             value={text}
             onChange={(e) => setText(e.target.value)}
-            placeholder="Ask Neev for cutoffs, Pune colleges, COEP vs PICT, fees…"
-            aria-label="Message Neev"
-            className="min-w-0 flex-1 bg-transparent text-body-m outline-none"
+            placeholder={t('chat.placeholder')}
+            aria-label={t('chat.placeholder')}
+            className="min-w-0 flex-1 bg-transparent px-1 text-body-m outline-none"
           />
+          <button
+            type="button"
+            onClick={voice.toggle}
+            disabled={voice.state === 'transcribing'}
+            aria-label={listening ? t('chat.listening') : 'Voice input'}
+            aria-pressed={listening}
+            className={cn(
+              'flex h-10 w-10 shrink-0 items-center justify-center rounded-full disabled:opacity-40',
+              listening ? 'bg-[#B4471F] text-paper' : 'text-ink hover:bg-paper',
+            )}
+          >
+            <Icon name={listening ? 'stop' : 'mic'} size={19} />
+          </button>
           <button
             type="submit"
             aria-label="Send"
             disabled={busy || !text.trim()}
-            className="flex h-10 w-10 items-center justify-center rounded-full bg-volt text-ink disabled:opacity-40"
+            className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-volt text-ink disabled:opacity-40"
           >
             <Icon name="send" size={20} />
           </button>

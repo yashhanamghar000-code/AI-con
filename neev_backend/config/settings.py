@@ -191,6 +191,27 @@ class Settings:
         self.CHAT_MAX_QUERY_CHARS: int = _env_int("CHAT_MAX_QUERY_CHARS", 2000)
         self.REPORT_TTL_SECONDS: int = _env_int("REPORT_TTL_SECONDS", 86400)
         self.OLLAMA_URL: str = _env("OLLAMA_URL", "http://localhost:11434") or ""
+        self.SUPPORTED_LANGUAGES: List[str] = ["en", "mr", "hi"]
+
+        # --- Uploads (PDF grounding, voice) --------------------------------------
+        # The global MAX_REQUEST_BYTES (1 MB) stays the default; only these multipart routes get more.
+        self.PDF_UPLOAD_MAX_BYTES: int = _env_int("PDF_UPLOAD_MAX_BYTES", 10 * 1024 * 1024)
+        self.PDF_MAX_PAGES: int = _env_int("PDF_MAX_PAGES", 60)
+        self.PDF_MAX_DOCS_PER_USER: int = _env_int("PDF_MAX_DOCS_PER_USER", 10)
+        self.AUDIO_UPLOAD_MAX_BYTES: int = _env_int("AUDIO_UPLOAD_MAX_BYTES", 8 * 1024 * 1024)
+        # Server-side speech-to-text fallback (used when the device has no speech recogniser).
+        # "faster_whisper" needs `pip install faster-whisper`; "none" disables the endpoint (503).
+        self.STT_PROVIDER: str = (_env("STT_PROVIDER", "faster_whisper") or "none").lower()
+        self.WHISPER_MODEL: str = _env("WHISPER_MODEL", "small") or "small"
+
+        # --- Subscriptions / payments --------------------------------------------
+        # Every product endpoint needs an authenticated user with an active subscription (402 otherwise).
+        self.SUBSCRIPTION_REQUIRED: bool = _env_bool("SUBSCRIPTION_REQUIRED", True)
+        # "mock" (instant activation, refused in production) | "razorpay" (signature-verified checkout).
+        self.PAYMENT_PROVIDER: str = (_env("PAYMENT_PROVIDER", "razorpay" if self.is_production else "mock")
+                                      or "mock").lower()
+        self.RAZORPAY_KEY_ID: Optional[str] = _env("RAZORPAY_KEY_ID")
+        self.RAZORPAY_KEY_SECRET: Optional[str] = _env("RAZORPAY_KEY_SECRET")
 
         # --- Data stores -------------------------------------------------------
         self.DATABASE_URL: Optional[str] = _env("DATABASE_URL") or _env("POSTGRES_URL")

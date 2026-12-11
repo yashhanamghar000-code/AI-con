@@ -2,19 +2,22 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import React from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { Theme } from '@/constants/Theme';
+import { withAccess } from '@/components/RequireAccess';
+import { useLanguage, type StringKey } from '@/lib/i18n';
 import { useStudent } from '@/lib/StudentContext';
 
-export default function MobileDocumentsScreen() {
+function MobileDocumentsScreen() {
   const { profile, documents, toggleDoc } = useStudent();
+  const { t } = useLanguage();
   const mandatory = documents.filter((d) => d.status !== 'notNeeded' && d.status !== 'conditional');
   const ready = mandatory.filter((d) => d.status === 'done').length;
 
   return (
     <ScrollView style={styles.screen} contentContainerStyle={styles.container}>
-      <Text style={styles.sub}>Personalised for {profile.category} · Tap a document to toggle status</Text>
+      <Text style={styles.sub}>{t('docs.sub', { cat: profile.category })}</Text>
       <View style={styles.summaryCard}>
         <Text style={styles.count}>
-          {ready}/{mandatory.length} mandatory ready
+          {t('docs.ready', { a: ready, b: mandatory.length })}
         </Text>
       </View>
       {documents.map((d) => {
@@ -27,16 +30,18 @@ export default function MobileDocumentsScreen() {
               color={done ? Theme.iris : Theme.muted}
             />
             <View style={{ flex: 1 }}>
-              <Text style={styles.name}>{d.name}</Text>
-              <Text style={styles.note}>{d.note}</Text>
+              <Text style={styles.name}>{t(`doc.${d.id}` as StringKey)}</Text>
+              <Text style={styles.note}>{t(d.noteKey as StringKey, { cat: profile.category })}</Text>
             </View>
-            <Text style={styles.status}>{d.status.toUpperCase()}</Text>
+            <Text style={styles.status}>{t(`docs.status.${d.status}` as StringKey)}</Text>
           </Pressable>
         );
       })}
     </ScrollView>
   );
 }
+
+export default withAccess(MobileDocumentsScreen);
 
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: Theme.paper },

@@ -138,6 +138,14 @@ class TestCAPBlunderAuditor(unittest.TestCase):
     def test_06_fastapi_audit_endpoint(self):
         """FastAPI endpoint POST /api/audit-option-form returns valid JSON report."""
         client = TestClient(app)
+        # The endpoint is subscription-gated: unauthenticated callers get 401.
+        self.assertEqual(client.post("/api/audit-option-form", json={"student_profile": {}, "options": []}).status_code, 401)
+        import time as _t
+        from neev_backend.container import container
+        reg = client.post("/api/auth/register", json={"name": "Auditor", "email": f"audit_{_t.time_ns()}@example.com",
+                                                      "password": "Passw0rd123"}).json()
+        container.subscription_service.grant(reg["user"]["id"], "monthly", granted_by="test")
+        headers = {"Authorization": f"Bearer {reg['token']}"}
         payload = {
             "student_profile": {
                 "percentile": 93.0,
@@ -163,7 +171,7 @@ class TestCAPBlunderAuditor(unittest.TestCase):
                 }
             ]
         }
-        response = client.post("/api/audit-option-form", json=payload)
+        response = client.post("/api/audit-option-form", json=payload, headers=headers)
         self.assertEqual(response.status_code, 200)
         data = response.json()
         self.assertTrue(data.get("success"))

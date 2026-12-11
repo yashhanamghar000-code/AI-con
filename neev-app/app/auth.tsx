@@ -1,13 +1,16 @@
 import { useRouter } from 'expo-router';
 import React, { useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { ConnectionBanner } from '@/components/ConnectionBanner';
 import { Theme } from '@/constants/Theme';
 import { api, session } from '@/lib/api';
+import { LanguageSwitcher, useLanguage } from '@/lib/i18n';
 import { useStudent } from '@/lib/StudentContext';
 
 export default function MobileAuthScreen() {
   const router = useRouter();
   const { refreshProfile } = useStudent();
+  const { t } = useLanguage();
   const [mode, setMode] = useState<'login' | 'signup'>('login');
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
@@ -20,40 +23,63 @@ export default function MobileAuthScreen() {
     setBusy(true);
     try {
       const res = mode === 'signup' ? await api.register({ name, email, password }) : await api.login({ email, password });
-      await session.set(res.token, res.user, res.refresh_token);
+      await session.set(res.token, res.user, res.refresh_token, res.subscription ?? null);
+      if (!res.subscription) await api.subscriptionStatus().catch(() => null);
+      if (!session.hasAccess) {
+        // No active plan: the paywall is the only next step (workspace routes are locked).
+        router.replace('/subscribe');
+        return;
+      }
       await refreshProfile();
       router.replace(mode === 'signup' ? '/onboarding' : '/(tabs)/home');
     } catch (e) {
-      setErr(e instanceof Error ? e.message : 'Authentication failed.');
+      setErr(e instanceof Error ? e.message : t('auth.failed'));
     } finally {
       setBusy(false);
     }
   }
 
   return (
-    <ScrollView style={styles.screen} contentContainerStyle={styles.container}>
-      <Text style={styles.title}>{mode === 'signup' ? 'Create Account' : 'Welcome Back'}</Text>
-      <Text style={styles.sub}>Sync your shortlist, CAP documents, and chat history across phone and web.</Text>
+    <ScrollView style={styles.screen} contentContainerStyle={styles.container} keyboardShouldPersistTaps="handled">
+      <ConnectionBanner showFix={false} />
+      <LanguageSwitcher />
+      <Text style={styles.title}>{mode === 'signup' ? t('auth.create') : t('auth.welcome')}</Text>
+      <Text style={styles.sub}>{t('auth.sub')}</Text>
 
       <View style={styles.seg}>
         <Pressable style={[styles.segBtn, mode === 'login' && styles.segOn]} onPress={() => setMode('login')}>
-          <Text style={[styles.segText, mode === 'login' && { color: Theme.paper }]}>Log In</Text>
+          <Text style={[styles.segText, mode === 'login' && { color: Theme.paper }]}>{t('auth.login')}</Text>
         </Pressable>
         <Pressable style={[styles.segBtn, mode === 'signup' && styles.segOn]} onPress={() => setMode('signup')}>
-          <Text style={[styles.segText, mode === 'signup' && { color: Theme.paper }]}>Sign Up</Text>
+          <Text style={[styles.segText, mode === 'signup' && { color: Theme.paper }]}>{t('auth.signup')}</Text>
         </Pressable>
       </View>
 
       {mode === 'signup' && (
-        <TextInput style={styles.input} value={name} onChangeText={setName} placeholder="Full Name" />
+        <TextInput style={styles.input} value={name} onChangeText={setName} placeholder={t('auth.name')} placeholderTextColor={Theme.muted} />
       )}
-      <TextInput style={styles.input} value={email} onChangeText={setEmail} placeholder="Email" autoCapitalize="none" keyboardType="email-address" />
-      <TextInput style={styles.input} value={password} onChangeText={setPassword} placeholder="Password (min 6 chars)" secureTextEntry />
+      <TextInput
+        style={styles.input}
+        value={email}
+        onChangeText={setEmail}
+        placeholder={t('auth.email')}
+        placeholderTextColor={Theme.muted}
+        autoCapitalize="none"
+        keyboardType="email-address"
+      />
+      <TextInput
+        style={styles.input}
+        value={password}
+        onChangeText={setPassword}
+        placeholder={t('auth.password')}
+        placeholderTextColor={Theme.muted}
+        secureTextEntry
+      />
 
       {!!err && <Text style={styles.err}>{err}</Text>}
 
       <Pressable style={[styles.btn, busy && { opacity: 0.5 }]} disabled={busy} onPress={submit}>
-        <Text style={styles.btnText}>{busy ? 'Please wait…' : mode === 'signup' ? 'Create Account' : 'Log In'}</Text>
+        <Text style={styles.btnText}>{busy ? t('common.wait') : mode === 'signup' ? t('auth.create') : t('auth.login')}</Text>
       </Pressable>
     </ScrollView>
   );
@@ -61,7 +87,7 @@ export default function MobileAuthScreen() {
 
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: Theme.paper },
-  container: { padding: 20, gap: 14 },
+  container: { padding: 20, gap: 14, maxWidth: 520, width: '100%', alignSelf: 'center' },
   title: { fontSize: 26, fontWeight: '800', color: Theme.ink },
   sub: { fontSize: 13, color: Theme.muted },
   seg: { flexDirection: 'row', backgroundColor: Theme.white, borderRadius: 999, borderWidth: 1, borderColor: Theme.line, padding: 4 },

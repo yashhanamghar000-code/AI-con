@@ -5,6 +5,8 @@ Authentication & authorization dependencies (RBAC).
 * ``get_principal``      – optional: returns ``Principal`` or ``None`` (guest).
 * ``require_user``       – 401 unless a valid, non-revoked access token is sent.
 * ``require_roles(...)`` – 403 unless the principal has one of the roles.
+* ``require_subscription`` – 401 without a valid token, 402 (``SUBSCRIPTION_REQUIRED``) without an
+  active subscription. Guards every product endpoint; admins are exempt.
 * ``ensure_owner``       – tenant guard: the path user id must be the caller's
   own (admins may access any tenant for support purposes).
 """
@@ -14,7 +16,7 @@ from typing import Any, Callable, Dict, Optional
 
 from fastapi import Depends, Header, Query, Request
 
-from neev_backend.core.exceptions import AuthenticationError, AuthorizationError
+from neev_backend.core.exceptions import AuthenticationError, AuthorizationError, SubscriptionRequiredError
 from neev_backend.core.logging_config import user_id_var
 
 GUEST_ID = "guest"
@@ -78,6 +80,18 @@ def require_roles(*roles: str) -> Callable[..., Principal]:
             raise AuthorizationError("You do not have permission to perform this action.")
         return principal
     return _guard
+
+
+def require_subscription(principal: Principal = Depends(require_user)) -> Principal:
+    from neev_backend.config.settings import settings
+    if not settings.SUBSCRIPTION_REQUIRED or principal.is_admin:
+        return principal
+    from neev_backend.container import container
+    if not container.subscription_service.is_active(principal.user_id):
+        raise SubscriptionRequiredError(
+            "An active Neev subscription is required to use this feature. Choose a plan to continue."
+        )
+    return principal
 
 
 def ensure_owner(principal: Principal, user_id: str) -> None:

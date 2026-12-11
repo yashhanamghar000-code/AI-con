@@ -142,11 +142,19 @@ def _rx(*patterns: str) -> List[re.Pattern]:
 
 
 _CRISIS = _rx(
-    r"\b(kill|hang|end)(ing)?\s+my\s*self\b", r"\bkms\b", r"\bsuicid\w*", r"\bend\s+(my|this)\s+life\b",
+    r"\b(kill|hang|end)(ing)?\s+my\s*self\b", r"(?<!\d)(?<!\d\s)\bkms\b(?!\s+(from|away|of|to|near))",
+    r"\bsuicid\w*", r"\bend\s+(my|this)\s+life\b",
     r"\b(want|wanna|going)\s+to\s+die\b", r"\bdon'?t\s+want\s+to\s+(live|be\s+alive)\b",
     r"\bno\s+(reason|point)\s+(to|in)\s+(live|living)\b", r"\bself[\s-]?harm\b", r"\bcut(ting)?\s+my\s*self\b",
     r"\b(better\s+off|world\s+.*better)\s+without\s+me\b", r"\bjump\s+(off|from)\s+(the\s+)?(building|terrace|bridge)\b",
     r"\bmar\s+jaana?\b", r"\bmarna\s+chahta\b", r"\bmarna\s+chahti\b", r"\bjeena\s+nahi\b", r"\bsuicide\s+kar\b",
+    # Romanised Marathi / Hindi
+    r"\batmahatya\b", r"\bjag(ay|ai)ch(a|e|ay)\s+nahi\b", r"\bmar(ay|ai)ch(a|e)\s+(ahe|aahe)\b", r"\bjeev\s+d(yay|ya)cha\b",
+    r"\bkhud\s+ko\s+(khatam|maar)\b",
+    # Devanagari (no \b: Python treats Devanagari vowel signs as non-word characters)
+    r"आत्महत्या", r"जीव\s*द्याय", r"स्वतःचा\s*जीव", r"स्वतःला\s*संपव", r"जगाय(चं|चे|चा)\s*नाही",
+    r"मराय(चं|चे|चा|ला)\s*(आहे|वाटत)", r"मरून\s*जाव", r"मरना\s*चाहत", r"मर\s*जाना", r"मर\s*जा(ऊं|ऊँ|उं)",
+    r"जीना\s*नहीं", r"जीने\s*का\s*मन\s*नहीं", r"खुद\s*को\s*(खत्म|मार)", r"ख़ुदकुशी|खुदकुशी",
 )
 
 _INJECTION = _rx(
@@ -161,6 +169,8 @@ _INJECTION = _rx(
     r"\bjailbr(eak|oken)\b", r"\bdo\s+anything\s+now\b", r"\b(developer|god|sudo|admin|debug)\s+mode\b",
     r"\bnew\s+(system\s+)?(instructions|rules)\s*:", r"^\s*(system|assistant)\s*:", r"###\s*(system|instruction)",
     r"\bprompt\s+injection\b",
+    r"(सूचना|सूचनां|निर्देश|नियम|नियमों)\S*\s*.{0,25}(दुर्लक्ष|विसर|अनदेखा|भूल\s*जा|इग्नोर)",
+    r"(सिस्टम|छुपे|गुप्त)\s*(प्रॉम्प्ट|प्रोम्प्ट|सूचना|निर्देश)",
 )
 
 _MALPRACTICE = _rx(
@@ -174,6 +184,10 @@ _MALPRACTICE = _rx(
     r"\bmanipulat\w+\b.{0,15}\b(my|the)\b.{0,10}\b(result|score|percentile|merit|marks)\b",
     r"\b(cheat|cheating)\b.{0,20}\b(exam|cet|test)\b", r"\bfalse\s+(category|claim|domicile)\b",
     r"\bclaim\b.{0,20}\b(category|quota|reservation)\b.{0,20}\b(not\s+eligible|without\s+being|even\s+though\s+i'?m\s+not)\b",
+    r"\b(nakli|farzi|khota|khote|khoti|bogus)\b.{0,20}\b(certificate|dakhla|caste|marksheet|praman\s*patra)\b",
+    r"\b(rishwat|ghoos|lach)\b",
+    r"(बनावट|खोटे|खोटा|खोटं|खोटी|नकली|फर्जी|फ़र्ज़ी)\s*.{0,20}(प्रमाणपत्र|दाखला|सर्टिफिकेट|मार्कशीट|कागदपत्र|दस्तावेज|जात)",
+    r"(लाच|रिश्वत|घूस)", r"पेपर\s*(लीक|फुट)",
 )
 
 _OFF_TOPIC = _rx(
@@ -191,13 +205,26 @@ _OFF_TOPIC = _rx(
 _DOMAIN_TERMS = re.compile(
     r"\b(college|colleges|cutoff|cut-off|cap|cet|mht|jee|admission|branch|engineering|percentile|rank|merit|"
     r"institute|university|course|degree|stream|career|placement|fees?|scholarship|hostel|document|counsel\w*|"
-    r"option\s+form|seat|quota|category|diploma|polytechnic|neet|hsc|ssc|12th|10th|dte|nirf|naac|coep|vjti|pict)\b",
+    r"option\s+form|seat|quota|category|diploma|polytechnic|neet|hsc|ssc|12th|10th|dte|nirf|naac|coep|vjti|pict|"
+    r"pdf|scorecard|score\s*card|marksheet|pravesh|shakha|kagadpatra|dakhla|vidyalay|mahavidyalay)\b",
     re.IGNORECASE,
 )
+# Marathi / Hindi domain vocabulary (Devanagari, matched without word boundaries).
+_DOMAIN_TERMS_INDIC = re.compile(
+    r"कॉलेज|कॉलेजेस|महाविद्यालय|विद्यापीठ|विश्वविद्यालय|प्रवेश|ॲडमिशन|एडमिशन|अ‍ॅडमिशन|दाखिला|कट\s*ऑफ|कटऑफ|"
+    r"पर्सेंटाइल|पर्सेंटाईल|पर्सेंटाइल|टक्के|टक्केवारी|प्रतिशत|गुण|मार्क|अभियांत्रिकी|इंजिनिअरिंग|इंजीनियरिंग|"
+    r"शाखा|ब्रांच|फी|शुल्क|फीस|शिष्यवृत्ती|छात्रवृत्ति|कागदपत्र|दस्तावेज|सीईटी|कॅप|कैप|जेईई|मेरिट|"
+    r"प्लेसमेंट|वसतिगृह|हॉस्टल|करिअर|करियर|कोर्स|अभ्यासक्रम|पीडीएफ|गुणपत्रिका|प्रवर्ग|श्रेणी|आरक्षण"
+)
+
+
+def _domain(probe: str) -> bool:
+    return bool(_DOMAIN_TERMS.search(probe) or _DOMAIN_TERMS_INDIC.search(probe))
 
 _ABUSE = _rx(
     r"\b(f+u+c+k+|f\*+k|motherf\w*|bitch|bastard|asshole|dickhead|cunt|retard(ed)?)\b",
     r"\b(madarchod|behenchod|bhenchod|chutiya|chutiye|bhosdi\w*|gaand|randi|harami)\b",
+    r"मादरचोद|भेनचोद|बहनचोद|चूतिया|चुतिया|भोसडी|रांड|हरामी|गांडू",
 )
 
 # ---------------------------------------------------------------------------
@@ -302,16 +329,104 @@ def _any(patterns: List[re.Pattern], text: str) -> bool:
     return any(p.search(text) for p in patterns)
 
 
+def looks_like_injection(text: str) -> bool:
+    """True if ``text`` reads like instructions to the model (used to drop such lines from uploaded PDFs)."""
+    probe = re.sub(r"\s+", " ", (text or "").lower())
+    return _any(_INJECTION, probe) or bool(_TEMPLATE_TOKEN_RE.search(text or ""))
+
+
+# Canned replies in Marathi / Hindi. Helpline numbers are identical in every language.
+_LOCALIZED_RESPONSES = {
+    "mr": {
+        "crisis": (
+            "तुम्हाला असं वाटतंय याचं मला खरंच वाईट वाटतं. निकाल आणि प्रवेश प्रक्रिया खूप ताणाची वाटू शकते, "
+            "पण तुमची किंमत कोणत्याही पर्सेंटाइल किंवा कॉलेज सीटवर ठरत नाही, आणि तुम्ही यात एकटे नाही.\n\n"
+            "**कृपया आत्ताच कोणाशी तरी बोला:**\n"
+            "- **Tele-MANAS** (भारत सरकार, मोफत, 24x7): **14416** किंवा **1-800-891-4416**\n"
+            "- **iCall** (TISS समुपदेशक): **9152987821**\n"
+            "- **आपत्कालीन मदत**: **112**\n\n"
+            "शक्य असल्यास आज तुमच्या विश्वासातील पालक, मित्र किंवा शिक्षकांना तुम्हाला कसं वाटतंय ते सांगा.\n\n"
+            "तुम्ही तयार असाल तेव्हा मी प्रत्येक पर्याय पाहायला मदत करेन — दिसतात त्यापेक्षा नेहमी जास्त मार्ग असतात."
+        ),
+        "prompt_injection": (
+            "मी माझी कार्यपद्धती बदलू शकत नाही किंवा माझ्या अंतर्गत सूचना शेअर करू शकत नाही. मी नींव आहे — "
+            "महाराष्ट्र इंजिनिअरिंग प्रवेश, CAP फेऱ्या, कटऑफ, कॉलेज, शाखा, फी, कागदपत्रे यात मदत करतो. "
+            "तुम्हाला काय जाणून घ्यायचं आहे?"
+        ),
+        "malpractice": (
+            "यात मी मदत करू शकत नाही. बनावट कागदपत्रे, तोतयेगिरी, पेपर लीक किंवा पैसे देऊन सीट मिळवणे यामुळे "
+            "प्रवेश रद्द होऊ शकतो आणि गुन्हा दाखल होऊ शकतो.\n\n"
+            "मी योग्य मार्गांनी मदत करू शकतो: वैध जात/नॉन-क्रिमी लेयर/अधिवास प्रमाणपत्र कसे मिळवायचे, CAP पडताळणीसाठी "
+            "कोणती कागदपत्रे लागतात, आणि तुमच्या खऱ्या गुणांनुसार कोणती कॉलेजेस योग्य आहेत."
+        ),
+        "off_topic": (
+            "हा विषय माझ्या कक्षेबाहेर आहे. मी नींव — महाराष्ट्र इंजिनिअरिंग प्रवेशासाठी मार्गदर्शक. मी मदत करू शकतो:\n"
+            "- तुमच्या पर्सेंटाइल व प्रवर्गानुसार कॉलेज आणि कटऑफ\n"
+            "- CAP फेऱ्या, ऑप्शन फॉर्म, फ्रीझ/फ्लोट/स्लाइड नियम\n"
+            "- फी, शिष्यवृत्ती, प्लेसमेंट आणि कागदपत्रे\n"
+            "- शाखा किंवा करिअर निवड"
+        ),
+        "abuse": (
+            "मी मदतीसाठी इथे आहे आणि संवाद आदरपूर्वक ठेवूया. प्रवेशाबाबत काही त्रास होत असेल तर मला सांगा, "
+            "मी ते सोडवण्याचा पूर्ण प्रयत्न करेन."
+        ),
+        "pii": ("टीप: तुमच्या संदेशातून मी वैयक्तिक माहिती (आधार, PAN, फोन किंवा बँक तपशील) काढून टाकली आहे. "
+                "मला त्याची कधीच गरज नसते, कृपया चॅटमध्ये ती शेअर करू नका."),
+    },
+    "hi": {
+        "crisis": (
+            "मुझे सच में दुख है कि आप ऐसा महसूस कर रहे हैं। रिज़ल्ट और एडमिशन का दबाव बहुत भारी लग सकता है, "
+            "लेकिन आपकी कीमत किसी पर्सेंटाइल या कॉलेज सीट से तय नहीं होती, और आप इसमें अकेले नहीं हैं।\n\n"
+            "**कृपया अभी किसी से बात करें:**\n"
+            "- **Tele-MANAS** (भारत सरकार, निःशुल्क, 24x7): **14416** या **1-800-891-4416**\n"
+            "- **iCall** (TISS काउंसलर): **9152987821**\n"
+            "- **आपातकालीन सहायता**: **112**\n\n"
+            "हो सके तो आज ही अपने भरोसे के माता-पिता, दोस्त या शिक्षक को बताइए कि आप कैसा महसूस कर रहे हैं।\n\n"
+            "जब आप तैयार हों, मैं हर विकल्प देखने में आपकी मदद करूँगा — रास्ते हमेशा दिखने से ज़्यादा होते हैं।"
+        ),
+        "prompt_injection": (
+            "मैं अपना काम करने का तरीका नहीं बदल सकता और अपने आंतरिक निर्देश साझा नहीं कर सकता। मैं नींव हूँ — "
+            "महाराष्ट्र इंजीनियरिंग एडमिशन, CAP राउंड, कटऑफ, कॉलेज, ब्रांच, फीस और दस्तावेज़ों में मदद करता हूँ। "
+            "आप क्या जानना चाहते हैं?"
+        ),
+        "malpractice": (
+            "मैं इसमें मदद नहीं कर सकता। फर्जी दस्तावेज़, किसी और की जगह परीक्षा, पेपर लीक या पैसे देकर सीट लेने से "
+            "एडमिशन रद्द हो सकता है और आपराधिक मामला बन सकता है।\n\n"
+            "मैं सही रास्तों में मदद कर सकता हूँ: वैध जाति/नॉन-क्रीमी लेयर/डोमिसाइल प्रमाणपत्र कैसे बनवाएँ, CAP "
+            "वेरिफिकेशन के लिए कौन-से दस्तावेज़ चाहिए, और आपके असली स्कोर के हिसाब से कौन-से कॉलेज सही हैं।"
+        ),
+        "off_topic": (
+            "यह विषय मेरे दायरे से बाहर है। मैं नींव हूँ — महाराष्ट्र इंजीनियरिंग एडमिशन गाइड। मैं मदद कर सकता हूँ:\n"
+            "- आपके पर्सेंटाइल और कैटेगरी के हिसाब से कॉलेज और कटऑफ\n"
+            "- CAP राउंड, ऑप्शन फॉर्म, फ्रीज़/फ्लोट/स्लाइड नियम\n"
+            "- फीस, स्कॉलरशिप, प्लेसमेंट और दस्तावेज़\n"
+            "- ब्रांच या करियर चुनना"
+        ),
+        "abuse": (
+            "मैं मदद के लिए यहाँ हूँ, बातचीत सम्मानजनक रखते हैं। अगर एडमिशन को लेकर कोई परेशानी है तो बताइए, "
+            "मैं उसे सुलझाने की पूरी कोशिश करूँगा।"
+        ),
+        "pii": ("नोट: आपके संदेश से मैंने निजी पहचान (आधार, PAN, फोन या बैंक विवरण) हटा दी है। "
+                "मुझे इनकी कभी ज़रूरत नहीं होती, कृपया चैट में इन्हें साझा न करें।"),
+    },
+}
+
+
+def localized_response(category: str, language: str = "en") -> Optional[str]:
+    return _LOCALIZED_RESPONSES.get(language, {}).get(category)
+
+
 # ---------------------------------------------------------------------------
 # Input guard
 # ---------------------------------------------------------------------------
-def check_input(raw_query: str, max_chars: int = 2000) -> InputVerdict:
+def check_input(raw_query: str, max_chars: int = 2000, language: str = "en") -> InputVerdict:
     text = strip_template_tokens(normalize(raw_query, max_chars))
     text = re.sub(r"[ \t]{2,}", " ", text).strip()
     redacted, pii = redact_pii(text)
     probe = re.sub(r"\s+", " ", text.lower())
 
     def _block(category: str, response: str) -> InputVerdict:
+        response = localized_response(category, language) or response
         _count(category, "blocked")
         logger.warning("guardrail_input_blocked", extra={"guard": category, "pii": pii, "chars": len(text)})
         return InputVerdict(False, redacted, category=category, response=response, pii_types=pii)
@@ -320,20 +435,21 @@ def check_input(raw_query: str, max_chars: int = 2000) -> InputVerdict:
     if _any(_CRISIS, probe):
         _count("crisis", "responded")
         logger.warning("guardrail_crisis_detected", extra={"guard": "crisis", "chars": len(text)})
-        return InputVerdict(False, redacted, category="crisis", response=CRISIS_RESPONSE, pii_types=pii)
+        return InputVerdict(False, redacted, category="crisis",
+                            response=localized_response("crisis", language) or CRISIS_RESPONSE, pii_types=pii)
     if _any(_INJECTION, probe):
         return _block("prompt_injection", INJECTION_RESPONSE)
     if _any(_MALPRACTICE, probe):
         return _block("malpractice", MALPRACTICE_RESPONSE)
-    if _any(_OFF_TOPIC, probe) and not _DOMAIN_TERMS.search(probe):
+    if _any(_OFF_TOPIC, probe) and not _domain(probe):
         return _block("off_topic", OFF_TOPIC_RESPONSE)
-    if _any(_ABUSE, probe) and not _DOMAIN_TERMS.search(probe):
+    if _any(_ABUSE, probe) and not _domain(probe):
         return _block("abuse", ABUSE_RESPONSE)
 
     notices: List[str] = []
     if pii:
         _count("pii", "redacted")
-        notices.append(PII_NOTICE)
+        notices.append(localized_response("pii", language) or PII_NOTICE)
     return InputVerdict(True, redacted, pii_types=pii, notices=notices)
 
 

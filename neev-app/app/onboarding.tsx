@@ -4,14 +4,17 @@ import React, { useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { Theme } from '@/constants/Theme';
 import { session } from '@/lib/api';
+import { withAccess } from '@/components/RequireAccess';
+import { LanguageSwitcher, useLanguage } from '@/lib/i18n';
 import { useStudent } from '@/lib/StudentContext';
 
 const CATEGORIES = ['OPEN', 'OBC', 'SC', 'ST', 'EWS', 'TFWS', 'SEBC', 'VJ/DT-NT(A)'];
 const BRANCHES = ['Computer Engineering', 'Information Technology', 'Artificial Intelligence and Data Science', 'Mechanical Engineering', 'Civil Engineering'];
 const LOCATIONS = ['Pune', 'Mumbai', 'Nagpur', 'Nashik', 'Anywhere in Maharashtra'];
 
-export default function MobileOnboardingScreen() {
+function MobileOnboardingScreen() {
   const router = useRouter();
+  const { t } = useLanguage();
   const { profile, updateProfile } = useStudent();
   const [step, setStep] = useState(1);
   const [role, setRole] = useState<'student' | 'parent'>(profile.role || 'student');
@@ -32,16 +35,16 @@ export default function MobileOnboardingScreen() {
     if (step === 2) {
       const n = Number(pct);
       if (!pct.trim() || Number.isNaN(n) || n <= 0 || n > 100) {
-        setErr('Enter a valid percentile between 0.01 and 100.');
+        setErr(t('onb.errPct'));
         return;
       }
     }
     if (step === 3 && branches.length === 0) {
-      setErr('Select at least one branch.');
+      setErr(t('onb.errBranch'));
       return;
     }
     if (step === 4 && locations.length === 0) {
-      setErr('Select at least one city.');
+      setErr(t('onb.errCity'));
       return;
     }
     if (step < 4) {
@@ -50,7 +53,7 @@ export default function MobileOnboardingScreen() {
     }
     await updateProfile({
       user_id: session.userId,
-      name: profile.name || session.user?.name || 'Student',
+      name: profile.name || session.user?.name || t('home.student'),
       role,
       exam,
       percentile: Number(pct),
@@ -65,7 +68,10 @@ export default function MobileOnboardingScreen() {
 
   return (
     <ScrollView style={styles.screen} contentContainerStyle={styles.container}>
-      <Text style={styles.stepLabel}>STEP {step} OF 4</Text>
+      <View style={styles.topRow}>
+        <Text style={styles.stepLabel}>{t('onb.step', { n: step, total: 4 })}</Text>
+        <LanguageSwitcher />
+      </View>
       <View style={styles.barRow}>
         {[1, 2, 3, 4].map((i) => (
           <View key={i} style={[styles.barSeg, i <= step && { backgroundColor: Theme.ink }]} />
@@ -74,21 +80,21 @@ export default function MobileOnboardingScreen() {
 
       {step === 1 && (
         <View style={styles.block}>
-          <Text style={styles.title}>Who is planning this?</Text>
+          <Text style={styles.title}>{t('onb.who')}</Text>
           <Pressable style={[styles.selectCard, role === 'student' && styles.selectOn]} onPress={() => setRole('student')}>
-            <Text style={[styles.selectTitle, role === 'student' && { color: Theme.paper }]}>I’m a Student</Text>
-            <Text style={styles.selectSub}>Build and audit my CAP option form</Text>
+            <Text style={[styles.selectTitle, role === 'student' && { color: Theme.paper }]}>{t('onb.student')}</Text>
+            <Text style={styles.selectSub}>{t('onb.studentSub')}</Text>
           </Pressable>
           <Pressable style={[styles.selectCard, role === 'parent' && styles.selectOn]} onPress={() => setRole('parent')}>
-            <Text style={[styles.selectTitle, role === 'parent' && { color: Theme.paper }]}>I’m a Parent</Text>
-            <Text style={styles.selectSub}>Evaluate cutoffs, fees &amp; placements together</Text>
+            <Text style={[styles.selectTitle, role === 'parent' && { color: Theme.paper }]}>{t('onb.parent')}</Text>
+            <Text style={styles.selectSub}>{t('onb.parentSub')}</Text>
           </Pressable>
         </View>
       )}
 
       {step === 2 && (
         <View style={styles.block}>
-          <Text style={styles.title}>Your Exam &amp; Score</Text>
+          <Text style={styles.title}>{t('onb.exam')}</Text>
           <View style={styles.chipRow}>
             {['MHT-CET', 'JEE Main'].map((e) => (
               <Pressable key={e} style={[styles.chip, exam === e && styles.chipOn]} onPress={() => setExam(e)}>
@@ -96,17 +102,17 @@ export default function MobileOnboardingScreen() {
               </Pressable>
             ))}
           </View>
-          <Text style={styles.label}>Percentile Score</Text>
+          <Text style={styles.label}>{t('onb.pct')}</Text>
           <TextInput
             style={styles.input}
             value={pct}
             onChangeText={setPct}
             keyboardType="decimal-pad"
-            placeholder="e.g. 94.50"
+            placeholder={t('onb.pctPh')}
           />
           {!!err && <Text style={styles.err}>{err}</Text>}
 
-          <Text style={styles.label}>Category / Quota</Text>
+          <Text style={styles.label}>{t('onb.category')}</Text>
           <View style={styles.chipRow}>
             {CATEGORIES.map((c) => (
               <Pressable key={c} style={[styles.chip, category === c && styles.chipOn]} onPress={() => setCategory(c)}>
@@ -119,7 +125,7 @@ export default function MobileOnboardingScreen() {
 
       {step === 3 && (
         <View style={styles.block}>
-          <Text style={styles.title}>Preferred Branches</Text>
+          <Text style={styles.title}>{t('onb.branches')}</Text>
           <View style={styles.chipRow}>
             {BRANCHES.map((b) => (
               <Pressable key={b} style={[styles.chip, branches.includes(b) && styles.chipOn]} onPress={() => toggle(branches, setBranches, b)}>
@@ -133,7 +139,7 @@ export default function MobileOnboardingScreen() {
 
       {step === 4 && (
         <View style={styles.block}>
-          <Text style={styles.title}>Preferred Cities</Text>
+          <Text style={styles.title}>{t('onb.cities')}</Text>
           <View style={styles.chipRow}>
             {LOCATIONS.map((l) => (
               <Pressable key={l} style={[styles.chip, locations.includes(l) && styles.chipOn]} onPress={() => toggle(locations, setLocations, l)}>
@@ -152,14 +158,17 @@ export default function MobileOnboardingScreen() {
           </Pressable>
         )}
         <Pressable style={styles.nextBtn} onPress={next}>
-          <Text style={styles.nextBtnText}>{step === 4 ? 'Save & Finish' : 'Continue'}</Text>
+          <Text style={styles.nextBtnText}>{step === 4 ? t('onb.finish') : t('common.next')}</Text>
         </Pressable>
       </View>
     </ScrollView>
   );
 }
 
+export default withAccess(MobileOnboardingScreen);
+
 const styles = StyleSheet.create({
+  topRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
   screen: { flex: 1, backgroundColor: Theme.paper },
   container: { padding: 20, gap: 16 },
   stepLabel: { fontSize: 11, fontWeight: '700', color: Theme.iris },

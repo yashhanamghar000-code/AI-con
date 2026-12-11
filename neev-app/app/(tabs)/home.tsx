@@ -5,6 +5,8 @@ import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Theme, tierColors, type Tier } from '@/constants/Theme';
 import { api, normalizeCollegeItem, session, type CollegeItem } from '@/lib/api';
+import { ConnectionBanner } from '@/components/ConnectionBanner';
+import { useLanguage } from '@/lib/i18n';
 import { useStudent } from '@/lib/StudentContext';
 
 export default function HomeDashboardScreen() {
@@ -12,10 +14,11 @@ export default function HomeDashboardScreen() {
   const { profile, completion, documents, shortlistedCodes } = useStudent();
   const [colleges, setColleges] = useState<CollegeItem[]>([]);
   const [loading, setLoading] = useState(false);
+  const { t, tierLabel } = useLanguage();
 
-  const firstName = (profile.name || session.user?.name || 'Student').split(' ')[0];
+  const firstName = (profile.name || session.user?.name || t('home.student')).split(' ')[0];
   const hour = new Date().getHours();
-  const greeting = hour < 12 ? 'Good morning,' : hour < 18 ? 'Good afternoon,' : 'Good evening,';
+  const greeting = hour < 12 ? t('home.morning') : hour < 18 ? t('home.afternoon') : t('home.evening');
 
   useEffect(() => {
     let off = false;
@@ -58,6 +61,7 @@ export default function HomeDashboardScreen() {
 
   return (
     <SafeAreaView style={styles.safe} edges={['top']}>
+      <ConnectionBanner />
       <ScrollView contentContainerStyle={styles.container} showsVerticalScrollIndicator={false}>
         <View style={styles.header}>
           <View>
@@ -65,7 +69,7 @@ export default function HomeDashboardScreen() {
             <Text style={styles.name}>{firstName}</Text>
           </View>
           <Pressable style={styles.outlineBtn} onPress={() => router.push('/onboarding')}>
-            <Text style={styles.outlineBtnText}>{profile.percentile != null ? 'Edit Score' : 'Setup Score'}</Text>
+            <Text style={styles.outlineBtnText}>{profile.percentile != null ? t('home.editScore') : t('home.setupScore')}</Text>
           </Pressable>
         </View>
 
@@ -77,21 +81,19 @@ export default function HomeDashboardScreen() {
               {profile.locations[0] || profile.district ? ` · ${profile.locations[0] || profile.district}` : ''}
             </Text>
             <Pressable style={styles.darkPill} onPress={() => router.push('/(tabs)/profile')}>
-              <Text style={styles.darkPillText}>Edit</Text>
+              <Text style={styles.darkPillText}>{t('home.edit')}</Text>
             </Pressable>
           </View>
 
           {profile.percentile != null ? (
             <View style={styles.pctRow}>
               <Text style={styles.pctBig}>{profile.percentile.toFixed(2)}</Text>
-              <Text style={styles.pctLabel}>percentile</Text>
+              <Text style={styles.pctLabel}>{t('home.percentile')}</Text>
             </View>
           ) : (
             <View style={styles.emptyScoreBox}>
-              <Text style={styles.emptyScoreTitle}>No MHT-CET score set yet</Text>
-              <Text style={styles.emptyScoreBody}>
-                Tap Setup Score to enter your real percentile, category &amp; city to compute your Reach / Match / Safe colleges.
-              </Text>
+              <Text style={styles.emptyScoreTitle}>{t('home.noScore')}</Text>
+              <Text style={styles.emptyScoreBody}>{t('home.noScoreBody')}</Text>
             </View>
           )}
 
@@ -106,7 +108,7 @@ export default function HomeDashboardScreen() {
           </View>
 
           <View style={styles.progressRow}>
-            <Text style={styles.monoDark}>Profile {Math.round(completion * 100)}%</Text>
+            <Text style={styles.monoDark}>{t('home.profilePct', { n: Math.round(completion * 100) })}</Text>
             <View style={styles.progressTrack}>
               <View style={[styles.progressFill, { width: `${Math.round(completion * 100)}%` }]} />
             </View>
@@ -120,15 +122,13 @@ export default function HomeDashboardScreen() {
               <View style={styles.avatar}>
                 <Ionicons name="sparkles" size={16} color={Theme.volt} />
               </View>
-              <Text style={styles.voltTitle}>Ask Neev AI Co-pilot</Text>
+              <Text style={styles.voltTitle}>{t('home.ask')}</Text>
             </View>
             <Ionicons name="arrow-forward-circle" size={24} color={Theme.ink} />
           </View>
           <View style={styles.fakeInput}>
             <Text numberOfLines={1} style={styles.fakeInputText}>
-              {profile.percentile != null
-                ? `Suggest ${profile.branches[0] || 'engineering'} colleges${profile.locations[0] ? ` in ${profile.locations[0]}` : ''} for ${profile.percentile.toFixed(2)}%`
-                : 'Ask for verified cutoffs, fees, or CAP guidance…'}
+              {profile.percentile != null ? t('chat.s1') : t('home.askPh')}
             </Text>
             <View style={styles.sendCircle}>
               <Ionicons name="send" size={14} color={Theme.paper} />
@@ -138,19 +138,19 @@ export default function HomeDashboardScreen() {
 
         {/* Live Tier Cards */}
         <View style={styles.tierGrid}>
-          {(['reach', 'match', 'safe'] as Tier[]).map((t) => {
-            const tc = tierColors(t);
+          {(['reach', 'match', 'safe'] as Tier[]).map((tier) => {
+            const tc = tierColors(tier);
             return (
-              <Pressable key={t} style={styles.tierCard} onPress={() => router.push(`/(tabs)/colleges?tier=${t}`)}>
+              <Pressable key={tier} style={styles.tierCard} onPress={() => router.push(`/(tabs)/colleges?tier=${tier}`)}>
                 <View style={[styles.tierBadge, { backgroundColor: tc.bg }]}>
-                  <Text style={[styles.tierBadgeText, { color: tc.fg }]}>{tc.label}</Text>
+                  <Text style={[styles.tierBadgeText, { color: tc.fg }]} numberOfLines={1}>{tierLabel(tier)}</Text>
                 </View>
                 {loading ? (
                   <ActivityIndicator size="small" color={Theme.ink} style={{ marginVertical: 8 }} />
                 ) : (
-                  <Text style={styles.tierCount}>{profile.percentile != null ? counts[t] : '—'}</Text>
+                  <Text style={styles.tierCount}>{profile.percentile != null ? counts[tier] : '—'}</Text>
                 )}
-                <Text style={styles.tierSub}>colleges</Text>
+                <Text style={styles.tierSub}>{t('common.colleges')}</Text>
               </Pressable>
             );
           })}
@@ -158,20 +158,20 @@ export default function HomeDashboardScreen() {
 
         {/* Next Step & CAP Docs */}
         <View style={styles.whiteCard}>
-          <Text style={styles.eyebrow}>NEXT STEP · CAP OPTION FORM</Text>
-          <Text style={styles.cardH2}>Arrange your preference list</Text>
+          <Text style={styles.eyebrow}>{t('home.nextStep')}</Text>
+          <Text style={styles.cardH2}>{t('home.arrange')}</Text>
           <Text style={styles.cardBody}>
             {shortlistedCodes.length > 0
-              ? `${shortlistedCodes.length} college${shortlistedCodes.length === 1 ? '' : 's'} shortlisted. Review order and documents.`
-              : 'Shortlist Reach, Match & Safety colleges from Explorer or Neev AI.'}
+              ? t('home.shortlisted', { n: shortlistedCodes.length })
+              : t('home.shortlistHint')}
           </Text>
           <View style={[styles.rowBetween, { marginTop: 10 }]}>
             <Pressable style={styles.darkBtn} onPress={() => router.push('/(tabs)/journey')}>
-              <Text style={styles.darkBtnText}>CAP Journey</Text>
+              <Text style={styles.darkBtnText}>{t('home.capJourney')}</Text>
             </Pressable>
             <Pressable onPress={() => router.push('/documents')}>
               <Text style={styles.linkText}>
-                {readyDocs}/{mandatoryDocs.length} docs ready ({profile.category})
+                {t('home.docsReady', { a: readyDocs, b: mandatoryDocs.length, cat: profile.category })}
               </Text>
             </Pressable>
           </View>

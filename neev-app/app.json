@@ -33,6 +33,13 @@
           "resizeMode": "contain",
           "backgroundColor": "#F6F0E3"
         }
+      ],
+      [
+        "expo-audio",
+        {
+          "microphonePermission": "Allow Neev AI to use the microphone so you can ask admission questions by voice.",
+          "recordAudioAndroid": true
+        }
       ]
     ],
     "experiments": {

@@ -1,8 +1,11 @@
 import { useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { Logo } from '@/components/brand/Logo';
 import { Button } from '@/components/ui/Button';
+import { safeNext } from '@/lib/access';
 import { api, session } from '@/lib/api';
+import { LanguageSwitcher, useLanguage } from '@/lib/i18n';
+import { useStudent } from '@/lib/StudentContext';
 
 function Field({ label, ...p }: { label: string } & React.InputHTMLAttributes<HTMLInputElement>) {
   return (
@@ -15,6 +18,9 @@ function Field({ label, ...p }: { label: string } & React.InputHTMLAttributes<HT
 
 export default function Auth({ mode }: { mode: 'login' | 'signup' }) {
   const nav = useNavigate();
+  const [params] = useSearchParams();
+  const { t } = useLanguage();
+  const { refreshProfile } = useStudent();
   const [f, setF] = useState({ name: '', email: '', password: '' });
   const [err, setErr] = useState('');
   const [busy, setBusy] = useState(false);
@@ -24,9 +30,17 @@ export default function Auth({ mode }: { mode: 'login' | 'signup' }) {
     e.preventDefault(); setErr(''); setBusy(true);
     try {
       const res = signup ? await api.register(f) : await api.login({ email: f.email, password: f.password });
-      session.set(res.token, res.user, res.refresh_token);
-      nav(signup ? '/onboarding' : '/app');
-    } catch (x) { setErr(x instanceof Error ? x.message : 'Something went wrong.'); }
+      session.set(res.token, res.user, res.refresh_token, res.subscription ?? null);
+      if (!res.subscription) await api.subscriptionStatus().catch(() => null);
+      const next = safeNext(params.get('next'), signup ? '/onboarding' : '/app');
+      if (!session.hasAccess) {
+        // Workspace is locked until a plan is active: the paywall is the next step.
+        nav(`/pricing?next=${encodeURIComponent(next)}`, { replace: true });
+        return;
+      }
+      await refreshProfile();
+      nav(next, { replace: true });
+    } catch (x) { setErr(x instanceof Error ? x.message : t('auth.failed')); }
     finally { setBusy(false); }
   }
 
@@ -38,23 +52,25 @@ export default function Auth({ mode }: { mode: 'login' | 'signup' }) {
 
       <header className="relative z-10 flex items-center justify-between">
         <Logo />
-        <Link to="/" className="rounded-pill border-2 border-ink-2 px-5 py-2.5 text-label-m font-bold text-ink-2 transition-colors hover:bg-ink-2 hover:text-paper">← Home</Link>
+        <div className="flex items-center gap-3">
+        <LanguageSwitcher />
+        <Link to="/" className="rounded-pill border-2 border-ink-2 px-5 py-2.5 text-label-m font-bold text-ink-2 transition-colors hover:bg-ink-2 hover:text-paper">←</Link>
+        </div>
       </header>
 
       <form onSubmit={submit} className="relative z-10 mx-auto my-auto flex w-full max-w-[440px] flex-col gap-5 py-10">
         <span className="inline-block w-fit rotate-[-3deg] rounded-pill border-2 border-ink bg-volt px-3.5 py-1.5 text-[13px] font-bold shadow-sticker">
-          {signup ? 'Free to start ✦' : 'Good to see you ✦'}
+          {t('landing.eyebrow')} ✦
         </span>
-        <h1 className="font-display text-m-display font-extrabold leading-[1.02] tracking-[-0.035em] text-ink-2 sm:text-[64px]">
-          {signup ? 'Start your ' : 'Welcome '}
-          <span className="font-serif font-normal italic text-iris">{signup ? 'journey.' : 'back.'}</span>
+        <h1 className="font-display text-m-h1 font-extrabold leading-[1.06] tracking-[-0.03em] text-ink-2 sm:text-[56px]">
+          {signup ? t('auth.create') : t('auth.welcome')}
         </h1>
-        <p className="text-body-l text-muted">Guidance, not guarantees. Neev is not an admission authority.</p>
+        <p className="text-body-l text-muted">{t('auth.sub')}</p>
 
         <div className="flex flex-col gap-4 rounded-[28px] border-[1.5px] border-white/85 bg-white/60 p-6 shadow-[0_14px_40px_rgba(20,38,28,0.12)] backdrop-blur-md">
-          {signup && <Field label="Your name" required value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} autoComplete="name" />}
-          <Field label="Email" type="email" required value={f.email} onChange={(e) => setF({ ...f, email: e.target.value })} autoComplete="email" />
-          <Field label="Password" type="password" required minLength={signup ? 8 : 1} value={f.password} onChange={(e) => setF({ ...f, password: e.target.value })} autoComplete={signup ? 'new-password' : 'current-password'} />
+          {signup && <Field label={t('auth.name')} required value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} autoComplete="name" />}
+          <Field label={t('auth.email')} type="email" required value={f.email} onChange={(e) => setF({ ...f, email: e.target.value })} autoComplete="email" />
+          <Field label={t('auth.password')} type="password" required minLength={signup ? 8 : 1} value={f.password} onChange={(e) => setF({ ...f, password: e.target.value })} autoComplete={signup ? 'new-password' : 'current-password'} />
           {signup && (
             <p className="text-body-s text-muted">
               At least 8 characters with letters and numbers. By creating an account you agree to Neev&apos;s
@@ -63,14 +79,13 @@ export default function Auth({ mode }: { mode: 'login' | 'signup' }) {
             </p>
           )}
           {err && <p role="alert" className="rounded-18 bg-coral-light p-3 text-body-s text-ink">{err}</p>}
-          <Button type="submit" variant="dark" full loading={busy} arrow>{signup ? 'Create account' : 'Log in'}</Button>
+          <Button type="submit" variant="dark" full loading={busy} arrow>{signup ? t('auth.signup') : t('auth.login')}</Button>
         </div>
 
         <p className="text-center text-body-s text-muted">
-          {signup ? 'Already have an account? ' : 'New here? '}
-          <Link to={signup ? '/login' : '/signup'} className="font-bold text-ink-2 underline decoration-volt decoration-2 underline-offset-4">{signup ? 'Log in' : 'Create an account'}</Link>
+          <Link to={`${signup ? '/login' : '/signup'}${params.get('next') ? `?next=${encodeURIComponent(params.get('next') as string)}` : ''}`} className="font-bold text-ink-2 underline decoration-volt decoration-2 underline-offset-4">{signup ? t('auth.login') : t('auth.signup')}</Link>
         </p>
-        <Link to="/onboarding" className="text-center text-label-s text-muted underline">Continue without account (enter score directly)</Link>
+        <Link to="/pricing" className="text-center text-label-s text-muted underline">{t('common.viewPlans')}</Link>
       </form>
     </div>
   );

@@ -1,7 +1,16 @@
 import React, { createContext, useCallback, useContext, useEffect, useState } from 'react';
 import { api, hydrateSession, localStore, session, type DocStatus, type StudentProfile } from '@/lib/api';
 
-export type DocItem = { name: string; note: string; status: DocStatus };
+export type DocItem = {
+  /** Stable id; also the translation key (`doc.<id>`). */
+  id: string;
+  /** English name — kept as the storage key for checked state (backwards compatible). */
+  name: string;
+  note: string;
+  /** Translation key for the note (with `{cat}` filled from `noteVars`). */
+  noteKey: string;
+  status: DocStatus;
+};
 
 export function computeDocumentsForCategory(category: string, checkedMap: Record<string, boolean>): DocItem[] {
   const cat = (category || 'OPEN').toUpperCase();
@@ -15,35 +24,43 @@ export function computeDocumentsForCategory(category: string, checkedMap: Record
     return checkedMap[name] ? 'done' : defaultStatus;
   };
 
-  const base: [string, string, DocStatus][] = [
-    ['MHT-CET Scorecard', 'Required for CAP merit registration', 'pending'],
-    ['Class 10 (SSC) Marksheet', 'Mandatory proof of date of birth', 'pending'],
-    ['Class 12 (HSC) Marksheet', 'Mandatory PCM / eligibility proof', 'pending'],
-    ['Maharashtra Domicile / Nationality', 'Required for Maharashtra State seats', 'pending'],
-    ['School / College Leaving Certificate', 'Required at FC / ARC verification', 'pending'],
+  const base: [string, string, string, string, DocStatus][] = [
+    ['scorecard', 'MHT-CET Scorecard', 'Required for CAP merit registration', 'doc.scorecard.note', 'pending'],
+    ['ssc', 'Class 10 (SSC) Marksheet', 'Mandatory proof of date of birth', 'doc.ssc.note', 'pending'],
+    ['hsc', 'Class 12 (HSC) Marksheet', 'Mandatory PCM / eligibility proof', 'doc.hsc.note', 'pending'],
+    ['domicile', 'Maharashtra Domicile / Nationality', 'Required for Maharashtra State seats', 'doc.domicile.note', 'pending'],
+    ['leaving', 'School / College Leaving Certificate', 'Required at FC / ARC verification', 'doc.leaving.note', 'pending'],
     [
+      'income',
       'Income Certificate (Tahsildar / SDO)',
       isTfws || isEws || isObcNt ? 'Required for TFWS / EWS / MahaDBT fee waiver' : 'Needed only if applying for TFWS or MahaDBT EBC waiver',
+      isTfws || isEws || isObcNt ? 'doc.income.note.req' : 'doc.income.note.opt',
       isTfws || isEws ? 'pending' : 'conditional',
     ],
     [
+      'caste',
       'Caste Certificate & Caste Validity',
       isScSt || isObcNt ? `Mandatory for ${cat} category seat & fee waiver` : 'Not needed for OPEN category',
+      isScSt || isObcNt ? 'doc.caste.note.req' : 'doc.caste.note.no',
       isScSt || isObcNt ? 'pending' : 'notNeeded',
     ],
     [
+      'ncl',
       'Non-Creamy Layer (NCL) Certificate',
       isObcNt ? `Mandatory valid NCL for ${cat} candidates` : 'Not required for OPEN / SC / ST',
+      isObcNt ? 'doc.ncl.note.req' : 'doc.ncl.note.no',
       isObcNt ? 'pending' : 'notNeeded',
     ],
     [
+      'ews',
       'EWS Eligibility Certificate',
       isEws ? 'Mandatory Maharashtra State EWS format' : 'Required only for EWS quota',
+      isEws ? 'doc.ews.note.req' : 'doc.ews.note.no',
       isEws ? 'pending' : 'notNeeded',
     ],
   ];
 
-  return base.map(([name, note, def]) => ({ name, note, status: statusOf(name, def) }));
+  return base.map(([id, name, note, noteKey, def]) => ({ id, name, note, noteKey, status: statusOf(name, def) }));
 }
 
 export function computeCompletion(p: StudentProfile): number {
@@ -106,7 +123,8 @@ export function StudentProvider({ children }: { children: React.ReactNode }) {
     setBookmarkedCodes(bm);
     setDocChecks(dc);
     try {
-      if (session.user != null || localP.is_confirmed) {
+      // Remote profile is a paid, authenticated feature: never call it as a guest or without a plan.
+      if (session.hasAccess) {
         const remoteP = await api.getProfile(session.userId);
         setProfile(remoteP);
       }

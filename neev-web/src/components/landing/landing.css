@@ -137,3 +137,12 @@
   .nl *,.nl *::before,.nl *::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}
   .nl .rv,.nl h1 .wd,.nl .bu{opacity:1;transform:none}.nl .trk{animation:none}
 }
+
+/* language pill + sign-in link in the landing nav */
+.nl .nl-signin{font-weight:700;font-size:15px;color:#14261C;padding:0 6px;white-space:nowrap}
+@media(max-width:600px){
+  .nl .nl-signin{display:none}
+  .nl .nl-lang button{padding:4px 7px;font-size:11px}
+  .nl .nr .btn.sm{padding:9px 12px;font-size:13px}
+}
+@media(max-width:400px){ .nl .lg{font-size:0;gap:0} }

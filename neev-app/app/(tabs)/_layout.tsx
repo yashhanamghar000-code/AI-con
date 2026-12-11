@@ -1,10 +1,14 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { Tabs } from 'expo-router';
 import { Platform } from 'react-native';
+import { RequireAccess } from '@/components/RequireAccess';
 import { Theme } from '@/constants/Theme';
+import { useLanguage } from '@/lib/i18n';
 
 export default function TabLayout() {
+  const { t } = useLanguage();
   return (
+    <RequireAccess>
     <Tabs
       screenOptions={{
         headerShown: false,
@@ -28,14 +32,14 @@ export default function TabLayout() {
       <Tabs.Screen
         name="home"
         options={{
-          title: 'Home',
+          title: t('tab.home'),
           tabBarIcon: ({ color, size }) => <Ionicons name="home-outline" size={size} color={typeof color === 'string' ? color : Theme.volt} />,
         }}
       />
       <Tabs.Screen
         name="chat"
         options={{
-          title: 'Neev AI',
+          title: t('tab.chat'),
           // Keep downside dashboard ALWAYS visible even when Chatbot is open
           tabBarStyle: {
             display: 'flex',
@@ -52,24 +56,25 @@ export default function TabLayout() {
       <Tabs.Screen
         name="colleges"
         options={{
-          title: 'Colleges',
+          title: t('tab.colleges'),
           tabBarIcon: ({ color, size }) => <Ionicons name="business-outline" size={size} color={typeof color === 'string' ? color : Theme.volt} />,
         }}
       />
       <Tabs.Screen
         name="journey"
         options={{
-          title: 'Journey',
+          title: t('tab.journey'),
           tabBarIcon: ({ color, size }) => <Ionicons name="git-branch-outline" size={size} color={typeof color === 'string' ? color : Theme.volt} />,
         }}
       />
       <Tabs.Screen
         name="profile"
         options={{
-          title: 'Profile',
+          title: t('tab.profile'),
           tabBarIcon: ({ color, size }) => <Ionicons name="person-outline" size={size} color={typeof color === 'string' ? color : Theme.volt} />,
         }}
       />
     </Tabs>
+    </RequireAccess>
   );
 }

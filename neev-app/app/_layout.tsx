@@ -5,6 +5,8 @@ import { StatusBar } from 'expo-status-bar';
 import { useEffect } from 'react';
 import 'react-native-reanimated';
 import { Theme } from '@/constants/Theme';
+import { AccessProvider } from '@/lib/access';
+import { LanguageProvider, useLanguage } from '@/lib/i18n';
 import { StudentProvider } from '@/lib/StudentContext';
 
 export { ErrorBoundary } from 'expo-router';
@@ -33,24 +35,38 @@ export default function RootLayout() {
   if (!loaded) return null;
 
   return (
-    <StudentProvider>
-      <StatusBar style="dark" />
-      <Stack
-        screenOptions={{
-          headerStyle: { backgroundColor: Theme.paper },
-          headerTintColor: Theme.ink,
-          headerShadowVisible: false,
-          contentStyle: { backgroundColor: Theme.paper },
-        }}
-      >
-        <Stack.Screen name="index" options={{ headerShown: false }} />
-        <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
-        <Stack.Screen name="onboarding" options={{ title: 'Student Onboarding', presentation: 'modal' }} />
-        <Stack.Screen name="auth" options={{ title: 'Sign In / Create Account', presentation: 'modal' }} />
-        <Stack.Screen name="college/[id]" options={{ title: 'College Details' }} />
-        <Stack.Screen name="compare" options={{ title: 'Compare Colleges' }} />
-        <Stack.Screen name="documents" options={{ title: 'CAP Document Checklist' }} />
-      </Stack>
-    </StudentProvider>
+    <LanguageProvider>
+      <AccessProvider>
+        <StudentProvider>
+          <StatusBar style="dark" />
+          <RootStack />
+        </StudentProvider>
+      </AccessProvider>
+    </LanguageProvider>
+  );
+}
+
+function RootStack() {
+  const { t } = useLanguage();
+  return (
+    <Stack
+      screenOptions={{
+        headerStyle: { backgroundColor: Theme.paper },
+        headerTintColor: Theme.ink,
+        headerShadowVisible: false,
+        contentStyle: { backgroundColor: Theme.paper },
+      }}
+    >
+      {/* Public */}
+      <Stack.Screen name="index" options={{ headerShown: false }} />
+      <Stack.Screen name="auth" options={{ title: t('screen.auth'), presentation: 'modal' }} />
+      <Stack.Screen name="subscribe" options={{ title: t('screen.subscribe') }} />
+      {/* Workspace: each screen is wrapped in <RequireAccess> (auth + active plan) */}
+      <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
+      <Stack.Screen name="onboarding" options={{ title: t('screen.onboarding'), presentation: 'modal' }} />
+      <Stack.Screen name="college/[id]" options={{ title: t('screen.college') }} />
+      <Stack.Screen name="compare" options={{ title: t('screen.compare') }} />
+      <Stack.Screen name="documents" options={{ title: t('screen.documents') }} />
+    </Stack>
   );
 }

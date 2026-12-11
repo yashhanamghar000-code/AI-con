@@ -88,6 +88,10 @@ export type StructuredAnswer = {
   citations: string[];
   disclaimer: string;
   follow_ups: string[];
+  language?: string;
+  translation_note?: string;
+  grounded_on_pdf?: boolean;
+  document?: { doc_id: string; filename: string; page_count?: number; doc_type?: string } | null;
 };
 
 export type ChatApiResponse = {
@@ -102,6 +106,8 @@ export type ChatApiResponse = {
   offer_pdf?: boolean;
   pdf_url?: string | null;
   shortlist?: Record<string, unknown>[];
+  language?: string;
+  uploaded_doc_id?: string | null;
 };
 
 const KEYS = {
@@ -115,27 +121,108 @@ const KEYS = {
   docs: 'neev_app_docs_v2',
   refresh: 'neev_app_refresh_token_v2',
   anon: 'neev_app_anon_session_v2',
+  subscription: 'neev_app_subscription_v1',
 };
 
 function makeAnonId(): string {
   return `anon_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 8)}`;
 }
 
-export function resolveDefaultApiUrl(): string {
-  const envUrl = process.env.EXPO_PUBLIC_API_URL;
-  if (envUrl && envUrl.trim()) return envUrl.trim().replace(/\/$/, '');
+// ---------------------------------------------------------------------------
+// Backend URL resolution
+// ---------------------------------------------------------------------------
 
-  const hostUri = Constants.expoConfig?.hostUri;
-  if (hostUri && typeof hostUri === 'string') {
-    const host = hostUri.split(':')[0];
-    if (host && host !== 'localhost' && host !== '127.0.0.1') {
-      return `http://${host}:8000`;
+export type ApiUrlSource = 'env' | 'custom' | 'web' | 'expo-host' | 'emulator' | 'simulator';
+export type ResolvedApiUrl = { url: string; source: ApiUrlSource; note?: string };
+
+const DEV_WEB_PORTS = new Set(['8081', '19006', '19000', '8082']);
+const LOOPBACK = new Set(['localhost', '127.0.0.1', '0.0.0.0', '::1', '[::1]']);
+
+/** "exp://192.168.1.5:8081/--/x" | "192.168.1.5:8081" -> "192.168.1.5" */
+export function hostFromUri(uri: unknown): string | null {
+  if (typeof uri !== 'string' || !uri.trim()) return null;
+  const noScheme = uri.trim().replace(/^[a-z][a-z0-9+.-]*:\/\//i, '');
+  const hostPort = noScheme.split('/')[0] || '';
+  if (!hostPort) return null;
+  if (hostPort.startsWith('[')) return hostPort.slice(0, hostPort.indexOf(']') + 1) || null;
+  return hostPort.split(':')[0] || null;
+}
+
+function isTunnelHost(host: string): boolean {
+  return /\.exp\.direct$|ngrok|\.expo\.dev$|loca\.lt$|trycloudflare/i.test(host);
+}
+
+function expoDevHosts(): string[] {
+  const c = Constants as unknown as {
+    expoConfig?: { hostUri?: string } | null;
+    linkingUri?: string;
+    expoGoConfig?: { debuggerHost?: string } | null;
+    manifest2?: { extra?: { expoGo?: { debuggerHost?: string }; expoClient?: { hostUri?: string } } } | null;
+    manifest?: { debuggerHost?: string; hostUri?: string } | null;
+  };
+  const raw = [
+    c.expoConfig?.hostUri,
+    c.expoGoConfig?.debuggerHost,
+    c.manifest2?.extra?.expoGo?.debuggerHost,
+    c.manifest2?.extra?.expoClient?.hostUri,
+    c.manifest?.debuggerHost,
+    c.manifest?.hostUri,
+    c.linkingUri,
+  ];
+  const out: string[] = [];
+  for (const r of raw) {
+    const h = hostFromUri(r);
+    if (h && !out.includes(h)) out.push(h);
+  }
+  return out;
+}
+
+/**
+ * Work out where the FastAPI backend lives without any cached state:
+ *  1. EXPO_PUBLIC_API_URL (explicit)
+ *  2. Expo Web: same host as the page (dev server port -> :8000, otherwise same origin behind nginx)
+ *  3. Expo Go / dev client: the LAN IP Metro is served from (hostUri / debuggerHost / linkingUri)
+ *  4. Android emulator: 10.0.2.2 (host loopback); iOS simulator: localhost
+ */
+export function detectApiUrl(): ResolvedApiUrl {
+  const envUrl = process.env.EXPO_PUBLIC_API_URL;
+  if (envUrl && envUrl.trim()) return { url: envUrl.trim().replace(/\/$/, ''), source: 'env' };
+
+  if (Platform.OS === 'web' && typeof window !== 'undefined' && window.location?.hostname) {
+    const { protocol, hostname, port, origin } = window.location;
+    if (!port || !DEV_WEB_PORTS.has(port)) {
+      if (!LOOPBACK.has(hostname)) return { url: origin, source: 'web', note: 'same origin' };
     }
+    return { url: `${protocol === 'https:' ? 'https:' : 'http:'}//${hostname}:8000`, source: 'web' };
   }
-  if (Platform.OS === 'android') {
-    return 'http://10.0.2.2:8000';
+
+  let tunnel = false;
+  for (const host of expoDevHosts()) {
+    if (isTunnelHost(host)) {
+      tunnel = true;
+      continue;
+    }
+    if (LOOPBACK.has(host)) {
+      // Metro on loopback: emulator/simulator (or `adb reverse`). Reach the host machine.
+      if (Platform.OS === 'android') return { url: 'http://10.0.2.2:8000', source: 'emulator' };
+      return { url: 'http://localhost:8000', source: 'simulator' };
+    }
+    return { url: `http://${host}:8000`, source: 'expo-host' };
   }
-  return 'http://localhost:8000';
+  const note = tunnel ? 'Expo tunnel mode cannot reach your local backend; set EXPO_PUBLIC_API_URL or a custom URL.' : undefined;
+  if (Platform.OS === 'android') return { url: 'http://10.0.2.2:8000', source: 'emulator', note };
+  return { url: 'http://localhost:8000', source: 'simulator', note };
+}
+
+/** Backwards-compatible helper. */
+export function resolveDefaultApiUrl(): string {
+  return detectApiUrl().url;
+}
+
+function cleanUrl(url: string): string {
+  let u = url.trim().replace(/\/+$/, '');
+  if (u && !/^https?:\/\//i.test(u)) u = `http://${u}`;
+  return u.replace(/\/api$/i, '');
 }
 
 let customApiUrl: string | null = null;
@@ -144,31 +231,138 @@ let cachedToken: string | null = null;
 let cachedRefresh: string | null = null;
 let cachedAnon: string | null = null;
 let cachedUser: UserRecord | null = null;
+let cachedSub: SubscriptionStatus | null = null;
+let hydrated: Promise<void> | null = null;
 
-export async function hydrateSession() {
-  try {
-    const [u, devId, t, usr, rt, anon] = await Promise.all([
-      AsyncStorage.getItem(KEYS.apiUrl),
-      AsyncStorage.getItem(KEYS.deviceId),
-      AsyncStorage.getItem(KEYS.token),
-      AsyncStorage.getItem(KEYS.user),
-      AsyncStorage.getItem(KEYS.refresh),
-      AsyncStorage.getItem(KEYS.anon),
-    ]);
-    if (u) customApiUrl = u;
-    if (devId && devId !== 'guest') {
-      cachedDeviceId = devId;
-    } else {
-      cachedDeviceId = makeAnonId();
-      await AsyncStorage.setItem(KEYS.deviceId, cachedDeviceId);
+// ---------------------------------------------------------------------------
+// Subscription types + listeners
+// ---------------------------------------------------------------------------
+
+export type SubscriptionInfo = {
+  id: string;
+  plan_id: string;
+  plan_name: string;
+  status: string;
+  started_at: string;
+  expires_at: string;
+  days_left: number;
+};
+export type SubscriptionStatus = {
+  required: boolean;
+  active: boolean;
+  subscription: SubscriptionInfo | null;
+  payment_provider: string;
+};
+export type Plan = {
+  id: string;
+  name: string;
+  price_paise: number;
+  price_display: string;
+  currency: string;
+  duration_days: number;
+  recommended?: boolean;
+  features: string[];
+};
+export type Checkout = {
+  provider: 'mock' | 'razorpay' | string;
+  order_id: string;
+  plan_id: string;
+  amount_paise: number;
+  currency: string;
+  description: string;
+  key_id?: string;
+};
+
+type AccessListener = () => void;
+const accessListeners = new Set<AccessListener>();
+/** Fires whenever login state or subscription state changes (guards re-render). */
+export function onAccessChange(fn: AccessListener): () => void {
+  accessListeners.add(fn);
+  return () => {
+    accessListeners.delete(fn);
+  };
+}
+function emitAccess() {
+  accessListeners.forEach((fn) => {
+    try {
+      fn();
+    } catch {
+      // listener errors must not break networking
     }
-    cachedToken = t;
-    cachedRefresh = rt;
-    cachedAnon = anon;
-    cachedUser = usr ? (JSON.parse(usr) as UserRecord) : null;
-  } catch {
-    cachedDeviceId = cachedDeviceId || makeAnonId();
+  });
+}
+
+export type ConnectionState = { status: 'unknown' | 'ok' | 'offline'; url: string; error?: string; checkedAt: number };
+let connection: ConnectionState = { status: 'unknown', url: '', checkedAt: 0 };
+const connListeners = new Set<(s: ConnectionState) => void>();
+export function getConnectionState(): ConnectionState {
+  return connection;
+}
+export function onConnectionChange(fn: (s: ConnectionState) => void): () => void {
+  connListeners.add(fn);
+  return () => {
+    connListeners.delete(fn);
+  };
+}
+function setConnection(next: Omit<ConnectionState, 'checkedAt'>) {
+  if (next.status === connection.status && next.url === connection.url && next.error === connection.error) return;
+  connection = { ...next, checkedAt: Date.now() };
+  connListeners.forEach((fn) => fn(connection));
+}
+
+export class NetworkError extends Error {
+  url: string;
+  constructor(url: string, cause?: string) {
+    super(`Cannot reach the Neev backend at ${url}${cause ? ` (${cause})` : ''}.`);
+    this.name = 'NetworkError';
+    this.url = url;
   }
+}
+export class ApiError extends Error {
+  status: number;
+  code?: string;
+  constructor(message: string, status: number, code?: string) {
+    super(message);
+    this.name = 'ApiError';
+    this.status = status;
+    this.code = code;
+  }
+}
+
+export async function hydrateSession(): Promise<void> {
+  if (!hydrated) {
+    hydrated = (async () => {
+      try {
+        const [u, devId, t, usr, rt, anon, sub] = await Promise.all([
+          AsyncStorage.getItem(KEYS.apiUrl),
+          AsyncStorage.getItem(KEYS.deviceId),
+          AsyncStorage.getItem(KEYS.token),
+          AsyncStorage.getItem(KEYS.user),
+          AsyncStorage.getItem(KEYS.refresh),
+          AsyncStorage.getItem(KEYS.anon),
+          AsyncStorage.getItem(KEYS.subscription),
+        ]);
+        // A stored override that equals today's auto-detected URL is not an override: drop it,
+        // so changing Wi-Fi networks later doesn't leave the app pinned to a stale IP.
+        if (u && cleanUrl(u) !== detectApiUrl().url) customApiUrl = cleanUrl(u);
+        else if (u) await AsyncStorage.removeItem(KEYS.apiUrl);
+        if (devId && devId !== 'guest') {
+          cachedDeviceId = devId;
+        } else {
+          cachedDeviceId = makeAnonId();
+          await AsyncStorage.setItem(KEYS.deviceId, cachedDeviceId);
+        }
+        cachedToken = t;
+        cachedRefresh = rt;
+        cachedAnon = anon;
+        cachedUser = usr ? (JSON.parse(usr) as UserRecord) : null;
+        cachedSub = t && sub ? (JSON.parse(sub) as SubscriptionStatus) : null;
+      } catch {
+        cachedDeviceId = cachedDeviceId || makeAnonId();
+      }
+    })();
+  }
+  return hydrated;
 }
 
 export const session = {
@@ -180,6 +374,13 @@ export const session = {
   },
   get refreshToken(): string | null {
     return cachedRefresh;
+  },
+  get subscription(): SubscriptionStatus | null {
+    return cachedSub;
+  },
+  /** True when the signed-in user may use the workspace. */
+  get hasAccess(): boolean {
+    return Boolean(cachedToken && cachedSub?.active);
   },
   /** Anonymous id so guests keep follow-up context; never tied to personal data. */
   get anonSessionId(): string {
@@ -195,15 +396,27 @@ export const session = {
     return cachedDeviceId;
   },
   get apiUrl(): string {
-    return (customApiUrl || resolveDefaultApiUrl()).replace(/\/$/, '');
+    return (customApiUrl || detectApiUrl().url).replace(/\/$/, '');
   },
+  get apiUrlSource(): ApiUrlSource {
+    return customApiUrl ? 'custom' : detectApiUrl().source;
+  },
+  get customApiUrl(): string | null {
+    return customApiUrl;
+  },
+  /** Pin a custom backend URL. Empty string, or the auto-detected URL, removes the override. */
   async setApiUrl(url: string) {
-    const clean = url.trim().replace(/\/$/, '');
-    customApiUrl = clean || null;
-    if (clean) await AsyncStorage.setItem(KEYS.apiUrl, clean);
-    else await AsyncStorage.removeItem(KEYS.apiUrl);
+    const clean = url.trim() ? cleanUrl(url) : '';
+    if (!clean || clean === detectApiUrl().url) {
+      customApiUrl = null;
+      await AsyncStorage.removeItem(KEYS.apiUrl);
+    } else {
+      customApiUrl = clean;
+      await AsyncStorage.setItem(KEYS.apiUrl, clean);
+    }
+    setConnection({ status: 'unknown', url: session.apiUrl });
   },
-  async set(token: string, user: UserRecord, refreshToken?: string | null) {
+  async set(token: string, user: UserRecord, refreshToken?: string | null, subscription?: SubscriptionStatus | null) {
     cachedToken = token;
     cachedUser = user;
     await AsyncStorage.setItem(KEYS.token, token);
@@ -212,6 +425,14 @@ export const session = {
       cachedRefresh = refreshToken;
       await AsyncStorage.setItem(KEYS.refresh, refreshToken);
     }
+    if (subscription !== undefined) await session.setSubscription(subscription);
+    emitAccess();
+  },
+  async setSubscription(sub: SubscriptionStatus | null) {
+    cachedSub = sub;
+    if (sub) await AsyncStorage.setItem(KEYS.subscription, JSON.stringify(sub));
+    else await AsyncStorage.removeItem(KEYS.subscription);
+    emitAccess();
   },
   async setTokens(token: string, refreshToken?: string | null) {
     cachedToken = token;
@@ -225,14 +446,19 @@ export const session = {
     cachedToken = null;
     cachedRefresh = null;
     cachedUser = null;
+    cachedSub = null;
+    customApiUrl = null;
     cachedDeviceId = makeAnonId();
     await AsyncStorage.setItem(KEYS.deviceId, cachedDeviceId);
-    await AsyncStorage.multiRemove([KEYS.token, KEYS.refresh, KEYS.user, KEYS.profile]);
+    await AsyncStorage.multiRemove([KEYS.token, KEYS.refresh, KEYS.user, KEYS.profile, KEYS.subscription, KEYS.apiUrl]);
+    emitAccess();
   },
   async resetAll() {
     cachedToken = null;
     cachedRefresh = null;
     cachedUser = null;
+    cachedSub = null;
+    customApiUrl = null;
     cachedDeviceId = makeAnonId();
     await AsyncStorage.setItem(KEYS.deviceId, cachedDeviceId);
     await AsyncStorage.multiRemove([
@@ -243,11 +469,14 @@ export const session = {
       KEYS.shortlist,
       KEYS.bookmarks,
       KEYS.docs,
+      KEYS.subscription,
+      KEYS.apiUrl,
       'neev_app_profile',
       'neev_app_shortlist',
       'neev_app_bookmarks',
       'neev_app_docs',
     ]);
+    emitAccess();
   },
 };
 
@@ -387,9 +616,36 @@ export function normalizeCollegeItem(r: Record<string, unknown>, userPct: number
   };
 }
 
-type AuthResult = { success: boolean; token: string; refresh_token?: string; user: UserRecord };
+type AuthResult = {
+  success: boolean;
+  token: string;
+  refresh_token?: string;
+  user: UserRecord;
+  subscription?: SubscriptionStatus | null;
+};
 
 let refreshInFlight: Promise<boolean> | null = null;
+
+const DEFAULT_TIMEOUT_MS = 15000;
+
+/** fetch with a hard timeout; network failures become NetworkError naming the URL that was tried. */
+async function fetchWithTimeout(url: string, init: RequestInit = {}, timeoutMs = DEFAULT_TIMEOUT_MS): Promise<Response> {
+  const ctrl = typeof AbortController !== 'undefined' ? new AbortController() : null;
+  const timer = ctrl ? setTimeout(() => ctrl.abort(), timeoutMs) : null;
+  const base = url.replace(/(https?:\/\/[^/]+).*/, '$1');
+  try {
+    const res = await fetch(url, { ...init, signal: ctrl?.signal });
+    setConnection({ status: 'ok', url: base });
+    return res;
+  } catch (e) {
+    const aborted = e instanceof Error && e.name === 'AbortError';
+    const err = new NetworkError(base, aborted ? `no response in ${Math.round(timeoutMs / 1000)}s` : undefined);
+    setConnection({ status: 'offline', url: base, error: err.message });
+    throw err;
+  } finally {
+    if (timer) clearTimeout(timer);
+  }
+}
 
 /** Exchange the refresh token for a new pair. Concurrent 401s share one refresh call. */
 async function refreshSession(): Promise<boolean> {
@@ -398,7 +654,7 @@ async function refreshSession(): Promise<boolean> {
   if (!refreshInFlight) {
     refreshInFlight = (async () => {
       try {
-        const res = await fetch(`${session.apiUrl}/api/auth/refresh`, {
+        const res = await fetchWithTimeout(`${session.apiUrl}/api/auth/refresh`, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ refresh_token: rt }),
@@ -419,29 +675,68 @@ async function refreshSession(): Promise<boolean> {
   return refreshInFlight;
 }
 
-async function req<T>(path: string, init: RequestInit = {}, retried = false): Promise<T> {
+type ReqInit = RequestInit & { timeoutMs?: number };
+
+async function req<T>(path: string, init: ReqInit = {}, retried = false): Promise<T> {
+  const { timeoutMs, ...rest } = init;
+  const isForm = typeof FormData !== 'undefined' && rest.body instanceof FormData;
   const headers: Record<string, string> = {
-    'Content-Type': 'application/json',
-    ...((init.headers as Record<string, string>) || {}),
+    ...(isForm ? {} : { 'Content-Type': 'application/json' }),
+    ...((rest.headers as Record<string, string>) || {}),
   };
   if (session.token && !headers.Authorization) {
     headers.Authorization = `Bearer ${session.token}`;
   }
-  const res = await fetch(`${session.apiUrl}${path}`, { ...init, headers });
+  const res = await fetchWithTimeout(`${session.apiUrl}${path}`, { ...rest, headers }, timeoutMs);
   if (res.status === 401 && !retried && session.token && !path.startsWith('/api/auth/')) {
     if (await refreshSession()) {
-      const { Authorization: _drop, ...rest } = headers;
-      return req<T>(path, { ...init, headers: rest }, true);
+      const { Authorization: _drop, ...others } = headers;
+      return req<T>(path, { ...init, headers: others }, true);
     }
     await session.clear();
   }
   const data = await res.json().catch(() => ({}));
   if (!res.ok) {
+    const code: string | undefined = data?.error?.code;
     const msg = (data && (data.detail || data.error?.message || data.message)) || `Request failed (${res.status})`;
-    if (res.status === 429) throw new Error('You are sending requests too quickly. Please wait a moment.');
-    throw new Error(String(msg));
+    if (res.status === 402 || code === 'SUBSCRIPTION_REQUIRED') {
+      // Server is the source of truth: drop the cached "active" flag so the guard sends the user to the paywall.
+      if (session.subscription?.active !== false) {
+        await session.setSubscription({
+          required: true,
+          active: false,
+          subscription: null,
+          payment_provider: session.subscription?.payment_provider || 'mock',
+        });
+      }
+      throw new ApiError(String(msg), 402, 'SUBSCRIPTION_REQUIRED');
+    }
+    if (res.status === 429) throw new ApiError('You are sending requests too quickly. Please wait a moment.', 429, code);
+    throw new ApiError(String(msg), res.status, code);
   }
   return data as T;
+}
+
+export type ConnectionDiagnosis = {
+  ok: boolean;
+  url: string;
+  source: ApiUrlSource;
+  latencyMs?: number;
+  version?: string;
+  error?: string;
+  healed?: boolean;
+  note?: string;
+};
+
+async function probe(url: string): Promise<{ ok: boolean; ms: number; version?: string; error?: string }> {
+  const t0 = Date.now();
+  try {
+    const res = await fetchWithTimeout(`${url}/api/health`, {}, 5000);
+    const body = (await res.json().catch(() => ({}))) as { version?: string };
+    return res.ok ? { ok: true, ms: Date.now() - t0, version: body.version } : { ok: false, ms: Date.now() - t0, error: `HTTP ${res.status}` };
+  } catch (e) {
+    return { ok: false, ms: Date.now() - t0, error: e instanceof Error ? e.message : String(e) };
+  }
 }
 
 export type JourneyEvent = {
@@ -461,12 +756,56 @@ export type JourneyFeed = {
   verification: { state: 'verified' | 'stale' | 'no_events'; message: string; last_verified_at: string | null };
 };
 
+export type UploadedDoc = {
+  doc_id: string;
+  filename: string;
+  page_count: number;
+  doc_type: string;
+  summary: string;
+  doc_type_label?: string;
+  facts?: Record<string, unknown>;
+  created_at?: string;
+};
+
+/** A local file picked on device (expo-document-picker / expo-audio) or a browser File/Blob on web. */
+export type LocalFile = { uri: string; name: string; mimeType: string; file?: Blob | null };
+
+function appendFile(form: FormData, field: string, f: LocalFile) {
+  if (f.file) {
+    form.append(field, f.file, f.name);
+  } else {
+    // React Native's FormData accepts { uri, name, type } descriptors.
+    form.append(field, { uri: f.uri, name: f.name, type: f.mimeType } as unknown as Blob);
+  }
+}
+
 export const api = {
   async journeyEvents() {
     return req<JourneyFeed>('/api/journey/events');
   },
   async health() {
-    return req<{ status: string; version: string }>('/api/health');
+    return req<{ status: string; version: string }>('/api/health', { timeoutMs: 5000 });
+  },
+  /**
+   * Test the configured URL; if a pinned custom URL is dead but auto-detection works,
+   * drop the stale override (auto-heal) and report the URL that works.
+   */
+  async diagnose(): Promise<ConnectionDiagnosis> {
+    const auto = detectApiUrl();
+    const current = session.apiUrl;
+    const first = await probe(current);
+    if (first.ok) {
+      return { ok: true, url: current, source: session.apiUrlSource, latencyMs: first.ms, version: first.version, note: auto.note };
+    }
+    if (session.customApiUrl && auto.url !== current) {
+      const second = await probe(auto.url);
+      if (second.ok) {
+        await session.setApiUrl('');
+        setConnection({ status: 'ok', url: auto.url });
+        return { ok: true, url: auto.url, source: auto.source, latencyMs: second.ms, version: second.version, healed: true };
+      }
+    }
+    return { ok: false, url: current, source: session.apiUrlSource, error: first.error, note: auto.note };
   },
   async register(body: { name: string; email: string; password: string; consent?: boolean }) {
     return req<AuthResult>('/api/auth/register', {
@@ -495,6 +834,48 @@ export const api = {
       await session.clear();
     }
   },
+
+  // ---- subscription -------------------------------------------------------
+  async plans() {
+    return req<{ success: boolean; plans: Plan[]; payment_provider: string }>('/api/subscription/plans');
+  },
+  /** Refresh subscription state from the server (no-op when signed out). */
+  async subscriptionStatus(): Promise<SubscriptionStatus | null> {
+    if (!session.token) {
+      await session.setSubscription(null);
+      return null;
+    }
+    const res = await req<{ success: boolean } & SubscriptionStatus>('/api/subscription/status');
+    const status: SubscriptionStatus = {
+      required: res.required,
+      active: res.active,
+      subscription: res.subscription,
+      payment_provider: res.payment_provider,
+    };
+    await session.setSubscription(status);
+    return status;
+  },
+  async checkout(planId: string) {
+    return req<{ success: boolean; checkout: Checkout }>('/api/subscription/checkout', {
+      method: 'POST',
+      body: JSON.stringify({ plan_id: planId }),
+    });
+  },
+  async activate(body: { order_id: string; payment_id?: string; signature?: string }) {
+    const res = await req<{ success: boolean } & SubscriptionStatus>('/api/subscription/activate', {
+      method: 'POST',
+      body: JSON.stringify(body),
+    });
+    const status: SubscriptionStatus = {
+      required: res.required,
+      active: res.active,
+      subscription: res.subscription,
+      payment_provider: res.payment_provider,
+    };
+    await session.setSubscription(status);
+    return status;
+  },
+
   async getProfile(userId = session.userId): Promise<StudentProfile> {
     const raw = await req<Record<string, unknown>>(`/api/onboarding/profile/${encodeURIComponent(userId)}`);
     if (raw.is_new_profile) return localStore.getProfile();
@@ -521,11 +902,12 @@ export const api = {
   },
   async syncProfile(profile: StudentProfile): Promise<StudentProfile> {
     await localStore.saveProfile(profile);
+    if (!session.hasAccess) return profile;
     try {
       await req('/api/onboarding/save', {
         method: 'POST',
         body: JSON.stringify({
-          user_id: profile.user_id || session.userId,
+          user_id: session.userId,
           current_step: 5,
           is_confirmed: true,
           personal_info: { fullName: profile.name || 'Student', role: profile.role, district: profile.district, category: profile.category },
@@ -539,17 +921,57 @@ export const api = {
     }
     return profile;
   },
-  async chat(query: string) {
+
+  // ---- chat ---------------------------------------------------------------
+  async chat(query: string, opts: { language?: string; uploadedDocId?: string | null } = {}) {
     return req<ChatApiResponse>('/api/chat', {
       method: 'POST',
-      body: JSON.stringify({ query, user_id: session.userId, session_id: session.token ? undefined : session.anonSessionId }),
+      timeoutMs: 90000,
+      body: JSON.stringify({
+        query,
+        user_id: session.userId,
+        session_id: session.token ? undefined : session.anonSessionId,
+        language: opts.language || 'en',
+        uploaded_doc_id: opts.uploadedDocId || undefined,
+      }),
     });
   },
   async getChatHistory(userId = session.userId) {
+    if (!session.token) return { success: true, history: [] as { role: string; content: string }[] };
     return req<{ success: boolean; history: { role: string; content: string }[] }>(
       `/api/chat/history/${encodeURIComponent(userId)}`,
     );
   },
+  async uploadPdf(file: LocalFile) {
+    const form = new FormData();
+    appendFile(form, 'file', file);
+    return req<{ success: boolean; document: UploadedDoc }>('/api/chat/upload-pdf', {
+      method: 'POST',
+      body: form,
+      timeoutMs: 120000,
+    });
+  },
+  async deleteDocument(docId: string) {
+    return req<{ success: boolean }>(`/api/chat/documents/${encodeURIComponent(docId)}`, { method: 'DELETE' });
+  },
+  async transcribe(file: LocalFile, language: string) {
+    const form = new FormData();
+    appendFile(form, 'file', file);
+    form.append('language', language);
+    return req<{ success: boolean; text: string; language: string }>('/api/chat/transcribe', {
+      method: 'POST',
+      body: form,
+      timeoutMs: 120000,
+    });
+  },
+  /** Absolute URL for a shortlist PDF; the access token rides in the query because Linking can't send headers. */
+  pdfDownloadUrl(pdfUrl: string): string {
+    const abs = /^https?:\/\//.test(pdfUrl) ? pdfUrl : `${session.apiUrl}${pdfUrl.startsWith('/') ? '' : '/'}${pdfUrl}`;
+    if (!session.token) return abs;
+    return `${abs}${abs.includes('?') ? '&' : '?'}token=${encodeURIComponent(session.token)}`;
+  },
+
+  // ---- colleges -----------------------------------------------------------
   async searchColleges(params: {
     branch?: string;
     category?: string;

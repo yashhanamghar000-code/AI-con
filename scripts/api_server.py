@@ -30,7 +30,7 @@ for p in (str(PROJECT_ROOT), str(SCRIPTS_DIR), str(AGENTS_DIR)):
     if p not in sys.path:
         sys.path.insert(0, p)
 
-from fastapi import FastAPI, HTTPException, Header, Query, Request, status
+from fastapi import Depends, FastAPI, HTTPException, Header, Query, Request, status
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse, JSONResponse, PlainTextResponse
 from fastapi.staticfiles import StaticFiles
@@ -72,7 +72,9 @@ from neev_backend.api.routes import (
     journey_router,
     onboarding_router,
     stream_router,
+    subscription_router,
 )
+from neev_backend.api.dependencies import require_subscription
 
 # Backward-compatible re-exports
 from auth import (  # noqa: E402,F401
@@ -158,7 +160,15 @@ def _uid_from_token(raw: str) -> Optional[str]:
 
 
 app.add_middleware(RateLimitMiddleware, cache_getter=get_cache_service, token_decoder=_uid_from_token)
-app.add_middleware(BodySizeLimitMiddleware, max_bytes=settings.MAX_REQUEST_BYTES)
+app.add_middleware(
+    BodySizeLimitMiddleware,
+    max_bytes=settings.MAX_REQUEST_BYTES,
+    # Only the multipart upload routes get a larger budget (+64 KB for multipart framing).
+    path_limits={
+        "/api/chat/upload-pdf": settings.PDF_UPLOAD_MAX_BYTES + 65_536,
+        "/api/chat/transcribe": settings.AUDIO_UPLOAD_MAX_BYTES + 65_536,
+    },
+)
 app.add_middleware(
     CORSMiddleware,
     allow_origins=settings.CORS_ORIGINS,
@@ -185,6 +195,7 @@ app.include_router(chat_router)
 app.include_router(college_router)
 app.include_router(admin_router)
 app.include_router(journey_router)
+app.include_router(subscription_router)
 
 
 # ---------------------------------------------------------------------------
@@ -204,7 +215,7 @@ class AuditOptionFormRequest(BaseModel):
     options: List[AuditOptionItem] = Field(..., max_length=300)
 
 
-@app.post("/api/audit-option-form", tags=["CAP Tools"])
+@app.post("/api/audit-option-form", tags=["CAP Tools"], dependencies=[Depends(require_subscription)])
 def audit_option_form_endpoint(payload: AuditOptionFormRequest) -> Dict[str, Any]:
     """Audits a drafted CAP Option Form for auto-freeze risks, inversions, and safety gaps."""
     try:

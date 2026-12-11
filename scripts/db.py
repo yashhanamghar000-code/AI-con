@@ -184,6 +184,45 @@ MIGRATIONS = [
             "CREATE INDEX IF NOT EXISTS idx_journey_notif_user ON journey_notifications (user_id, created_at)",
         ],
     ),
+    (
+        5,
+        "subscriptions, payment orders, uploaded PDF documents (paywall + document-grounded chat)",
+        [
+            """CREATE TABLE IF NOT EXISTS subscriptions (
+                id TEXT PRIMARY KEY, user_id TEXT NOT NULL, plan_id TEXT NOT NULL,
+                status TEXT NOT NULL DEFAULT 'active', started_at TEXT NOT NULL, expires_at TEXT NOT NULL,
+                payment_ref TEXT UNIQUE, created_at TEXT NOT NULL)""",
+            "CREATE INDEX IF NOT EXISTS idx_subscriptions_user ON subscriptions (user_id, expires_at)",
+            """CREATE TABLE IF NOT EXISTS payment_orders (
+                order_id TEXT PRIMARY KEY, user_id TEXT NOT NULL, plan_id TEXT NOT NULL,
+                amount_paise INTEGER NOT NULL, currency TEXT NOT NULL DEFAULT 'INR', provider TEXT NOT NULL,
+                status TEXT NOT NULL DEFAULT 'created', payment_ref TEXT, created_at TEXT NOT NULL, paid_at TEXT)""",
+            "CREATE INDEX IF NOT EXISTS idx_payment_orders_user ON payment_orders (user_id, created_at)",
+            """CREATE TABLE IF NOT EXISTS uploaded_documents (
+                doc_id TEXT PRIMARY KEY, user_id TEXT NOT NULL, filename TEXT NOT NULL, page_count INTEGER NOT NULL,
+                doc_type TEXT, summary TEXT, pages TEXT NOT NULL, facts TEXT, char_count INTEGER NOT NULL DEFAULT 0,
+                created_at TEXT NOT NULL)""",
+            "CREATE INDEX IF NOT EXISTS idx_uploaded_docs_user ON uploaded_documents (user_id, created_at)",
+        ],
+        [
+            """CREATE TABLE IF NOT EXISTS subscriptions (
+                id VARCHAR(64) PRIMARY KEY, user_id VARCHAR(64) NOT NULL, plan_id VARCHAR(48) NOT NULL,
+                status VARCHAR(24) NOT NULL DEFAULT 'active', started_at VARCHAR(40) NOT NULL,
+                expires_at VARCHAR(40) NOT NULL, payment_ref VARCHAR(128) UNIQUE, created_at VARCHAR(40) NOT NULL)""",
+            "CREATE INDEX IF NOT EXISTS idx_subscriptions_user ON subscriptions (user_id, expires_at)",
+            """CREATE TABLE IF NOT EXISTS payment_orders (
+                order_id VARCHAR(64) PRIMARY KEY, user_id VARCHAR(64) NOT NULL, plan_id VARCHAR(48) NOT NULL,
+                amount_paise INTEGER NOT NULL, currency VARCHAR(8) NOT NULL DEFAULT 'INR', provider VARCHAR(24) NOT NULL,
+                status VARCHAR(24) NOT NULL DEFAULT 'created', payment_ref VARCHAR(128), created_at VARCHAR(40) NOT NULL,
+                paid_at VARCHAR(40))""",
+            "CREATE INDEX IF NOT EXISTS idx_payment_orders_user ON payment_orders (user_id, created_at)",
+            """CREATE TABLE IF NOT EXISTS uploaded_documents (
+                doc_id VARCHAR(64) PRIMARY KEY, user_id VARCHAR(64) NOT NULL, filename VARCHAR(255) NOT NULL,
+                page_count INTEGER NOT NULL, doc_type VARCHAR(48), summary TEXT, pages TEXT NOT NULL, facts TEXT,
+                char_count INTEGER NOT NULL DEFAULT 0, created_at VARCHAR(40) NOT NULL)""",
+            "CREATE INDEX IF NOT EXISTS idx_uploaded_docs_user ON uploaded_documents (user_id, created_at)",
+        ],
+    ),
 ]
 
 _USER_COLUMNS = "id, name, email, password_hash, created_at, role, token_version, last_login_at, consent_at"
@@ -403,6 +442,7 @@ class DatabaseManager:
                 ("chat_history", "user_id"),
                 ("student_profiles", "user_id"),
                 ("conversation_sessions", "user_id"),
+                ("uploaded_documents", "user_id"),
                 ("users", "id"),
             ):
                 try:
@@ -555,6 +595,107 @@ class DatabaseManager:
             out.append(d)
         return out
 
+    # ---------------------------------------------------------- subscriptions
+    # Payment and subscription rows hold no personal data beyond the user id. They are kept after
+    # account erasure only as long as accounting law requires (see DEPLOYMENT.md), documents are not.
+    def create_subscription(self, sub_id: str, user_id: str, plan_id: str, started_at: str, expires_at: str,
+                            payment_ref: Optional[str]) -> Dict[str, Any]:
+        ph = self.ph
+        self._execute(
+            f"INSERT INTO subscriptions (id, user_id, plan_id, status, started_at, expires_at, payment_ref, created_at) "
+            f"VALUES ({ph}, {ph}, {ph}, 'active', {ph}, {ph}, {ph}, {ph})",
+            (sub_id, user_id, plan_id, started_at, expires_at, payment_ref, _utcnow()),
+        )
+        return self.get_subscription(sub_id)
+
+    def get_subscription(self, sub_id: str) -> Optional[Dict[str, Any]]:
+        return self._fetchone(f"SELECT * FROM subscriptions WHERE id = {self.ph}", (sub_id,))
+
+    def get_subscription_by_payment_ref(self, payment_ref: str) -> Optional[Dict[str, Any]]:
+        return self._fetchone(f"SELECT * FROM subscriptions WHERE payment_ref = {self.ph}", (payment_ref,))
+
+    def get_active_subscription(self, user_id: str, now_iso: str) -> Optional[Dict[str, Any]]:
+        """Latest-expiring active subscription that has not expired at ``now_iso`` (ISO strings sort correctly)."""
+        return self._fetchone(
+            f"SELECT * FROM subscriptions WHERE user_id = {self.ph} AND status = 'active' AND expires_at > {self.ph} "
+            f"ORDER BY expires_at DESC LIMIT 1",
+            (user_id, now_iso),
+        )
+
+    def list_subscriptions(self, user_id: str) -> List[Dict[str, Any]]:
+        return self._fetchall(
+            f"SELECT id, plan_id, status, started_at, expires_at, payment_ref, created_at FROM subscriptions "
+            f"WHERE user_id = {self.ph} ORDER BY created_at DESC",
+            (user_id,),
+        )
+
+    def set_subscription_status(self, user_id: str, status: str, only_status: str = "active") -> int:
+        return self._execute(
+            f"UPDATE subscriptions SET status = {self.ph} WHERE user_id = {self.ph} AND status = {self.ph}",
+            (status, user_id, only_status),
+        )
+
+    def expire_subscriptions(self, user_id: str, now_iso: str) -> int:
+        return self._execute(
+            f"UPDATE subscriptions SET status = 'expired' WHERE user_id = {self.ph} AND status = 'active' "
+            f"AND expires_at <= {self.ph}",
+            (user_id, now_iso),
+        )
+
+    def create_payment_order(self, order_id: str, user_id: str, plan_id: str, amount_paise: int,
+                             currency: str, provider: str) -> None:
+        ph = self.ph
+        self._execute(
+            f"INSERT INTO payment_orders (order_id, user_id, plan_id, amount_paise, currency, provider, status, created_at) "
+            f"VALUES ({ph}, {ph}, {ph}, {ph}, {ph}, {ph}, 'created', {ph})",
+            (order_id, user_id, plan_id, int(amount_paise), currency, provider, _utcnow()),
+        )
+
+    def get_payment_order(self, order_id: str) -> Optional[Dict[str, Any]]:
+        return self._fetchone(f"SELECT * FROM payment_orders WHERE order_id = {self.ph}", (order_id,))
+
+    def mark_payment_order_paid(self, order_id: str, payment_ref: str) -> int:
+        """Atomically move an order from created -> paid. Returns 0 if it was already used (replay)."""
+        return self._execute(
+            f"UPDATE payment_orders SET status = 'paid', payment_ref = {self.ph}, paid_at = {self.ph} "
+            f"WHERE order_id = {self.ph} AND status = 'created'",
+            (payment_ref, _utcnow(), order_id),
+        )
+
+    # ------------------------------------------------------- uploaded documents
+    def save_document(self, doc: Dict[str, Any]) -> None:
+        ph = self.ph
+        self._execute(
+            f"INSERT INTO uploaded_documents (doc_id, user_id, filename, page_count, doc_type, summary, pages, facts, "
+            f"char_count, created_at) VALUES ({ph}, {ph}, {ph}, {ph}, {ph}, {ph}, {ph}, {ph}, {ph}, {ph})",
+            (doc["doc_id"], doc["user_id"], doc["filename"], int(doc["page_count"]), doc.get("doc_type"),
+             doc.get("summary"), json.dumps(doc["pages"], ensure_ascii=False),
+             json.dumps(doc.get("facts") or {}, ensure_ascii=False), int(doc.get("char_count") or 0), _utcnow()),
+        )
+
+    def get_document(self, doc_id: str) -> Optional[Dict[str, Any]]:
+        row = self._fetchone(f"SELECT * FROM uploaded_documents WHERE doc_id = {self.ph}", (doc_id,))
+        if not row:
+            return None
+        for key, default in (("pages", []), ("facts", {})):
+            try:
+                row[key] = json.loads(row.get(key) or "null") or default
+            except (TypeError, ValueError):
+                row[key] = default
+        return row
+
+    def list_documents(self, user_id: str) -> List[Dict[str, Any]]:
+        return self._fetchall(
+            f"SELECT doc_id, filename, page_count, doc_type, summary, char_count, created_at FROM uploaded_documents "
+            f"WHERE user_id = {self.ph} ORDER BY created_at DESC",
+            (user_id,),
+        )
+
+    def delete_document(self, doc_id: str, user_id: str) -> int:
+        return self._execute(
+            f"DELETE FROM uploaded_documents WHERE doc_id = {self.ph} AND user_id = {self.ph}", (doc_id, user_id)
+        )
+
     def export_user_data(self, user_id: str) -> Dict[str, Any]:
         """Everything stored about a user (DPDP data-portability request)."""
         user = self.get_user_by_id(user_id) or {}
@@ -566,6 +707,8 @@ class DatabaseManager:
             "user": user,
             "profile": self.get_student_profile(user_id),
             "chat_history": self.get_chat_history(user_id, limit=100_000),
+            "subscriptions": self.list_subscriptions(user_id),
+            "uploaded_documents": self.list_documents(user_id),
             "exported_at": _utcnow(),
         }
 

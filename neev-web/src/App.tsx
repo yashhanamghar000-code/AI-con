@@ -2,7 +2,10 @@ import { Route, Routes, useLocation } from 'react-router-dom';
 import { AnimatePresence, motion } from 'framer-motion';
 import { useEffect } from 'react';
 import { AppShell } from '@/components/app/Shell';
+import { AccessProvider, RequireAccess } from '@/lib/access';
+import { LanguageProvider } from '@/lib/i18n';
 import { StudentProvider } from '@/lib/StudentContext';
+import Pricing from '@/pages/Pricing';
 import Landing from '@/pages/Landing';
 import Parents from '@/pages/Parents';
 import Auth from '@/pages/Auth';
@@ -37,6 +40,8 @@ export default function App() {
   const location = useLocation();
   const group = location.pathname.startsWith('/app') ? 'app' : location.pathname;
   return (
+    <LanguageProvider>
+    <AccessProvider>
     <StudentProvider>
       <ScrollTop />
       <AnimatePresence mode="wait" initial={false}>
@@ -46,8 +51,11 @@ export default function App() {
             <Route path="/parents" element={<Parents />} />
             <Route path="/login" element={<Auth mode="login" />} />
             <Route path="/signup" element={<Auth mode="signup" />} />
-            <Route path="/onboarding" element={<Onboarding />} />
-            <Route path="/app" element={<AppShell />}>
+            <Route path="/pricing" element={<Pricing />} />
+            <Route path="/subscribe" element={<Pricing />} />
+            {/* Workspace: auth + active subscription required (deep links included) */}
+            <Route path="/onboarding" element={<RequireAccess><Onboarding /></RequireAccess>} />
+            <Route path="/app" element={<RequireAccess><AppShell /></RequireAccess>}>
               <Route index element={<Dashboard />} />
               <Route path="chat" element={<Chat />} />
               <Route path="colleges" element={<Colleges />} />
@@ -62,5 +70,7 @@ export default function App() {
         </motion.div>
       </AnimatePresence>
     </StudentProvider>
+    </AccessProvider>
+    </LanguageProvider>
   );
 }

@@ -20,7 +20,7 @@ from neev_backend.core import metrics
 from neev_backend.core.interfaces.repository_interface import IChatRepository, IProfileRepository, IUserRepository
 from neev_backend.core.interfaces.auth_interface import ITokenProvider
 from neev_backend.core.interfaces.chat_interface import IContextBuilder
-from neev_backend.services.chat import guardrails
+from neev_backend.services.chat import guardrails, i18n
 
 logger = logging.getLogger("neev.chat")
 GUEST_ID = "guest"
@@ -117,8 +117,14 @@ def _build_structured_answer(
     display_text: str,
     query: str,
     student_context: Optional[Dict[str, Any]] = None,
+    language: str = "en",
 ) -> Dict[str, Any]:
-    """Produce a consistent structured answer envelope for both Web and Expo Mobile UIs."""
+    """Produce a consistent structured answer envelope for both Web and Expo Mobile UIs.
+
+    Fixed strings (title, summary, headings, follow-ups, disclaimer) follow ``language``; college
+    names, institute codes and DTE choice codes stay exactly as in the official records.
+    """
+    lang = i18n.normalize_language(language)
     r = res if isinstance(res, dict) else {}
     shortlist = r.get("shortlist") or []
     intent = r.get("intent") or "info"
@@ -154,20 +160,25 @@ def _build_structured_answer(
 
     # Title & concise headline summary
     if shortlist:
-        title = r.get("matched_college") or f"Verified Shortlist ({len(shortlist)} Institutes)"
-        summary = (
-            f"Found {len(shortlist)} matching institutes"
-            + (f" in {loc}" if loc else "")
-            + (f" for {float(pct):.2f}%ile" if pct is not None else "")
-            + (f" ({cat})" if cat else "")
-            + f" — {tier_summary['reach']} Reach, {tier_summary['target']} Target, {tier_summary['safety']} Safety."
+        matched = r.get("matched_college")
+        # The orchestrator's generic "Multiple Colleges (N institutes in X)" label is English UI copy:
+        # localise it. A real institute name is kept as-is (names are never translated).
+        if matched and lang != "en" and str(matched).startswith("Multiple Colleges"):
+            matched = None
+        title = matched or i18n.t("shortlist_title", lang, n=len(shortlist))
+        summary = i18n.t(
+            "shortlist_summary", lang, n=len(shortlist),
+            loc=i18n.t("in_loc", lang, loc=loc) if loc else "",
+            pct=i18n.t("for_pct", lang, pct=f"{float(pct):.2f}") if pct is not None else "",
+            cat=f" ({cat})" if cat else "",
+            reach=tier_summary["reach"], target=tier_summary["target"], safety=tier_summary["safety"],
         )
     elif r.get("matched_college"):
         title = r["matched_college"]
         summary = display_text.splitlines()[0].lstrip("# ").strip() if display_text else title
     else:
-        title = "Neev AI Guidance"
-        summary = display_text.splitlines()[0].lstrip("# ").strip() if display_text else "Response ready."
+        title = i18n.t("guidance_title", lang)
+        summary = display_text.splitlines()[0].lstrip("# ").strip() if display_text else i18n.t("response_ready", lang)
 
     # Build clean structured sections from display_text (excluding giant pipe tables if shortlist cards exist)
     sections: List[Dict[str, Any]] = []
@@ -182,13 +193,13 @@ def _build_structured_answer(
             continue
         if line.startswith("#"):
             if current_items:
-                sections.append({"heading": current_heading, "items": current_items})
+                sections.append({"heading": i18n.heading(current_heading, lang), "items": current_items})
                 current_items = []
             current_heading = line.lstrip("# ").strip()
             continue
         if line.startswith("**") and line.endswith("**") and len(line) < 60:
             if current_items:
-                sections.append({"heading": current_heading, "items": current_items})
+                sections.append({"heading": i18n.heading(current_heading, lang), "items": current_items})
                 current_items = []
             current_heading = line.strip("* ").strip()
             continue
@@ -198,39 +209,23 @@ def _build_structured_answer(
             current_items.append(cleaned)
 
     if current_items:
-        sections.append({"heading": current_heading, "items": current_items})
+        sections.append({"heading": i18n.heading(current_heading, lang), "items": current_items})
 
     # Follow-up prompts tailored to response type
     if shortlist:
-        follow_ups = [
-            "Show 6-year cutoff trends",
-            "Rank these by ROI",
-            "Compare top 2 options",
-            "Audit my option form",
-        ]
+        follow_ups = i18n.follow_ups("shortlist", lang)
     elif status_val == "needs_clarification":
-        follow_ups = [
-            "Suggest Pune Computer colleges for my percentile",
-            "Compare COEP vs PICT for Computer Engineering",
-            "Explain CAP Round 1 Freeze vs Float rules",
-        ]
+        follow_ups = i18n.follow_ups("clarify", lang)
     else:
-        follow_ups = [
-            "Show multi-year cutoff trend",
-            "Suggest similar colleges in my percentile range",
-            "Show fee concessions and documents needed",
-        ]
+        follow_ups = i18n.follow_ups("default", lang)
 
-    citations = r.get("citations") or [
-        "Maharashtra State CET Cell Official CAP Cutoff Bulletins",
-        "Fee Regulating Authority (FRA) Maharashtra & NIRF Disclosures",
-    ]
-    warnings = r.get("warnings") or [
-        "Decision-support estimates grounded in historical CAP records; not an admission guarantee."
-    ]
+    citations = r.get("citations") or i18n.default_citations(lang)
+    warnings = r.get("warnings") or [i18n.t("disclaimer", lang)]
+    disclaimer = warnings[0] if lang == "en" or r.get("warnings") is None else i18n.t("disclaimer", lang)
 
     return {
         "format_version": "2.0",
+        "language": lang,
         "intent": intent,
         "status": status_val,
         "title": title,
@@ -239,7 +234,7 @@ def _build_structured_answer(
         "tier_summary": tier_summary if shortlist else None,
         "sections": sections[:8],
         "citations": citations,
-        "disclaimer": warnings[0],
+        "disclaimer": disclaimer,
         "follow_ups": follow_ups,
     }
 
@@ -261,6 +256,7 @@ class ChatService:
         context_builder: IContextBuilder,
         orchestrator=None,
         cache=None,
+        document_service=None,
     ):
         self.chat_repo = chat_repo
         self.profile_repo = profile_repo
@@ -269,6 +265,7 @@ class ChatService:
         self.context_builder = context_builder
         self._orchestrator = orchestrator
         self._cache = cache
+        self.document_service = document_service
         self._orchestrator_lock = threading.Lock()
         self._init_lock = threading.Lock()
 
@@ -366,8 +363,15 @@ class ChatService:
         raw_token: Optional[str] = None,
         session_id: Optional[str] = None,
         claims: Optional[Dict[str, Any]] = None,
+        language: str = "en",
+        uploaded_doc_id: Optional[str] = None,
     ) -> Dict[str, Any]:
         """Answer a chat query.
+
+        ``language`` (en | mr | hi) localises the structured answer and, when an LLM is available,
+        the answer text. ``uploaded_doc_id`` grounds the answer on a PDF the caller uploaded: its
+        facts (e.g. scorecard percentile/category) override the stored profile for this answer and
+        its matching lines are cited as ``[Uploaded PDF: <file>, p.<N>]``.
 
         Identity comes ONLY from a verified token; a client-supplied ``user_id``
         is never trusted. Unauthenticated callers are guests: no profile is
@@ -379,13 +383,25 @@ class ChatService:
         effective_uid = claims["sub"] if claims else GUEST_ID
 
         # Input guardrails run before anything is logged, persisted, or sent to the LLM.
-        verdict = guardrails.check_input(query, max_chars=settings.CHAT_MAX_QUERY_CHARS)
+        lang = i18n.normalize_language(language)
+        verdict = guardrails.check_input(query, max_chars=settings.CHAT_MAX_QUERY_CHARS, language=lang)
         clean_query = verdict.sanitized_query  # PII-redacted, normalised
         if not clean_query:
             from neev_backend.core.exceptions import ValidationError
             raise ValidationError("Empty query provided.")
         if not verdict.allowed:
-            return self._guardrail_reply(verdict, effective_uid, is_authenticated)
+            return self._guardrail_reply(verdict, effective_uid, is_authenticated, lang)
+
+        # Marathi / Hindi / Hinglish vocabulary -> English keywords for the CAP pipeline.
+        pipeline_query = i18n.normalize_query(clean_query)
+
+        pdf = None
+        if uploaded_doc_id:
+            if not (is_authenticated and self.document_service):
+                from neev_backend.core.exceptions import AuthenticationError
+                raise AuthenticationError("Log in to ask questions about an uploaded PDF.")
+            doc = self.document_service.get_for_user(uploaded_doc_id, effective_uid)
+            pdf = self.document_service.grounding(doc, f"{clean_query} {pipeline_query}")
 
         memory_sid = effective_uid if is_authenticated else (
             f"anon:{session_id}" if session_id else f"anon:{uuid.uuid4().hex}"
@@ -419,6 +435,22 @@ class ChatService:
                 logger.warning("Student context unavailable: %s", e)
             self.chat_repo.add_message(user_id=effective_uid, role="user", content=clean_query)
 
+        pdf_profile_applied = False
+        if pdf:
+            # The uploaded PDF is the most specific source for this answer: its scorecard facts win.
+            facts = pdf["facts"]
+            student_context = dict(student_context or {"user_id": effective_uid})
+            if facts.get("percentile") is not None:
+                student_context["percentile"] = student_context["percentage"] = float(facts["percentile"])
+                pdf_profile_applied = True
+            if facts.get("category"):
+                student_context["category"] = facts["category"]
+                pdf_profile_applied = True
+            student_context["uploaded_document_evidence"] = pdf["evidence"]
+        if lang != "en":
+            student_context = dict(student_context or {"user_id": effective_uid})
+            student_context["response_language"] = lang
+
         res: Optional[Dict[str, Any]] = None
         status_val = "answered"
         matched_college = None
@@ -432,7 +464,7 @@ class ChatService:
 
         if self.orchestrator:
             try:
-                res = self._run_orchestrator(clean_query, student_context, memory_sid, effective_uid)
+                res = self._run_orchestrator(pipeline_query, student_context, memory_sid, effective_uid)
                 status_val = res.get("status", "answered")
                 matched_college = res.get("matched_college")
                 evidence = res.get("evidence", "")
@@ -496,12 +528,30 @@ class ChatService:
             if offer_pdf:
                 pdf_url = f"/api/chat/pdf/{report_id}"
 
+        if pdf:
+            display_text, status_val = self._compose_pdf_answer(pdf, res, display_text, status_val, lang,
+                                                                pdf_profile_applied)
+            evidence = f"{evidence}\n{pdf['evidence']}".strip()
+
         out = guardrails.check_output(display_text, evidence=evidence, question=clean_query)
         display_text = out.text
         if verdict.notices:
             display_text = "\n\n".join([*verdict.notices, display_text])
 
-        structured_answer = _build_structured_answer(res, display_text, clean_query, student_context=student_context)
+        structured_answer = _build_structured_answer(res, display_text, clean_query, student_context=student_context,
+                                                     language=lang)
+        if pdf:
+            pdf_cites = [f"Uploaded PDF: {pdf['filename']}" + (
+                f" (p.{', p.'.join(str(n) for n in pdf['pages_cited'])})" if pdf["pages_cited"] else "")]
+            structured_answer["citations"] = pdf_cites + list(structured_answer.get("citations") or [])
+            structured_answer["document"] = {"doc_id": pdf["doc_id"], "filename": pdf["filename"],
+                                             "doc_type": pdf["doc_type"], "pages_cited": pdf["pages_cited"]}
+            structured_answer["grounded_on_pdf"] = True
+            if not shortlist_data:
+                structured_answer["title"] = i18n.t("pdf_title", lang)
+                structured_answer["follow_ups"] = i18n.follow_ups("pdf", lang)
+        if lang != "en" and i18n.t("translation_note", lang) and not (isinstance(res, dict) and res.get("answer_source") == "llm"):
+            structured_answer["translation_note"] = i18n.t("translation_note", lang)
         if out.flags or verdict.pii_types:
             structured_answer["guardrails"] = {"output": out.flags, "input_pii_redacted": verdict.pii_types}
 
@@ -534,7 +584,52 @@ class ChatService:
             "shortlist": shortlist_data,
             "student_context_applied": bool(student_context),
             "personalized_for": student_context.get("name") if student_context else None,
+            "language": lang,
+            "uploaded_doc_id": pdf["doc_id"] if pdf else None,
         }
+
+    # -------------------------------------------------------- PDF grounding
+    @staticmethod
+    def _compose_pdf_answer(pdf: Dict[str, Any], res: Optional[Dict[str, Any]], cap_text: str, status_val: str,
+                            lang: str, profile_applied: bool):
+        """PDF facts and matching lines first (each cited by page), then verified CAP records if relevant.
+
+        When an LLM already wrote the answer from the combined evidence (it cites [Uploaded PDF: …]),
+        that answer is kept and only the facts block is added.
+        """
+        cite = pdf["cite"]
+        name = pdf["filename"]
+        lines: List[str] = [f"### {i18n.t('pdf_heading', lang, name=name)}"]
+        if pdf.get("summary"):
+            lines.append(f"- {pdf['summary']}")
+        facts, fact_pages = pdf["facts"], pdf["fact_pages"]
+        fact_rows = []
+        for key in ("exam", "percentile", "category", "merit_number"):
+            if facts.get(key) is not None:
+                fact_rows.append(f"- {i18n.t('fact_' + key, lang)}: {facts[key]} {cite(fact_pages.get(key))}")
+        for key in ("choice_codes", "institute_codes", "fee_amounts"):
+            vals = facts.get(key) or []
+            if vals:
+                shown = ", ".join(vals[:12]) + (" …" if len(vals) > 12 else "")
+                fact_rows.append(f"- {i18n.t('fact_' + key, lang)} ({len(vals)}): {shown} {cite(None)}")
+        if fact_rows:
+            lines += ["", f"**{i18n.t('pdf_facts', lang)}**", *fact_rows]
+        if profile_applied:
+            lines += ["", f"_{i18n.t('pdf_applied', lang)}_"]
+
+        llm_used_pdf = isinstance(res, dict) and res.get("answer_source") == "llm" and "[Uploaded PDF" in (cap_text or "")
+        if not llm_used_pdf:
+            if pdf["snippets"]:
+                lines += ["", f"**{i18n.t('pdf_lines', lang)}**"]
+                lines += [f"- {s['text']} {cite(s['page'])}" for s in pdf["snippets"]]
+            elif not fact_rows:
+                lines += ["", i18n.t("pdf_none", lang, name=name)]
+
+        cap_useful = isinstance(res, dict) and status_val not in ("needs_clarification", "error", "timeout",
+                                                                  "unavailable", "out_of_scope") and bool(cap_text)
+        if cap_useful:
+            lines += ["", f"### {i18n.t('cap_heading', lang)}", cap_text]
+        return "\n".join(lines), (status_val if cap_useful else "answered")
 
     # ------------------------------------------------------------ guardrails
     def _guard_llm_answer(self, llm_answer: str, res: Dict[str, Any], question: str,
@@ -554,7 +649,7 @@ class ChatService:
             return _format_evidence_as_answer(res, student_context=student_context)
         return guardrails.PROMPT_LEAK_RESPONSE
 
-    def _guardrail_reply(self, verdict, effective_uid: str, is_authenticated: bool) -> Dict[str, Any]:
+    def _guardrail_reply(self, verdict, effective_uid: str, is_authenticated: bool, lang: str = "en") -> Dict[str, Any]:
         """Envelope for a refused/redirected query, same shape as a normal answer."""
         category = verdict.category or "blocked"
         if is_authenticated and category == "crisis":
@@ -567,11 +662,10 @@ class ChatService:
                 logger.warning("Could not persist crisis exchange: %s", e)
         metrics.inc("neev_chat_requests_total", {"status": f"guardrail_{category}", "intent": "guardrail",
                                                  "authenticated": str(is_authenticated).lower()})
-        follow_ups = ["Suggest colleges for my percentile", "Explain the CAP round process",
-                      "Which documents do I need for CAP?"]
+        follow_ups = i18n.follow_ups("guardrail", lang)
         structured = {
-            "format_version": "2.0", "intent": "guardrail", "status": f"guardrail_{category}",
-            "title": "Neev AI Guidance", "summary": verdict.response.splitlines()[0],
+            "format_version": "2.0", "language": lang, "intent": "guardrail", "status": f"guardrail_{category}",
+            "title": i18n.t("guidance_title", lang), "summary": verdict.response.splitlines()[0],
             "profile_applied": {}, "tier_summary": None,
             "sections": [{"heading": "Overview", "items": [l.lstrip("-• ").strip() for l in verdict.response.splitlines() if l.strip()]}],
             "citations": [], "disclaimer": "", "follow_ups": [] if category == "crisis" else follow_ups,
@@ -582,15 +676,20 @@ class ChatService:
             "query_type": "guardrail", "matched_college": None, "total_matches": 0, "candidates": [],
             "message": verdict.response, "structured_answer": structured, "raw_evidence": "",
             "offer_pdf": False, "pdf_url": None, "shortlist": [], "student_context_applied": False,
-            "personalized_for": None,
+            "personalized_for": None, "language": lang, "uploaded_doc_id": None,
         }
 
-    def get_shortlist_pdf(self, report_id: str) -> Optional[bytes]:
-        """Render the PDF for a report id issued by ``answer_query`` (unguessable, TTL-bound)."""
+    def get_shortlist_pdf(self, report_id: str, owner: Optional[str] = None) -> Optional[bytes]:
+        """Render the PDF for a report id issued by ``answer_query`` (unguessable, TTL-bound).
+
+        With ``owner`` set, only the user the report was issued to can download it.
+        """
         if not report_id or len(report_id) < 16:
             return None
         entry = self.cache.get(f"report:{report_id}")
         if not entry or not entry.get("shortlist"):
+            return None
+        if owner is not None and entry.get("owner") != owner:
             return None
         try:
             from scripts.pdf_generator import generate_college_list_pdf

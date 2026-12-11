@@ -22,6 +22,8 @@ from neev_backend.services.cutoff.resolver_service import CollegeResolverService
 from neev_backend.services.chat.context_builder import StudentContextBuilder
 from neev_backend.services.chat.chat_service import ChatService
 from neev_backend.services.notifications.email_service import EmailService
+from neev_backend.services.subscription.subscription_service import SubscriptionService
+from neev_backend.services.documents.pdf_service import DocumentService
 
 class Container:
     """Centralized Dependency Injection Container for Neev Platform."""
@@ -53,6 +55,9 @@ class Container:
             stream_engine=self.stream_engine
         )
 
+        self.subscription_service = SubscriptionService(self.db_manager)
+        self.document_service = DocumentService(self.db_manager)
+
         self.cutoff_service = CutoffService()
         self.resolver_service = CollegeResolverService()
 
@@ -62,7 +67,8 @@ class Container:
             profile_repo=self.profile_repo,
             user_repo=self.user_repo,
             token_provider=self.token_provider,
-            context_builder=self.context_builder
+            context_builder=self.context_builder,
+            document_service=self.document_service,
         )
 
 # Global default container instance

@@ -1,15 +1,15 @@
 # -*- coding: utf-8 -*-
-"""Journey API: public official-event feed, per-user checklist and notifications, admin ingestion."""
+"""Journey API: official-event feed, per-user checklist and notifications, admin ingestion (subscribers only)."""
 from typing import Optional
 
 from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel, Field
 
-from neev_backend.api.dependencies import Principal, require_roles, require_user
+from neev_backend.api.dependencies import Principal, require_roles, require_subscription, require_user
 from neev_backend.container import container
 from neev_backend.services.journey.journey_service import JourneyError, JourneyService
 
-router = APIRouter(prefix="/api/journey", tags=["Journey"])
+router = APIRouter(prefix="/api/journey", tags=["Journey"], dependencies=[Depends(require_subscription)])
 
 
 def _svc() -> JourneyService:
@@ -34,7 +34,7 @@ class EventIn(BaseModel):
 
 @router.get("/events")
 def events(cycle_year: Optional[str] = None):
-    """Public. Official events with source, last-verified time and an honest verification state."""
+    """Official events with source, last-verified time and an honest verification state."""
     return {"success": True, **_svc().list_events(cycle_year)}
 
 

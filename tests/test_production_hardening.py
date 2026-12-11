@@ -112,8 +112,15 @@ class TestTokens(_Base):
 
 
 class TestTenantIsolation(_Base):
+    @staticmethod
+    def subscribe(*users):
+        # Product endpoints are subscription-gated (402); tenant isolation is tested for paying users.
+        for u in users:
+            container.subscription_service.grant(u["user"]["id"], "monthly", granted_by="test")
+
     def test_profile_and_history_require_owner(self):
         a, b = self.register("alice"), self.register("bob")
+        self.subscribe(a, b)
         a_id = a["user"]["id"]
         save = self.client.post("/api/onboarding/save", headers=self.bearer(a["token"]),
                                 json={"user_id": b["user"]["id"], "personal_info": {"fullName": "Alice"}})
@@ -128,24 +135,31 @@ class TestTenantIsolation(_Base):
         self.assertEqual(self.client.get(f"/api/chat/history/{a_id}").status_code, 401)
         self.assertEqual(self.client.get(f"/api/chat/history/{a_id}", headers=self.bearer(b["token"])).status_code, 403)
 
-    def test_guest_endpoints_are_harmless(self):
-        self.assertEqual(self.client.get("/api/onboarding/profile/guest").json()["is_new_profile"], True)
+    def test_guest_endpoints_are_locked(self):
+        # No anonymous access to product data any more: login + subscription are required.
+        self.assertEqual(self.client.get("/api/onboarding/profile/guest").status_code, 401)
         r = self.client.post("/api/onboarding/save", json={"user_id": "guest", "current_step": 2})
-        self.assertEqual(r.json()["persisted"], False)
-        self.assertEqual(self.client.get("/api/chat/history/guest").json()["history"], [])
+        self.assertEqual(r.status_code, 401)
+        self.assertEqual(self.client.get("/api/chat/history/guest").status_code, 401)
 
     def test_invalid_token_is_rejected_not_downgraded(self):
         r = self.client.get("/api/onboarding/profile/guest", headers=self.bearer("garbage.token.value"))
         self.assertEqual(r.status_code, 401)
 
     def test_pdf_reports_use_unguessable_ids(self):
-        self.assertEqual(self.client.get("/api/chat/pdf/user_demo").status_code, 404)
+        owner, other = self.register("pdfowner"), self.register("pdfother")
+        self.subscribe(owner, other)
+        self.assertEqual(self.client.get("/api/chat/pdf/abcdefghijklmnopqrstuvwx").status_code, 401)
+        self.assertEqual(self.client.get("/api/chat/pdf/user_demo", headers=self.bearer(owner["token"])).status_code, 404)
         container.chat_service.cache.set("report:abcdefghijklmnopqrstuvwx", {
-            "owner": "x", "query": "Test", "user_context": {},
+            "owner": owner["user"]["id"], "query": "Test", "user_context": {},
             "shortlist": [{"institute_code": "06006", "institute_name": "COEP", "branch": "Computer Engineering",
                            "closing_percentile": 99.5, "tier": "reach"}],
         }, ttl_seconds=60)
-        r = self.client.get("/api/chat/pdf/abcdefghijklmnopqrstuvwx")
+        self.assertEqual(self.client.get("/api/chat/pdf/abcdefghijklmnopqrstuvwx",
+                                         headers=self.bearer(other["token"])).status_code, 404,
+                         "reports are bound to the user they were issued to")
+        r = self.client.get("/api/chat/pdf/abcdefghijklmnopqrstuvwx", headers=self.bearer(owner["token"]))
         self.assertEqual(r.status_code, 200)
         self.assertEqual(r.headers["content-type"], "application/pdf")
 

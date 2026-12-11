@@ -45,8 +45,12 @@ class JourneyUI(unittest.TestCase):
         self.assertNotIn("CAP_STAGES", j)
         self.assertNotRegex(j, r"state:\s*'(done|current|upcoming)'")
         self.assertIn("api.journeyEvents", j)
-        self.assertIn("Date not published", j)
-        self.assertIn("last verified", j)
+        # Honest-UX copy is localised: the page uses the keys, the dictionary carries the wording.
+        strings = read("lib/strings.ts")
+        self.assertIn("t('journey.noDate')", j)
+        self.assertIn("t('journey.verified'", j)
+        self.assertIn("Date not published", strings)
+        self.assertIn("Last verified", strings)
         self.assertIn("not dated", j)
 
     def test_checklist_is_server_backed_and_separate_from_events(self):

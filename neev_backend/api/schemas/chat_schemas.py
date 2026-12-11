@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-from typing import Any, Dict, List, Optional
+from typing import Any, Dict, List, Literal, Optional
 
 from pydantic import BaseModel, Field
 
@@ -12,6 +12,10 @@ class ChatRequest(BaseModel):
     session_id: Optional[str] = Field(None, max_length=64, pattern=r"^[A-Za-z0-9_-]*$")
     stream: Optional[str] = None
     category: Optional[str] = None
+    # Answer language: English, Marathi or Hindi. College names and DTE codes always stay in English.
+    language: Literal["en", "mr", "hi"] = "en"
+    # Ground the answer on a PDF the caller uploaded via POST /api/chat/upload-pdf.
+    uploaded_doc_id: Optional[str] = Field(None, max_length=64, pattern=r"^doc_[A-Za-z0-9_-]+$")
 
 
 class ChatResponse(BaseModel):

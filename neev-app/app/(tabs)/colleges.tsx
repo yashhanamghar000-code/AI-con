@@ -5,6 +5,8 @@ import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, TextInput, 
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Theme, tierColors, type Tier } from '@/constants/Theme';
 import { api, normalizeCollegeItem, type CollegeItem } from '@/lib/api';
+import { ConnectionBanner } from '@/components/ConnectionBanner';
+import { useLanguage } from '@/lib/i18n';
 import { useStudent } from '@/lib/StudentContext';
 
 type Filter = 'all' | Tier;
@@ -23,6 +25,7 @@ export default function MobileCollegesScreen() {
   const [items, setItems] = useState<CollegeItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [err, setErr] = useState<string | null>(null);
+  const { t, tierLabel } = useLanguage();
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -59,17 +62,18 @@ export default function MobileCollegesScreen() {
 
   return (
     <SafeAreaView style={styles.safe} edges={['top']}>
+      <ConnectionBanner />
       <ScrollView contentContainerStyle={styles.container} showsVerticalScrollIndicator={false}>
-        <Text style={styles.title}>College Explorer</Text>
+        <Text style={styles.title}>{t('col.title')}</Text>
         <Text style={styles.sub}>
-          {filtered.length} verified colleges · {branch} · {city} · {profile.category}
+          {t('col.count', { n: filtered.length })} · {branch} · {city} · {profile.category}
         </Text>
 
         <TextInput
           style={styles.searchInput}
           value={query}
           onChangeText={setQuery}
-          placeholder="Search college name or DTE code…"
+          placeholder={t('col.search')}
           placeholderTextColor={Theme.muted}
         />
 
@@ -90,27 +94,29 @@ export default function MobileCollegesScreen() {
         </ScrollView>
 
         <View style={styles.segRow}>
-          {(['all', 'reach', 'match', 'safe'] as Filter[]).map((t) => (
-            <Pressable key={t} style={[styles.segBtn, filter === t && styles.segBtnOn]} onPress={() => setFilter(t)}>
-              <Text style={[styles.segText, filter === t && styles.segTextOn]}>{t.toUpperCase()}</Text>
+          {(['all', 'reach', 'match', 'safe'] as Filter[]).map((f) => (
+            <Pressable key={f} style={[styles.segBtn, filter === f && styles.segBtnOn]} onPress={() => setFilter(f)}>
+              <Text style={[styles.segText, filter === f && styles.segTextOn]} numberOfLines={1}>
+                {f === 'all' ? t('tier.all') : tierLabel(f)}
+              </Text>
             </Pressable>
           ))}
         </View>
 
         {err ? (
           <View style={styles.errBox}>
-            <Text style={styles.errTitle}>Backend Unreachable</Text>
+            <Text style={styles.errTitle}>{t('col.unreachable')}</Text>
             <Text style={styles.errBody}>{err}</Text>
             <Pressable style={styles.darkBtn} onPress={load}>
-              <Text style={styles.darkBtnText}>Retry</Text>
+              <Text style={styles.darkBtnText}>{t('common.retry')}</Text>
             </Pressable>
           </View>
         ) : loading ? (
           <ActivityIndicator size="large" color={Theme.ink} style={{ marginTop: 40 }} />
         ) : filtered.length === 0 ? (
           <View style={styles.emptyBox}>
-            <Text style={styles.emptyTitle}>No matching colleges</Text>
-            <Text style={styles.sub}>Try selecting Anywhere in Maharashtra or clearing search.</Text>
+            <Text style={styles.emptyTitle}>{t('col.none')}</Text>
+            <Text style={styles.sub}>{t('col.noneHint')}</Text>
           </View>
         ) : (
           filtered.map((c) => {
@@ -122,7 +128,7 @@ export default function MobileCollegesScreen() {
                 <View style={styles.rowBetween}>
                   <View style={styles.rowGap}>
                     <View style={[styles.badge, { backgroundColor: tc.bg }]}>
-                      <Text style={[styles.badgeText, { color: tc.fg }]}>{tc.label}</Text>
+                      <Text style={[styles.badgeText, { color: tc.fg }]}>{tierLabel(c.tier)}</Text>
                     </View>
                     <Text style={styles.codeBadge}>{c.institute_code}</Text>
                     {c.choice_code && <Text style={styles.choiceBadge}>CAP {c.choice_code}</Text>}
@@ -157,7 +163,7 @@ export default function MobileCollegesScreen() {
                 <View style={styles.cutoffBox}>
                   <View style={{ flex: 1 }}>
                     <Text style={styles.mono}>
-                      {c.prediction?.status === 'ok' ? `PREDICTED CUTOFF ${c.prediction.target_cycle ?? ''}` : 'PREDICTION UNAVAILABLE'}
+                      {c.prediction?.status === 'ok' ? `PREDICTED CUTOFF ${c.prediction.target_cycle ?? ''}` : tierLabel('unavailable')}
                     </Text>
                     {c.prediction?.status === 'ok' && c.prediction.predicted_cutoff != null ? (
                       <Text style={styles.pctVal}>~{c.prediction.predicted_cutoff.toFixed(2)}%</Text>
@@ -181,14 +187,14 @@ export default function MobileCollegesScreen() {
                       router.push(`/compare?codes=${second ? `${c.institute_code},${second}` : c.institute_code}`);
                     }}
                   >
-                    <Text style={styles.outlineText}>Compare</Text>
+                    <Text style={styles.outlineText}>{t('common.compare')}</Text>
                   </Pressable>
                   <Pressable
                     style={[styles.darkBtn, { flex: 1, alignItems: 'center' }, listed && { backgroundColor: Theme.volt }]}
                     onPress={() => toggleShortlist(c.institute_code)}
                   >
                     <Text style={[styles.darkBtnText, listed && { color: Theme.ink }]}>
-                      {listed ? 'Shortlisted ✓' : 'Shortlist'}
+                      {listed ? t('common.shortlisted') : t('common.shortlist')}
                     </Text>
                   </Pressable>
                 </View>

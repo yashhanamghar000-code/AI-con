@@ -6,7 +6,8 @@ metadata:
   namespace: neev
   annotations:
     cert-manager.io/cluster-issuer: letsencrypt
-    nginx.ingress.kubernetes.io/proxy-body-size: "1m"
+    # 11m for PDF/voice uploads; the API itself still caps every other route at MAX_REQUEST_BYTES (1 MB).
+    nginx.ingress.kubernetes.io/proxy-body-size: "11m"
     nginx.ingress.kubernetes.io/proxy-read-timeout: "180"
     nginx.ingress.kubernetes.io/proxy-buffering: "off"   # SSE progress streaming
     nginx.ingress.kubernetes.io/ssl-redirect: "true"

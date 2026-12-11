@@ -60,7 +60,7 @@ class TestUISeparationAndChatFormat(unittest.TestCase):
     def test_03_chat_returns_structured_answer_for_multi_college_and_single_college(self):
         d1 = send_chat_message(
             ChatRequest(query="Suggest Computer Engineering colleges in Pune for 94.5 percentile OPEN", user_id="test_fmt_user"),
-            principal=None,  # guest
+            principal=Principal(user_id="test_fmt_user"),  # route is subscription-gated; identity without stored profile
             chat_service=container.chat_service,
         )
         self.assertTrue(d1["success"])
@@ -74,7 +74,7 @@ class TestUISeparationAndChatFormat(unittest.TestCase):
 
         d2 = send_chat_message(
             ChatRequest(query="What is the Computer Engineering cutoff for COEP Pune?", user_id="test_fmt_user"),
-            principal=None,  # guest
+            principal=Principal(user_id="test_fmt_user"),  # route is subscription-gated; identity without stored profile
             chat_service=container.chat_service,
         )
         self.assertTrue(d2["success"])

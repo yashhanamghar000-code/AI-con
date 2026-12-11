@@ -6,6 +6,8 @@ import { Chip, ProgressBar } from '@/components/ui/atoms';
 import { Icon } from '@/components/ui/Icon';
 import { useStudent } from '@/lib/StudentContext';
 import { api, session } from '@/lib/api';
+import { useAccess } from '@/lib/access';
+import { LanguageSwitcher, useLanguage } from '@/lib/i18n';
 
 const CATEGORIES = ['OPEN', 'OBC', 'SC', 'ST', 'EWS', 'TFWS', 'SEBC', 'VJ/DT-NT(A)', 'NT(B)', 'NT(C)'];
 const BRANCHES = [
@@ -21,7 +23,10 @@ const LOCATIONS = ['Pune', 'Mumbai', 'Nagpur', 'Nashik', 'Aurangabad', 'Anywhere
 export default function Profile() {
   const nav = useNavigate();
   const user = session.user;
-  const { profile, completion, updateProfile, refreshProfile } = useStudent();
+  const { profile, completion, updateProfile } = useStudent();
+  const { t } = useLanguage();
+  const { subscription } = useAccess();
+  const sub = subscription?.subscription;
 
   const [name, setName] = useState(profile.name || user?.name || '');
   const [percentile, setPercentile] = useState(profile.percentile != null ? String(profile.percentile) : '');
@@ -51,15 +56,15 @@ export default function Profile() {
     try {
       await updateProfile({
         user_id: session.userId,
-        name: name.trim() || 'Student',
+        name: name.trim() || t('home.student'),
         percentile: numPct != null && !Number.isNaN(numPct) ? numPct : null,
         category,
         branches,
         locations,
-        district: locations[0] === 'Anywhere in Maharashtra' ? 'Maharashtra' : locations[0] || 'Pune',
+        district: locations[0] === 'Anywhere in Maharashtra' ? 'Maharashtra' : locations[0] || '',
         is_confirmed: true,
       });
-      setSavedMsg('Profile saved & synced.');
+      setSavedMsg(t('profile.saved'));
     } finally {
       setSaving(false);
     }
@@ -72,17 +77,31 @@ export default function Profile() {
           {initials}
         </span>
         <div className="flex flex-1 flex-col gap-1.5">
-          <h1 className="text-h3">{name || 'Your Student Profile'}</h1>
+          <h1 className="text-h3">{name || t('profile.title')}</h1>
           <ProgressBar value={completion} className="max-w-xs" />
           <p className="text-body-xs text-muted">
-            Profile {Math.round(completion * 100)}% complete · {user?.email || 'Local workspace'}
+            {t('profile.complete', { n: Math.round(completion * 100) })} · {user?.email}
           </p>
         </div>
+        <LanguageSwitcher />
       </header>
 
+      <section className="flex flex-wrap items-center justify-between gap-3 rounded-20 border border-line bg-white p-5">
+        <div>
+          <p className="font-mono text-mono-s uppercase text-iris">{t('profile.plan')}</p>
+          {sub ? (
+            <p className="text-body-s text-ink">
+              <strong>{sub.plan_name}</strong> · {t('pay.activeUntil', { plan: sub.plan_name, date: new Date(sub.expires_at).toLocaleDateString('en-IN') })} · {t('pay.daysLeft', { n: sub.days_left })}
+            </p>
+          ) : (
+            <p className="text-body-s text-muted">{subscription?.active ? '✓' : t('pay.notActive')}</p>
+          )}
+        </div>
+        <Button variant="outline" size="M" to="/pricing">{t('profile.managePlan')}</Button>
+      </section>
       <form onSubmit={save} className="grid gap-5 lg:grid-cols-12">
         <section className="flex flex-col gap-4 rounded-lg border border-line bg-white p-5 lg:col-span-6">
-          <p className="font-mono text-mono-s uppercase text-iris">Academic &amp; Eligibility</p>
+          <p className="font-mono text-mono-s uppercase text-iris">{t('profile.academic')}</p>
           <label className="flex flex-col gap-1 text-label-m">
             Full Name
             <input
@@ -119,7 +138,7 @@ export default function Profile() {
 
         <section className="flex flex-col gap-5 rounded-lg border border-line bg-white p-5 lg:col-span-6">
           <div className="flex flex-col gap-2">
-            <h2 className="font-mono text-mono-s uppercase text-iris">Preferred Branches</h2>
+            <h2 className="font-mono text-mono-s uppercase text-iris">{t('onb.branches')}</h2>
             <div className="flex flex-wrap gap-2">
               {BRANCHES.map((b) => (
                 <Chip key={b} tone="filter" selected={branches.includes(b)} onClick={() => toggleItem(branches, setBranches, b)}>
@@ -130,7 +149,7 @@ export default function Profile() {
           </div>
 
           <div className="flex flex-col gap-2">
-            <h2 className="font-mono text-mono-s uppercase text-iris">Preferred Locations</h2>
+            <h2 className="font-mono text-mono-s uppercase text-iris">{t('onb.cities')}</h2>
             <div className="flex flex-wrap gap-2">
               {LOCATIONS.map((l) => (
                 <Chip key={l} tone="filter" selected={locations.includes(l)} onClick={() => toggleItem(locations, setLocations, l)}>
@@ -147,7 +166,7 @@ export default function Profile() {
               </p>
             )}
             <Button type="submit" variant="dark" full loading={saving}>
-              Save Profile Changes
+              {t('profile.save')}
             </Button>
           </div>
         </section>
@@ -161,28 +180,22 @@ export default function Profile() {
         <Button
           variant="outline"
           onClick={async () => {
+            nav('/', { replace: true });
             await api.logout(); // revoke server-side tokens before wiping local data
             session.resetAll();
-            await refreshProfile();
-            setName('');
-            setPercentile('');
-            setCategory('OPEN');
-            setBranches([]);
-            setLocations([]);
-            setSavedMsg('Cleared cached profile & local data.');
           }}
         >
-          Clear Cached Data &amp; Reset
+          {t('profile.reset')}
         </Button>
         {user && (
           <Button
             variant="outline"
-            onClick={() => {
-              session.clear();
-              nav('/');
+            onClick={async () => {
+              nav('/', { replace: true });
+              await api.logout();
             }}
           >
-            Log out
+            {t('common.signOut')}
           </Button>
         )}
       </div>

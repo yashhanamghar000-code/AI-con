@@ -1894,6 +1894,21 @@ class Orchestrator:
             return payload
 
         # LLM inference mode (Phase 2+)
+        # A PDF the student uploaded is extra (untrusted) evidence with its own [Uploaded PDF: ...] tags,
+        # so the model can ground on it and the output guard accepts its figures.
+        doc_evidence = (student_context or {}).get("uploaded_document_evidence")
+        if doc_evidence:
+            evidence = f"{evidence}\n\nUPLOADED PDF EVIDENCE:\n{doc_evidence}"
+            payload["evidence"] = evidence
+        language_rule = ""
+        lang = (student_context or {}).get("response_language")
+        if lang in ("mr", "hi"):
+            lang_name = "Marathi (मराठी)" if lang == "mr" else "Hindi (हिंदी)"
+            language_rule = (
+                f"\n7. Write the whole answer in simple, student-friendly {lang_name}. Keep college names, institute "
+                "codes, 9-digit DTE choice codes, branch names and citation tags exactly as written in the evidence "
+                "(in English). Write all numbers with digits 0-9."
+            )
         system = (
             "You are an admission decision-support assistant for Maharashtra engineering admissions (MHT-CET CAP).\n"
             "Follow these strict rules:\n"
@@ -1908,6 +1923,7 @@ class Orchestrator:
             "4. NEVER invent, extrapolate, or approximate admission cutoffs, ranks, percentiles, or seat allocations.\n"
             "5. If the evidence states that cutoff data is unavailable, report that cutoffs are unavailable.\n"
             "6. Never guarantee or promise admission."
+            + language_rule
             + _guardrails().SYSTEM_PROMPT_GUARD
         )
         user = _guardrails().build_guarded_user_prompt(

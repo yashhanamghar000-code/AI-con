@@ -1,4 +1,5 @@
 import { motion } from 'framer-motion';
+import { useLanguage } from '@/lib/i18n';
 import { useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { Page } from '@/components/app/Shell';
@@ -15,9 +16,10 @@ export default function Dashboard() {
   const [liveColleges, setLiveColleges] = useState<CollegeItem[]>([]);
   const [loadingCounts, setLoadingCounts] = useState(false);
 
-  const firstName = (profile.name || session.user?.name || 'Student').split(' ')[0];
+  const { t } = useLanguage();
+  const firstName = (profile.name || session.user?.name || t('home.student')).split(' ')[0];
   const hour = new Date().getHours();
-  const greet = hour < 12 ? 'Good morning,' : hour < 18 ? 'Good afternoon,' : 'Good evening,';
+  const greet = hour < 12 ? t('home.morning') : hour < 18 ? t('home.afternoon') : t('home.evening');
 
   useEffect(() => {
     let cancelled = false;
@@ -84,7 +86,7 @@ export default function Dashboard() {
                   {profile.locations.length ? ` · ${profile.locations.join(', ')}` : ''}
                 </p>
                 <Link to="/app/profile">
-                  <Chip tone="dark">Edit Profile</Chip>
+                  <Chip tone="dark">{t('home.edit')}</Chip>
                 </Link>
               </div>
               {profile.percentile != null ? (
@@ -96,7 +98,7 @@ export default function Dashboard() {
                 </div>
               ) : (
                 <div className="rounded-md bg-ink-2 p-4">
-                  <p className="text-h5 text-volt">No percentile saved yet</p>
+                  <p className="text-h5 text-volt">{t('home.noScore')}</p>
                   <p className="mt-1 text-body-s text-muted-dark">
                     Add your real MHT-CET score in Onboarding or Profile to unlock personalized cutoffs and Reach/Match/Safe tiers.
                   </p>
@@ -126,7 +128,7 @@ export default function Dashboard() {
             >
               <span className="flex items-center gap-2.5">
                 <AIAvatar />
-                <span className="flex-1 text-h5 text-ink">Ask Neev AI Admission Co-pilot</span>
+                <span className="flex-1 text-h5 text-ink">{t('home.ask')}</span>
                 <Icon name="sparkle" />
               </span>
               <span className="flex h-12 items-center justify-between rounded-pill bg-white py-1.5 pl-4 pr-1.5">
@@ -163,7 +165,7 @@ export default function Dashboard() {
             <motion.section variants={fadeUp} className="flex flex-1 flex-col justify-between gap-3 rounded-lg border border-line bg-white p-5">
               <div>
                 <p className="font-mono text-mono-s uppercase text-iris">CAP Option Form &amp; Readiness</p>
-                <h2 className="mt-1 text-h4">Build your preference list</h2>
+                <h2 className="mt-1 text-h4">{t('home.arrange')}</h2>
                 <p className="mt-1 text-body-s text-muted">
                   {shortlistedCodes.length > 0
                     ? `You have ${shortlistedCodes.length} college${shortlistedCodes.length === 1 ? '' : 's'} shortlisted. Review order and required documents.`

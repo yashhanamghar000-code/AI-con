@@ -3,6 +3,7 @@ import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { cn } from '@/lib/cn';
 import { ease, fadeUp, inView } from '@/lib/motion';
 import type { DocStatus, Tier } from '@/lib/api';
+import { useLanguage, type StringKey } from '@/lib/i18n';
 import { Icon, type IconName } from './Icon';
 
 /* ---------- Tier badge ---------- */
@@ -14,10 +15,11 @@ const tierStyle: Record<Tier, { bg: string; fg: string; label: string }> = {
 };
 export function TierBadge({ tier, className }: { tier: Tier; className?: string }) {
   const s = tierStyle[tier];
+  const { tierLabel } = useLanguage();
   return (
-    <span className={cn('inline-flex h-[23px] items-center gap-1.5 rounded-pill px-2.5 font-mono text-mono-s uppercase', s.bg, s.fg, className)}>
+    <span className={cn('inline-flex h-[23px] items-center gap-1.5 whitespace-nowrap rounded-pill px-2.5 font-mono text-mono-s uppercase', s.bg, s.fg, className)}>
       <span className="h-1.5 w-1.5 rounded-full bg-current" aria-hidden />
-      {s.label}
+      {tierLabel(tier)}
     </span>
   );
 }
@@ -31,10 +33,11 @@ const docStyle: Record<DocStatus, { bg: string; icon: IconName; label: string; t
 };
 export function DocStatusPill({ status }: { status: DocStatus }) {
   const s = docStyle[status];
+  const { t } = useLanguage();
   return (
-    <span className={cn('inline-flex h-6 items-center gap-1.5 rounded-pill pl-2 pr-2.5 text-label-s', s.bg, s.text)}>
+    <span className={cn('inline-flex h-6 items-center gap-1.5 whitespace-nowrap rounded-pill pl-2 pr-2.5 text-label-s', s.bg, s.text)}>
       <Icon name={s.icon} size={14} />
-      {s.label}
+      {t(`docs.status.${status}` as StringKey)}
     </span>
   );
 }

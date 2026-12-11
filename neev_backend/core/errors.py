@@ -22,6 +22,9 @@ from neev_backend.core.exceptions import (
     AuthorizationError,
     ConflictError,
     EntityNotFoundError,
+    PayloadTooLargeError,
+    ServiceUnavailableError,
+    SubscriptionRequiredError,
     ValidationError,
 )
 from neev_backend.core.logging_config import request_id_var
@@ -29,7 +32,7 @@ from neev_backend.core.logging_config import request_id_var
 logger = logging.getLogger("neev.errors")
 
 _STATUS_CODES = {
-    400: "bad_request", 401: "unauthorized", 403: "forbidden", 404: "not_found",
+    400: "bad_request", 401: "unauthorized", 402: "SUBSCRIPTION_REQUIRED", 403: "forbidden", 404: "not_found",
     405: "method_not_allowed", 409: "conflict", 413: "payload_too_large",
     422: "validation_error", 429: "rate_limited", 500: "internal_error",
     503: "service_unavailable", 504: "timeout",
@@ -78,6 +81,20 @@ def install_error_handlers(app: FastAPI) -> None:
     @app.exception_handler(AuthorizationError)
     async def _authz(request: Request, exc: AuthorizationError):
         return error_response(403, exc.message)
+
+    @app.exception_handler(SubscriptionRequiredError)
+    async def _payment_required(request: Request, exc: SubscriptionRequiredError):
+        # Machine-readable code so web/mobile clients can route straight to the paywall.
+        return error_response(402, exc.message, code=SubscriptionRequiredError.code,
+                              extra={"paywall": "/subscribe"})
+
+    @app.exception_handler(PayloadTooLargeError)
+    async def _too_large(request: Request, exc: PayloadTooLargeError):
+        return error_response(413, exc.message)
+
+    @app.exception_handler(ServiceUnavailableError)
+    async def _unavailable(request: Request, exc: ServiceUnavailableError):
+        return error_response(503, exc.message, code=exc.code)
 
     @app.exception_handler(EntityNotFoundError)
     async def _not_found(request: Request, exc: EntityNotFoundError):

@@ -9,7 +9,7 @@ from fastapi import Header, Query, Request
 from neev_backend.container import container
 from neev_backend.core.exceptions import AuthenticationError
 from neev_backend.core.security import (  # noqa: F401  (re-exported for routes)
-    Principal, get_principal, require_user, require_roles, ensure_owner,
+    Principal, get_principal, require_user, require_roles, require_subscription, ensure_owner,
 )
 
 
@@ -27,6 +27,12 @@ def get_cutoff_service():
 
 def get_resolver_service():
     return container.resolver_service
+
+def get_document_service():
+    return container.document_service
+
+def get_subscription_service():
+    return container.subscription_service
 
 def get_token_provider():
     return container.token_provider

@@ -123,13 +123,17 @@ class ApiVersionMiddleware:
         await self.app(scope, receive, send)
 
 
+# Razorpay Checkout (subscription paywall) loads checkout.js, opens its payment frame and calls its APIs.
+# media-src blob: lets the voice recorder preview/encode clips locally.
 DEFAULT_CSP = (
     "default-src 'self'; "
-    "script-src 'self'; "
+    "script-src 'self' https://checkout.razorpay.com; "
     "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; "
     "font-src 'self' https://fonts.gstatic.com data:; "
     "img-src 'self' data: blob: https:; "
-    "connect-src 'self'; "
+    "media-src 'self' blob:; "
+    "connect-src 'self' https://api.razorpay.com https://lumberjack.razorpay.com; "
+    "frame-src https://api.razorpay.com https://checkout.razorpay.com; "
     "frame-ancestors 'none'; base-uri 'self'; object-src 'none'; form-action 'self'"
 )
 
@@ -154,7 +158,8 @@ class SecurityHeadersMiddleware:
                     (b"x-content-type-options", b"nosniff"),
                     (b"x-frame-options", b"DENY"),
                     (b"referrer-policy", b"strict-origin-when-cross-origin"),
-                    (b"permissions-policy", b"camera=(), microphone=(), geolocation=()"),
+                    # Microphone stays available to our own origin for voice questions (Web Speech API).
+                    (b"permissions-policy", b"camera=(), microphone=(self), geolocation=()"),
                     (b"cross-origin-opener-policy", b"same-origin"),
                 ]
                 if not is_docs:
@@ -175,15 +180,22 @@ class _BodyTooLarge(Exception):
 
 
 class BodySizeLimitMiddleware:
-    def __init__(self, app, max_bytes: int):
+    """Global request-body cap with optional larger per-path budgets (e.g. PDF uploads).
+
+    Runs after ``ApiVersionMiddleware``, so ``/api/v1/...`` paths are already canonical here.
+    """
+
+    def __init__(self, app, max_bytes: int, path_limits: Optional[dict] = None):
         self.app = app
         self.max_bytes = max_bytes
+        self.path_limits = dict(path_limits or {})
 
     async def __call__(self, scope, receive, send):
         if scope["type"] != "http":
             return await self.app(scope, receive, send)
+        limit = self.path_limits.get(scope.get("path", "").rstrip("/"), self.max_bytes)
         declared = _header(scope, b"content-length")
-        if declared and declared.isdigit() and int(declared) > self.max_bytes:
+        if declared and declared.isdigit() and int(declared) > limit:
             return await _send_json(send, 413, {
                 "success": False, "detail": "Request body too large.",
                 "error": {"code": "payload_too_large", "message": "Request body too large."},
@@ -197,7 +209,7 @@ class BodySizeLimitMiddleware:
             message = await receive()
             if message["type"] == "http.request":
                 received += len(message.get("body", b""))
-                if received > self.max_bytes:
+                if received > limit:
                     raise _BodyTooLarge()
             return message
 

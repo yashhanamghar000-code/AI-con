@@ -360,7 +360,9 @@ class CutoffForecaster:
                                      "it may have been discontinued or restructured.", **base)
         if g.year.nunique() < MIN_HISTORY_YEARS:
             return self._unavailable(f"Only {g.year.nunique()} year of history; at least {MIN_HISTORY_YEARS} are required.", **base)
-        feats = _features(self.panel, target)
+        # Features are computed per series, so building them from the filtered series `g` is
+        # identical to slicing the full-panel result and avoids a full-panel groupby per call.
+        feats = _features(g, target)
         row = feats[(feats.inst == code) & (feats.branch == br) & (feats.cat == cat) & (feats.lvl == g.lvl.iloc[0])]
         if row.empty:
             return self._unavailable("Could not build features for this series.", **base)

@@ -5,6 +5,9 @@ import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Theme } from '@/constants/Theme';
 import { api, type JourneyFeed } from '@/lib/api';
+import { ConnectionBanner } from '@/components/ConnectionBanner';
+import { capStatusKey } from '@/lib/strings';
+import { useLanguage } from '@/lib/i18n';
 import { useStudent } from '@/lib/StudentContext';
 
 export default function MobileJourneyScreen() {
@@ -14,52 +17,58 @@ export default function MobileJourneyScreen() {
   const pending = mandatory.filter((d) => d.status !== 'done').length;
   const [feed, setFeed] = useState<JourneyFeed | null>(null);
   const [failed, setFailed] = useState(false);
+  const { t } = useLanguage();
+  const statusLabel = (st: string) => {
+    const k = capStatusKey(st);
+    return k ? t(k) : st.toUpperCase();
+  };
   useEffect(() => {
     api.journeyEvents().then(setFeed).catch(() => setFailed(true));
   }, []);
 
   return (
     <SafeAreaView style={styles.safe} edges={['top']}>
+      <ConnectionBanner />
       <ScrollView contentContainerStyle={styles.container} showsVerticalScrollIndicator={false}>
-        <Text style={styles.title}>Admission Journey</Text>
+        <Text style={styles.title}>{t('journey.title')}</Text>
         <Text style={styles.sub}>
           {profile.exam} · {profile.category}
-          {profile.locations.length ? ` · ${profile.locations.join(', ')}` : ' · Preferences not set'}
+          {profile.locations.length ? ` · ${profile.locations.join(', ')}` : ` · ${t('journey.noPrefs')}`}
         </Text>
 
         <View style={styles.inkCard}>
-          <Text style={styles.voltLabel}>YOUR CHECKLIST</Text>
-          <Text style={styles.inkTitle}>Your progress</Text>
+          <Text style={styles.voltLabel}>{t('journey.checklist')}</Text>
+          <Text style={styles.inkTitle}>{t('journey.progress')}</Text>
           <View style={styles.actionBox}>
             <Text style={styles.actionText}>
-              • {shortlistedCodes.length > 0 ? `${shortlistedCodes.length} colleges shortlisted` : 'Shortlist Reach, Match & Safety colleges'}
+              • {shortlistedCodes.length > 0 ? t('journey.shortlisted', { n: shortlistedCodes.length }) : t('journey.shortlistHint')}
             </Text>
             <Text style={styles.actionText}>
-              • {pending > 0 ? `${pending} mandatory documents pending for ${profile.category}` : `All ${mandatory.length} documents ready!`}
+              • {pending > 0 ? t('journey.pending', { n: pending, cat: profile.category }) : t('journey.allReady', { n: mandatory.length })}
             </Text>
           </View>
           <Pressable style={styles.voltBtn} onPress={() => router.push('/documents')}>
-            <Text style={styles.voltBtnText}>Open Document Checklist ({profile.category}) →</Text>
+            <Text style={styles.voltBtnText}>{t('journey.openDocs', { cat: profile.category })}</Text>
           </Pressable>
         </View>
 
         <View style={styles.timelineCard}>
-          <Text style={styles.stepKicker}>OFFICIAL UPDATES</Text>
+          <Text style={styles.stepKicker}>{t('journey.official')}</Text>
           <Text style={styles.stepDesc}>
-            {failed ? 'Unable to verify official updates right now. Check the official CAP portal.' : feed?.verification.message ?? 'Checking official sources…'}
+            {failed ? t('journey.failed') : feed?.verification.message ?? t('journey.checking')}
           </Text>
           {feed?.events.map((e) => (
             <View key={e.event_id} style={styles.stepRow}>
               <View style={{ flex: 1, gap: 2 }}>
                 <Text style={styles.stepKicker}>
-                  {e.event_type.replace('_', ' ').toUpperCase()} · {e.status.toUpperCase()}
-                  {e.revision > 1 ? ` · REVISED v${e.revision}` : ''}
+                  {e.event_type.replace('_', ' ').toUpperCase()} · {statusLabel(e.status)}
+                  {e.revision > 1 ? ` · ${t('journey.revised', { n: e.revision })}` : ''}
                 </Text>
                 <Text style={styles.stepTitle}>{e.title}</Text>
                 <Text style={styles.stepDesc}>
-                  {e.date_known ? [e.scheduled_start, e.scheduled_end].filter(Boolean).join(' → ') : 'Date not published in the source notice'}
+                  {e.date_known ? [e.scheduled_start, e.scheduled_end].filter(Boolean).join(' → ') : t('journey.noDate')}
                 </Text>
-                <Text style={styles.stepDesc}>Last verified {new Date(e.last_verified_at).toLocaleString('en-IN')}</Text>
+                <Text style={styles.stepDesc}>{t('journey.verified', { date: new Date(e.last_verified_at).toLocaleString('en-IN') })}</Text>
               </View>
             </View>
           ))}

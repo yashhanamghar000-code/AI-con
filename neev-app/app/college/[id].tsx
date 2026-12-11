@@ -3,6 +3,8 @@ import React, { useEffect, useState } from 'react';
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { Theme, tierColors } from '@/constants/Theme';
 import { api, mapRawTier } from '@/lib/api';
+import { withAccess } from '@/components/RequireAccess';
+import { useLanguage } from '@/lib/i18n';
 import { useStudent } from '@/lib/StudentContext';
 
 function fmtMoney(v?: number | null) {
@@ -11,8 +13,9 @@ function fmtMoney(v?: number | null) {
   return `Rs. ${Math.round(v).toLocaleString('en-IN')}`;
 }
 
-export default function MobileCollegeDetailScreen() {
+function MobileCollegeDetailScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
+  const { t, tierLabel } = useLanguage();
   const router = useRouter();
   const { profile, shortlistedCodes, toggleShortlist } = useStudent();
   const [detail, setDetail] = useState<Record<string, unknown> | null>(null);
@@ -51,7 +54,7 @@ export default function MobileCollegeDetailScreen() {
   if (!detail) {
     return (
       <View style={styles.center}>
-        <Text style={styles.title}>Institute {code} not found.</Text>
+        <Text style={styles.title}>{t('college.notFound', { code })}</Text>
       </View>
     );
   }
@@ -74,11 +77,11 @@ export default function MobileCollegeDetailScreen() {
 
         <View style={styles.statGrid}>
           <View style={styles.statBox}>
-            <Text style={styles.statLabel}>ANNUAL FEE</Text>
+            <Text style={styles.statLabel}>{t('college.fee')}</Text>
             <Text style={styles.statVal}>{fmtMoney((feeData.total_annual_fee || feeData.annual_tuition_fee) as number)}</Text>
           </View>
           <View style={styles.statBox}>
-            <Text style={styles.statLabel}>MEDIAN CTC</Text>
+            <Text style={styles.statLabel}>{t('college.ctc')}</Text>
             <Text style={styles.statVal}>{fmtMoney((plcData.median_package || plcData.average_package) as number)}</Text>
           </View>
         </View>
@@ -92,17 +95,17 @@ export default function MobileCollegeDetailScreen() {
 
         <View style={styles.btnRow}>
           <Pressable style={styles.lightBtn} onPress={() => router.push(`/compare?codes=${code}`)}>
-            <Text style={styles.lightBtnText}>Compare</Text>
+            <Text style={styles.lightBtnText}>{t('common.compare')}</Text>
           </Pressable>
           <Pressable style={[styles.voltBtn, listed && { backgroundColor: Theme.mint }]} onPress={() => toggleShortlist(code)}>
-            <Text style={styles.voltBtnText}>{listed ? 'Shortlisted ✓' : 'Shortlist'}</Text>
+            <Text style={styles.voltBtnText}>{listed ? t('common.shortlisted') : t('common.shortlist')}</Text>
           </Pressable>
         </View>
       </View>
 
       {trend.length > 0 && (
         <View style={styles.card}>
-          <Text style={styles.sectionTitle}>Historical Cutoff Trend</Text>
+          <Text style={styles.sectionTitle}>{t('college.trend')}</Text>
           {trend.map((t, i) => (
             <View key={i} style={styles.rowBetween}>
               <Text style={styles.rowLabel}>
@@ -117,10 +120,11 @@ export default function MobileCollegeDetailScreen() {
       )}
 
       <View style={styles.card}>
-        <Text style={styles.sectionTitle}>All Branches &amp; Choice Codes</Text>
+        <Text style={styles.sectionTitle}>{t('college.branches')}</Text>
         {branches.map((b, i) => {
           const cut = typeof b.closing_percentile === 'number' ? b.closing_percentile : null;
-          const tc = tierColors(mapRawTier(b.tier, cut, profile.percentile));
+          const tier = mapRawTier(b.tier, cut, profile.percentile);
+          const tc = tierColors(tier);
           return (
             <View key={i} style={styles.branchRow}>
               <View style={{ flex: 1 }}>
@@ -130,7 +134,7 @@ export default function MobileCollegeDetailScreen() {
               <View style={{ alignItems: 'flex-end', gap: 3 }}>
                 <Text style={styles.rowVal}>{cut != null ? `${cut.toFixed(2)}%` : 'N/A'}</Text>
                 <View style={[styles.badge, { backgroundColor: tc.bg }]}>
-                  <Text style={[styles.badgeText, { color: tc.fg }]}>{tc.label}</Text>
+                  <Text style={[styles.badgeText, { color: tc.fg }]}>{tierLabel(tier)}</Text>
                 </View>
               </View>
             </View>
@@ -140,6 +144,8 @@ export default function MobileCollegeDetailScreen() {
     </ScrollView>
   );
 }
+
+export default withAccess(MobileCollegeDetailScreen);
 
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: Theme.paper },

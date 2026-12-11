@@ -26,6 +26,11 @@ class CacheInvalidateRequest(BaseModel):
     prefix: Optional[str] = Field(None, max_length=128, description="Key prefix, e.g. 'v2.3:cutoff:'. Omit to clear all.")
 
 
+class GrantSubscriptionRequest(BaseModel):
+    plan_id: str = Field("cap_season", max_length=48)
+    days: Optional[int] = Field(None, ge=1, le=730, description="Override the plan duration (support / test accounts).")
+
+
 class RoleUpdateRequest(BaseModel):
     role: Literal["student", "parent", "counselor", "admin"]
 
@@ -63,3 +68,16 @@ def admin_set_role(user_id: str, req: RoleUpdateRequest, principal: Principal = 
     db.bump_token_version(user_id)  # force re-login so the new role takes effect
     db.record_audit_event("admin_role_change", principal.user_id, detail=f"{user_id}->{req.role}")
     return {"success": True, "user_id": user_id, "role": req.role}
+
+
+@router.post("/users/{user_id}/subscription")
+def admin_grant_subscription(user_id: str, req: GrantSubscriptionRequest, principal: Principal = Depends(admin_only)):
+    """Grant a plan without payment (support, scholarships, QA accounts). Audited."""
+    status = container.subscription_service.grant(user_id, req.plan_id, days=req.days, granted_by=principal.user_id)
+    return {"success": True, "user_id": user_id, **status}
+
+
+@router.delete("/users/{user_id}/subscription")
+def admin_cancel_subscription(user_id: str, principal: Principal = Depends(admin_only)):
+    cancelled = container.subscription_service.cancel(user_id, by=principal.user_id)
+    return {"success": True, "user_id": user_id, "cancelled": cancelled}

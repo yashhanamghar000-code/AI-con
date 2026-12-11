@@ -29,3 +29,20 @@ class ValidationError(NeevException):
 class ConflictError(NeevException):
     """Raised on state conflicts, such as duplicate user registration."""
     pass
+
+class SubscriptionRequiredError(NeevException):
+    """Raised when an authenticated user without an active subscription calls a paid endpoint (HTTP 402)."""
+    code = "SUBSCRIPTION_REQUIRED"
+
+
+class PayloadTooLargeError(NeevException):
+    """Raised when an upload exceeds its size limit (HTTP 413)."""
+    pass
+
+
+class ServiceUnavailableError(NeevException):
+    """Raised when an optional backend capability (payments, transcription) is not configured (HTTP 503)."""
+
+    def __init__(self, message: str, code: str = "service_unavailable"):
+        super().__init__(message)
+        self.code = code

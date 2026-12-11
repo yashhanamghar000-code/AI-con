@@ -16,6 +16,12 @@ from neev_backend.core import metrics
 router = APIRouter(prefix="/api/auth", tags=["Authentication"])
 
 
+def _subscription(user) -> dict:
+    from neev_backend.container import container
+    uid = (user or {}).get("id")
+    return container.subscription_service.status(uid, (user or {}).get("role", "student")) if uid else {"active": False}
+
+
 def _auth_payload(message: str, user, tokens):
     return {
         "success": True,
@@ -26,6 +32,7 @@ def _auth_payload(message: str, user, tokens):
         "token_type": tokens["token_type"],
         "expires_in": tokens["expires_in"],
         "user": user,
+        "subscription": _subscription(user),
     }
 
 
@@ -72,7 +79,11 @@ def logout_user(req: Optional[LogoutRequest] = None, principal: Optional[Princip
 
 @router.get("/me")
 def get_authenticated_profile(principal: Principal = Depends(require_user), auth_service=Depends(get_auth_service)):
-    return auth_service.describe(principal.claims)
+    me = auth_service.describe(principal.claims)
+    if isinstance(me, dict):
+        from neev_backend.container import container
+        me["subscription"] = container.subscription_service.status(principal.user_id, principal.role)
+    return me
 
 
 @router.get("/me/export")

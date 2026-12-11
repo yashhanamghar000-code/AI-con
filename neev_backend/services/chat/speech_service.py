@@ -1,0 +1,100 @@
+# -*- coding: utf-8 -*-
+"""
+Server-side speech-to-text fallback for voice questions (English / Marathi / Hindi).
+
+Browsers with the Web Speech API (Chrome, Edge, Safari) transcribe on the device and never call
+this. It is used by the Expo app (records with expo-audio) and by browsers without speech
+recognition (e.g. Firefox), which upload a short clip.
+
+Provider: ``faster-whisper`` (CPU, int8), loaded lazily on first use. It is an optional
+dependency (``pip install faster-whisper``); without it the endpoint answers 503
+``TRANSCRIPTION_UNAVAILABLE`` and the clients tell the student to type instead.
+"""
+
+from __future__ import annotations
+
+import logging
+import os
+import tempfile
+import threading
+from typing import Optional
+
+from neev_backend.config.settings import settings
+from neev_backend.core.exceptions import PayloadTooLargeError, ServiceUnavailableError, ValidationError
+
+logger = logging.getLogger("neev.speech")
+_MODEL = None
+_MODEL_LOCK = threading.Lock()
+_WHISPER_LANG = {"en": "en", "mr": "mr", "hi": "hi"}
+
+
+def sniff_audio(data: bytes) -> Optional[str]:
+    """Return a file suffix for recognised audio containers, else None."""
+    head = data[:16]
+    if len(head) >= 12 and head[4:8] == b"ftyp":
+        return ".m4a"  # MP4 / M4A / 3GP (iOS + Android recorders)
+    if head.startswith(b"\x1a\x45\xdf\xa3"):
+        return ".webm"  # Chrome / Firefox MediaRecorder
+    if head.startswith(b"OggS"):
+        return ".ogg"
+    if head.startswith(b"RIFF") and head[8:12] == b"WAVE":
+        return ".wav"
+    if head.startswith(b"ID3") or head[:2] in (b"\xff\xfb", b"\xff\xf3", b"\xff\xf2"):
+        return ".mp3"
+    if head.startswith(b"caff"):
+        return ".caf"
+    return None
+
+
+def _model():
+    global _MODEL
+    if _MODEL is None:
+        with _MODEL_LOCK:
+            if _MODEL is None:
+                try:
+                    from faster_whisper import WhisperModel
+                except ImportError as e:
+                    raise ServiceUnavailableError(
+                        "Voice transcription is not installed on this server. Please type your question.",
+                        code="TRANSCRIPTION_UNAVAILABLE",
+                    ) from e
+                _MODEL = WhisperModel(settings.WHISPER_MODEL, device="cpu", compute_type="int8")
+                logger.info("Whisper model loaded: %s", settings.WHISPER_MODEL)
+    return _MODEL
+
+
+def transcribe(data: bytes, filename: str, language: str = "en") -> str:
+    if settings.STT_PROVIDER in ("", "none", "off"):
+        raise ServiceUnavailableError("Voice transcription is turned off on this server. Please type your question.",
+                                      code="TRANSCRIPTION_UNAVAILABLE")
+    if not data:
+        raise ValidationError("The audio clip is empty.")
+    if len(data) > settings.AUDIO_UPLOAD_MAX_BYTES:
+        raise PayloadTooLargeError("The voice clip is too long. Please keep questions under a minute.")
+    suffix = sniff_audio(data)
+    if not suffix:
+        raise ValidationError("Unsupported audio format. Please record again.")
+
+    model = _model()
+    path = None
+    try:
+        with tempfile.NamedTemporaryFile(suffix=suffix, delete=False) as tmp:
+            tmp.write(data)
+            path = tmp.name
+        segments, _info = model.transcribe(path, language=_WHISPER_LANG.get(language, None), vad_filter=True,
+                                           beam_size=1)
+        text = " ".join(seg.text.strip() for seg in segments).strip()
+    except ServiceUnavailableError:
+        raise
+    except Exception as e:
+        logger.warning("transcription_failed: %s", type(e).__name__)
+        raise ValidationError("Could not understand the recording. Please try again or type your question.") from e
+    finally:
+        if path:
+            try:
+                os.unlink(path)
+            except OSError:
+                pass
+    if not text:
+        raise ValidationError("No speech was detected. Please speak clearly and try again.")
+    return text[: settings.CHAT_MAX_QUERY_CHARS]

@@ -1,9 +1,9 @@
 # -*- coding: utf-8 -*-
 from fastapi import APIRouter, Depends
 from neev_backend.api.schemas.stream_schemas import StreamRecommendRequest
-from neev_backend.api.dependencies import get_onboarding_service
+from neev_backend.api.dependencies import get_onboarding_service, require_subscription
 
-router = APIRouter(prefix="/api/stream", tags=["Stream Engine"])
+router = APIRouter(prefix="/api/stream", tags=["Stream Engine"], dependencies=[Depends(require_subscription)])
 
 @router.post("/recommend")
 def recommend_stream(req: StreamRecommendRequest, onboarding_service=Depends(get_onboarding_service)):

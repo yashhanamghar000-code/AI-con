@@ -1,6 +1,8 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { LogoMark } from '@/components/brand/Logo';
+import { useAccess } from '@/lib/access';
+import { LanguageSwitcher, useLanguage } from '@/lib/i18n';
 import { worries } from './data';
 
 const links = [
@@ -21,6 +23,8 @@ export function Brand() {
 
 export function Nav() {
   const [open, setOpen] = useState(false);
+  const { t } = useLanguage();
+  const { signedIn, subscribed } = useAccess();
   return (
     <nav className="glass" aria-label="Main">
       <Brand />
@@ -34,8 +38,14 @@ export function Nav() {
         ))}
       </ul>
       <div className="nr">
-        <Link className="btn p sm" to="/signup">
-          Get started <span>↗</span>
+        <LanguageSwitcher className="nl-lang" />
+        {!signedIn && (
+          <Link className="nl-signin" to="/login">
+            {t('common.signIn')}
+          </Link>
+        )}
+        <Link className="btn p sm" to={signedIn ? (subscribed ? '/app' : '/pricing') : '/signup'}>
+          {signedIn && subscribed ? t('landing.resume') : t('common.getStarted')} <span>↗</span>
         </Link>
         <button className="burger" aria-label="Menu" aria-expanded={open} onClick={() => setOpen(!open)}>
           <i />
@@ -53,7 +63,6 @@ const Heart = ({ on }: { on: boolean }) => (
 );
 export { Heart };
 
-const headline = ['Your', 'foundation', 'for', 'the', 'right', 'college.'];
 
 /** Hero chat card: a looping, scripted preview (not a live AI). */
 function HeroChat() {
@@ -116,24 +125,26 @@ function HeroChat() {
 }
 
 export function Hero() {
+  const { t } = useLanguage();
+  const headline = t('landing.headline').split(' ');
   return (
     <header className="hero" id="home">
       <div className="blob" style={{ width: 700, height: 640, right: -120, top: -60 }} />
       <div className="blob" style={{ width: 260, height: 260, left: -90, bottom: 60, background: '#DCE6CB', animationDelay: '-5s' }} />
       <div className="w">
         <div>
-          <span className="stk bob" style={{ ['--r' as string]: '-2deg' }}>For MHT-CET · CAP counselling</span>
+          <span className="stk bob" style={{ ['--r' as string]: '-2deg' }}>{t('landing.eyebrow')}</span>
           <h1 style={{ marginTop: 26 }}>
             {headline.map((w, i) => (
-              <span key={w}>
-                <span className="wd" style={{ ['--i' as string]: i }}>{w === 'foundation' ? <em>{w}</em> : w}</span>{' '}
+              <span key={`${w}-${i}`}>
+                <span className="wd" style={{ ['--i' as string]: i }}>{i === 2 ? <em>{w}</em> : w}</span>{' '}
               </span>
             ))}
           </h1>
-          <p className="lead">Drop your percentile, category and branch. Neev AI shows colleges you can actually get into, backed by real CAP cutoffs. No group-chat vibes.</p>
+          <p className="lead">{t('landing.value')}</p>
           <div className="row">
-            <Link className="btn p" to="/signup">Find my colleges <span>↗</span></Link>
-            <a className="btn g" href="#discover">Explore Neev</a>
+            <Link className="btn p" to="/signup">{t('common.getStarted')} <span>↗</span></Link>
+            <Link className="btn g" to="/pricing">{t('common.viewPlans')}</Link>
           </div>
           <div className="tr"><i />Official CAP cutoff data · every number shows its year and round</div>
         </div>

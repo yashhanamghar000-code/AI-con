@@ -99,6 +99,10 @@ export type StructuredAnswer = {
   citations: string[];
   disclaimer: string;
   follow_ups: string[];
+  language?: string;
+  translation_note?: string;
+  grounded_on_pdf?: boolean;
+  document?: { doc_id: string; filename: string; page_count?: number; doc_type?: string } | null;
 };
 
 export type ChatApiResponse = {
@@ -115,7 +119,77 @@ export type ChatApiResponse = {
   shortlist?: Record<string, unknown>[];
   student_context_applied?: boolean;
   personalized_for?: string | null;
+  language?: string;
+  uploaded_doc_id?: string | null;
 };
+
+export type SubscriptionInfo = {
+  id: string;
+  plan_id: string;
+  plan_name: string;
+  status: string;
+  started_at: string;
+  expires_at: string;
+  days_left: number;
+};
+export type SubscriptionStatus = {
+  required: boolean;
+  active: boolean;
+  subscription: SubscriptionInfo | null;
+  payment_provider: string;
+};
+export type Plan = {
+  id: string;
+  name: string;
+  price_paise: number;
+  price_display: string;
+  currency: string;
+  duration_days: number;
+  recommended?: boolean;
+  features: string[];
+};
+export type Checkout = {
+  provider: string;
+  order_id: string;
+  plan_id: string;
+  amount_paise: number;
+  currency: string;
+  description: string;
+  key_id?: string;
+};
+export type UploadedDoc = {
+  doc_id: string;
+  filename: string;
+  page_count: number;
+  doc_type: string;
+  doc_type_label?: string;
+  summary: string;
+  facts?: Record<string, unknown>;
+  created_at?: string;
+};
+
+export class ApiError extends Error {
+  status: number;
+  code?: string;
+  constructor(message: string, status: number, code?: string) {
+    super(message);
+    this.name = 'ApiError';
+    this.status = status;
+    this.code = code;
+  }
+}
+
+/** Fires when login or subscription state changes (route guards re-render). */
+const accessListeners = new Set<() => void>();
+export function onAccessChange(fn: () => void): () => void {
+  accessListeners.add(fn);
+  return () => {
+    accessListeners.delete(fn);
+  };
+}
+function emitAccess() {
+  accessListeners.forEach((fn) => fn());
+}
 
 const API_BASE = (import.meta.env.VITE_API_URL as string | undefined)?.replace(/\/$/, '') || '';
 
@@ -129,6 +203,7 @@ const KEYS = {
   docs: 'neev_doc_checked_v2',
   refresh: 'neev_refresh_token_v2',
   anon: 'neev_anon_session_v2',
+  subscription: 'neev_subscription_v1',
 };
 
 function getOrCreateDeviceId(): string {
@@ -170,10 +245,24 @@ export const session = {
     }
     return id;
   },
-  set(token: string, user: UserRecord, refreshToken?: string | null) {
+  get subscription(): SubscriptionStatus | null {
+    return this.token ? readJson<SubscriptionStatus | null>(KEYS.subscription, null) : null;
+  },
+  /** Signed in with an active plan. The backend enforces this too (401/402); this only picks the screen. */
+  get hasAccess(): boolean {
+    return Boolean(this.token && this.subscription?.active);
+  },
+  set(token: string, user: UserRecord, refreshToken?: string | null, subscription?: SubscriptionStatus | null) {
     localStorage.setItem(KEYS.token, token);
     localStorage.setItem(KEYS.user, JSON.stringify(user));
     if (refreshToken) localStorage.setItem(KEYS.refresh, refreshToken);
+    if (subscription !== undefined) this.setSubscription(subscription);
+    emitAccess();
+  },
+  setSubscription(sub: SubscriptionStatus | null) {
+    if (sub) localStorage.setItem(KEYS.subscription, JSON.stringify(sub));
+    else localStorage.removeItem(KEYS.subscription);
+    emitAccess();
   },
   setTokens(token: string, refreshToken?: string | null) {
     localStorage.setItem(KEYS.token, token);
@@ -184,8 +273,10 @@ export const session = {
     localStorage.removeItem(KEYS.refresh);
     localStorage.removeItem(KEYS.user);
     localStorage.removeItem(KEYS.profile);
+    localStorage.removeItem(KEYS.subscription);
     const fresh = `anon_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 8)}`;
     localStorage.setItem(KEYS.deviceId, fresh);
+    emitAccess();
   },
   resetAll() {
     this.clear();
@@ -319,7 +410,7 @@ export function normalizeCategoryCode(cat: string): string {
   return c;
 }
 
-type AuthResult = { success: boolean; token: string; refresh_token?: string; user: UserRecord };
+type AuthResult = { success: boolean; token: string; refresh_token?: string; user: UserRecord; subscription?: SubscriptionStatus | null };
 
 let refreshInFlight: Promise<boolean> | null = null;
 
@@ -351,28 +442,49 @@ async function refreshSession(): Promise<boolean> {
   return refreshInFlight;
 }
 
-async function req<T>(path: string, init: RequestInit = {}, retried = false): Promise<T> {
+async function req<T>(path: string, init: RequestInit & { timeoutMs?: number } = {}, retried = false): Promise<T> {
+  const { timeoutMs = 20000, ...rest } = init;
+  const isForm = rest.body instanceof FormData;
   const headers: Record<string, string> = {
-    'Content-Type': 'application/json',
-    ...((init.headers as Record<string, string>) || {}),
+    ...(isForm ? {} : { 'Content-Type': 'application/json' }),
+    ...((rest.headers as Record<string, string>) || {}),
   };
   if (session.token && !headers.Authorization) {
     headers.Authorization = `Bearer ${session.token}`;
   }
 
-  const res = await fetch(`${API_BASE}${path}`, { ...init, headers });
+  const ctrl = new AbortController();
+  const timer = setTimeout(() => ctrl.abort(), timeoutMs);
+  let res: Response;
+  try {
+    res = await fetch(`${API_BASE}${path}`, { ...rest, headers, signal: ctrl.signal });
+  } catch (e) {
+    const where = API_BASE || window.location.origin;
+    const why = e instanceof DOMException && e.name === 'AbortError' ? ` (no response in ${Math.round(timeoutMs / 1000)}s)` : '';
+    throw new ApiError(`Cannot reach the Neev backend at ${where}${why}.`, 0, 'network');
+  } finally {
+    clearTimeout(timer);
+  }
   if (res.status === 401 && !retried && session.token && !path.startsWith('/api/auth/')) {
     if (await refreshSession()) {
-      const { Authorization: _drop, ...rest } = headers;
-      return req<T>(path, { ...init, headers: rest }, true);
+      const { Authorization: _drop, ...others } = headers;
+      return req<T>(path, { ...init, headers: others }, true);
     }
-    session.clear(); // refresh failed: session is over, fall back to guest
+    session.clear(); // refresh failed: session is over
   }
   const data = await res.json().catch(() => ({}));
   if (!res.ok) {
+    const code: string | undefined = data?.error?.code;
     const msg = (data && (data.detail || data.error?.message || data.message)) || `Request failed (${res.status})`;
-    if (res.status === 429) throw new Error('You are sending requests too quickly. Please wait a moment.');
-    throw new Error(String(msg));
+    if (res.status === 402 || code === 'SUBSCRIPTION_REQUIRED') {
+      // The server is the source of truth: flip the cached flag so guards send the user to /pricing.
+      if (session.subscription?.active !== false) {
+        session.setSubscription({ required: true, active: false, subscription: null, payment_provider: session.subscription?.payment_provider || 'mock' });
+      }
+      throw new ApiError(String(msg), 402, 'SUBSCRIPTION_REQUIRED');
+    }
+    if (res.status === 429) throw new ApiError('You are sending requests too quickly. Please wait a moment.', 429, code);
+    throw new ApiError(String(msg), res.status, code);
   }
   return data as T;
 }
@@ -444,6 +556,30 @@ export const api = {
     }
   },
 
+  // ---- subscription -------------------------------------------------------
+  async plans() {
+    return req<{ success: boolean; plans: Plan[]; payment_provider: string }>('/api/subscription/plans');
+  },
+  async subscriptionStatus(): Promise<SubscriptionStatus | null> {
+    if (!session.token) {
+      session.setSubscription(null);
+      return null;
+    }
+    const r = await req<{ success: boolean } & SubscriptionStatus>('/api/subscription/status');
+    const status = { required: r.required, active: r.active, subscription: r.subscription, payment_provider: r.payment_provider };
+    session.setSubscription(status);
+    return status;
+  },
+  async checkout(planId: string) {
+    return req<{ success: boolean; checkout: Checkout }>('/api/subscription/checkout', { method: 'POST', body: JSON.stringify({ plan_id: planId }) });
+  },
+  async activate(body: { order_id: string; payment_id?: string; signature?: string }) {
+    const r = await req<{ success: boolean } & SubscriptionStatus>('/api/subscription/activate', { method: 'POST', body: JSON.stringify(body) });
+    const status = { required: r.required, active: r.active, subscription: r.subscription, payment_provider: r.payment_provider };
+    session.setSubscription(status);
+    return status;
+  },
+
   async getProfile(userId = session.userId) {
     const raw = await req<Record<string, unknown>>(`/api/onboarding/profile/${encodeURIComponent(userId)}`);
     const pInfo = (raw.personal_info as Record<string, unknown>) || {};
@@ -487,9 +623,10 @@ export const api = {
 
   async syncProfile(profile: StudentProfile) {
     localStore.saveProfile(profile);
+    if (!session.hasAccess) return profile;
     try {
       await this.saveOnboarding({
-        user_id: profile.user_id || session.userId,
+        user_id: session.userId,
         current_step: 5,
         is_confirmed: true,
         personal_info: { fullName: profile.name || session.user?.name || 'Student', role: profile.role, district: profile.district, category: profile.category },
@@ -503,14 +640,53 @@ export const api = {
     return profile;
   },
 
-  async chat(query: string) {
+  async chat(query: string, opts: { language?: string; uploadedDocId?: string | null } = {}) {
     return req<ChatApiResponse>('/api/chat', {
       method: 'POST',
-      body: JSON.stringify({ query, user_id: session.userId, session_id: session.token ? undefined : session.anonSessionId }),
+      timeoutMs: 90000,
+      body: JSON.stringify({
+        query,
+        user_id: session.userId,
+        session_id: session.token ? undefined : session.anonSessionId,
+        language: opts.language || 'en',
+        uploaded_doc_id: opts.uploadedDocId || undefined,
+      }),
     });
   },
 
+  async uploadPdf(file: File) {
+    const form = new FormData();
+    form.append('file', file, file.name);
+    return req<{ success: boolean; document: UploadedDoc }>('/api/chat/upload-pdf', { method: 'POST', body: form, timeoutMs: 120000 });
+  },
+  async deleteDocument(docId: string) {
+    return req<{ success: boolean }>(`/api/chat/documents/${encodeURIComponent(docId)}`, { method: 'DELETE' });
+  },
+  async transcribe(audio: Blob, language: string) {
+    const form = new FormData();
+    const ext = audio.type.includes('ogg') ? 'ogg' : audio.type.includes('mp4') ? 'm4a' : 'webm';
+    form.append('file', audio, `voice.${ext}`);
+    form.append('language', language);
+    return req<{ success: boolean; text: string; language: string }>('/api/chat/transcribe', { method: 'POST', body: form, timeoutMs: 120000 });
+  },
+  /** Download an owner-bound shortlist PDF with the bearer token (no token in the URL). */
+  async downloadPdf(pdfUrl: string, filename = 'Neev_College_Shortlist.pdf') {
+    const url = /^https?:\/\//.test(pdfUrl) ? pdfUrl : `${API_BASE}${pdfUrl}`;
+    const res = await fetch(url, { headers: session.token ? { Authorization: `Bearer ${session.token}` } : {} });
+    if (!res.ok) throw new ApiError(`Download failed (${res.status})`, res.status);
+    const blob = await res.blob();
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = filename;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+  },
+
   async getChatHistory(userId = session.userId) {
+    // History is per account: never request it without a token.
+    if (!session.token) return { success: true, history: [] as { role: string; content: string; matched_college?: string; created_at?: string }[] };
     return req<{ success: boolean; history: { role: string; content: string; matched_college?: string; created_at?: string }[] }>(
       `/api/chat/history/${encodeURIComponent(userId)}`,
     );

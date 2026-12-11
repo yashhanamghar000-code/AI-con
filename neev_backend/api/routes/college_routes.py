@@ -1,9 +1,9 @@
 # -*- coding: utf-8 -*-
 from fastapi import APIRouter, Depends, HTTPException, Query
 from typing import Optional
-from neev_backend.api.dependencies import get_cutoff_service, get_resolver_service
+from neev_backend.api.dependencies import get_cutoff_service, get_resolver_service, require_subscription
 
-router = APIRouter(prefix="/api/colleges", tags=["Colleges & Cutoffs"])
+router = APIRouter(prefix="/api/colleges", tags=["Colleges & Cutoffs"], dependencies=[Depends(require_subscription)])
 
 
 @router.get("/search")

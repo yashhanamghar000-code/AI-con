@@ -2,6 +2,11 @@
 #   cp .env.example .env   # then set JWT_SECRET etc.
 #   docker compose up --build
 #   docker compose --profile edge up --build    # also start nginx on :80
+#
+# Testing the Expo app on a phone (Expo Go) on the same Wi-Fi:
+#   API_BIND=0.0.0.0 docker compose up --build   # or put API_BIND=0.0.0.0 in .env
+# then the app reaches http://<your-PC-LAN-IP>:8000 (also allow port 8000 in the OS firewall).
+# Use this only on a trusted network with ENVIRONMENT=development.
 services:
   api:
     build:
@@ -11,11 +16,13 @@ services:
     environment:
       DATABASE_URL: postgresql://neev:${POSTGRES_PASSWORD:-neev_local_only}@postgres:5432/neev
       REDIS_URL: redis://redis:6379/0
-      TRUST_PROXY_HEADERS: "true"
+      # Direct LAN access (API_BIND=0.0.0.0) has no proxy in front, so forwarded headers are not trusted then.
+      TRUST_PROXY_HEADERS: "${TRUST_PROXY_HEADERS:-true}"
     ports:
-      # Loopback only: the public entry point is nginx (:80). Exposing 8000 would let clients
-      # bypass the proxy and spoof X-Forwarded-For (rate-limit bypass).
-      - "127.0.0.1:8000:8000"
+      # Default is loopback only: the public entry point is nginx (:80). Exposing 8000 lets clients
+      # bypass the proxy, so set API_BIND=0.0.0.0 (and TRUST_PROXY_HEADERS=false) only for local
+      # phone testing with Expo Go on a trusted Wi-Fi network.
+      - "${API_BIND:-127.0.0.1}:8000:8000"
     depends_on:
       postgres:
         condition: service_healthy

@@ -6,6 +6,7 @@ from .chat_routes import router as chat_router
 from .college_routes import router as college_router
 from .admin_routes import router as admin_router
 from .journey_routes import router as journey_router
+from .subscription_routes import router as subscription_router
 
 __all__ = [
     "auth_router",
@@ -15,4 +16,5 @@ __all__ = [
     "college_router",
     "admin_router",
     "journey_router",
+    "subscription_router",
 ]
