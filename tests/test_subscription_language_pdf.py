@@ -306,6 +306,13 @@ class TestGuardrailsMultilingual(unittest.TestCase):
         self.assertEqual(i18n.normalize_query("नवी मुंबई आयटी कॉलेज"), "Navi Mumbai Information Technology colleges")
         self.assertEqual(i18n.normalize_query("Tell me COEP cutoff"), "Tell me COEP cutoff")
 
+    def test_normalize_query_hindi_spelling_variants(self):
+        # Common Hindi spelling "परसेंटाइल" (no half-र) must still yield the percentile.
+        self.assertEqual(i18n.normalize_query("मुझे 90 परसेंटाइल पर मैकेनिकल के लिए कॉलेज बताइए"),
+                         "90 percentile Mechanical colleges suggest")
+        self.assertIn("95 percentile Computer Engineering",
+                      i18n.normalize_query("पुणे में 95 परसेन्टाइल पर कंप्यूटर इंजीनियरिंग के कॉलेज बताइए"))
+
 
 # ---------------------------------------------------------------------------
 # PDF upload & grounded answers

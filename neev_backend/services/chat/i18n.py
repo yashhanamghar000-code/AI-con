@@ -41,9 +41,9 @@ _TERMS: Dict[str, str] = {
     "डेटा सायन्स": "Data Science", "डेटा साइंस": "Data Science",
     "कॉम्प्युटर": "Computer Engineering", "कम्प्युटर": "Computer Engineering", "कंप्यूटर": "Computer Engineering",
     "कम्प्यूटर": "Computer Engineering", "संगणक": "Computer Engineering",
-    "आयटी": "Information Technology", "मेकॅनिकल": "Mechanical", "मैकेनिकल": "Mechanical", "यांत्रिकी": "Mechanical",
+    "आयटी": "Information Technology", "मेकॅनिकल": "Mechanical", "मैकेनिकल": "Mechanical", "मेकेनिकल": "Mechanical", "मकैनिकल": "Mechanical", "यांत्रिकी": "Mechanical",
     "सिव्हिल": "Civil", "सिविल": "Civil", "स्थापत्य": "Civil", "इलेक्ट्रिकल": "Electrical", "विद्युत": "Electrical",
-    "इलेक्ट्रॉनिक्स": "Electronics and Telecommunication", "केमिकल": "Chemical",
+    "इलेक्ट्रॉनिक्स": "Electronics and Telecommunication", "इलेक्ट्रोनिक्स": "Electronics and Telecommunication", "केमिकल": "Chemical",
     # categories
     "खुल्या प्रवर्गात": "OPEN", "खुला": "OPEN", "खुल्या": "OPEN", "ओपन": "OPEN", "सामान्य": "OPEN",
     "ओबीसी": "OBC", "एससी": "SC", "एसटी": "ST", "ईडब्ल्यूएस": "EWS", "टीएफडब्ल्यूएस": "TFWS",
@@ -51,7 +51,8 @@ _TERMS: Dict[str, str] = {
     "अनुसूचित जनजाति": "ST",
     # admission vocabulary
     "कॉलेजेस": "colleges", "कॉलेज": "colleges", "महाविद्यालये": "colleges", "महाविद्यालय": "college",
-    "पर्सेंटाइल": "percentile", "पर्सेंटाईल": "percentile", "टक्केवारी": "percentile", "प्रतिशत": "percent",
+    "पर्सेंटाइल": "percentile", "पर्सेंटाईल": "percentile", "परसेंटाइल": "percentile", "परसेंटाईल": "percentile",
+    "पर्सेन्टाइल": "percentile", "परसेन्टाइल": "percentile", "पर्सेंटाइल्स": "percentile", "पर्सेंटाईल्स": "percentile", "टक्केवारी": "percentile", "प्रतिशत": "percent",
     "कट ऑफ": "cutoff", "कटऑफ": "cutoff", "शुल्क": "fees", "फीस": "fees", "फी": "fees",
     "प्रवेश": "admission", "ॲडमिशन": "admission", "एडमिशन": "admission", "दाखिला": "admission",
     "तुलना": "compare", "कागदपत्रे": "documents", "कागदपत्र": "documents", "दस्तावेज़": "documents",
