@@ -1,7 +1,7 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import * as DocumentPicker from 'expo-document-picker';
-import { useRouter } from 'expo-router';
-import React, { useEffect, useRef, useState } from 'react';
+import { useLocalSearchParams, useRouter } from 'expo-router';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import {
   ActivityIndicator,
   KeyboardAvoidingView,
@@ -19,10 +19,23 @@ import { ConnectionBanner } from '@/components/ConnectionBanner';
 import { Theme, tierColors } from '@/constants/Theme';
 import { api, normalizeCollegeItem, session, type CollegeItem, type StructuredAnswer, type UploadedDoc } from '@/lib/api';
 import { LanguageSwitcher, useLanguage } from '@/lib/i18n';
+import { speak, stopSpeaking } from '@/lib/speech';
 import { useStudent } from '@/lib/StudentContext';
 import { useVoiceInput, type VoiceError } from '@/lib/voice';
 
 const PDF_MAX_BYTES = 10 * 1024 * 1024;
+const DOC_MIME = ['application/pdf', 'image/jpeg', 'image/png', 'image/webp'];
+const DOC_RE = /\.(pdf|jpe?g|png|webp)$/i;
+
+/** What we read aloud: title, summary and the first few colleges or points. */
+function spokenText(m: Msg): string {
+  const s = m.structured;
+  if (!s) return m.text.replace(/[#*`|]/g, ' ');
+  const parts = [s.title, s.summary];
+  if (m.shortlist?.length) parts.push(...m.shortlist.slice(0, 3).map((c, i) => `${i + 1}. ${c.institute_name}, ${c.branch}.`));
+  else for (const sec of s.sections.slice(0, 2)) parts.push(sec.heading, ...sec.items.slice(0, 3));
+  return parts.filter(Boolean).join('. ').replace(/\*\*/g, '');
+}
 
 type Msg = {
   role: 'user' | 'ai';
@@ -31,18 +44,40 @@ type Msg = {
   shortlist?: CollegeItem[];
   pdfUrl?: string | null;
   attachment?: string | null;
+  status?: string;
+  pending?: boolean;
+  cached?: boolean;
 };
+
+function SpeakButton({ speaking, onPress }: { speaking: boolean; onPress: () => void }) {
+  const { t } = useLanguage();
+  return (
+    <Pressable
+      onPress={onPress}
+      style={[styles.speakBtn, speaking && styles.speakBtnOn]}
+      accessibilityRole="button"
+      accessibilityLabel={speaking ? t('chat.stopSpeaking') : t('chat.speak')}
+      hitSlop={6}
+    >
+      <Ionicons name={speaking ? 'stop' : 'volume-high-outline'} size={13} color={speaking ? Theme.paper : Theme.ink} />
+    </Pressable>
+  );
+}
 
 function FormattedAnswerCard({
   m,
   onFollowUp,
   onOpenCollege,
+  speaking,
+  onSpeak,
 }: {
   m: Msg;
   onFollowUp: (q: string) => void;
   onOpenCollege: (code: string) => void;
+  speaking: boolean;
+  onSpeak: () => void;
 }) {
-  const { t, tierLabel } = useLanguage();
+  const { t, tierLabel, lang } = useLanguage();
   const s = m.structured;
   const colleges = m.shortlist || [];
   const [showAll, setShowAll] = useState(false);
@@ -56,7 +91,10 @@ function FormattedAnswerCard({
       .map((l) => l.replace(/\*\*/g, '').replace(/`/g, '').replace(/^#+\s*/, ''));
     return (
       <View style={styles.aiBubble}>
-        <Text style={styles.aiTag}>NEEV AI</Text>
+        <View style={styles.aiHeaderRow}>
+          <Text style={styles.aiTag}>NEEV AI</Text>
+          {cleanLines.length > 0 && <SpeakButton speaking={speaking} onPress={onSpeak} />}
+        </View>
         {cleanLines.map((line, i) => (
           <Text key={i} style={styles.aiText}>
             {line}
@@ -73,7 +111,15 @@ function FormattedAnswerCard({
   return (
     <View style={styles.aiBubble}>
       <View style={styles.aiHeaderRow}>
-        <Text style={styles.aiTag}>NEEV AI · {t('chat.verified').toUpperCase()}</Text>
+        <View style={styles.tagRow}>
+          <Text style={styles.aiTag}>NEEV AI · {t('chat.verified').toUpperCase()}</Text>
+          {m.cached && (
+            <View style={styles.cachedPill}>
+              <Text style={styles.cachedText}>⚡ {t('chat.cached')}</Text>
+            </View>
+          )}
+          {!m.pending && <SpeakButton speaking={speaking} onPress={onSpeak} />}
+        </View>
         {s.profile_applied?.percentile != null && (
           <View style={styles.ctxPill}>
             <Text style={styles.ctxPillText}>
@@ -179,7 +225,10 @@ function FormattedAnswerCard({
               <View />
             )}
             {m.pdfUrl && (
-              <Pressable style={styles.pdfBtn} onPress={() => Linking.openURL(api.pdfDownloadUrl(m.pdfUrl as string))}>
+              <Pressable style={styles.pdfBtn} onPress={() => {
+                  const u = m.pdfUrl as string;
+                  Linking.openURL(api.pdfDownloadUrl(`${u}${u.includes('?') ? '&' : '?'}language=${lang}`));
+                }}>
                 <Ionicons name="document-text-outline" size={14} color={Theme.paper} />
                 <Text style={styles.pdfBtnText}>{t('chat.download')}</Text>
               </Pressable>
@@ -218,8 +267,16 @@ function FormattedAnswerCard({
 
 export default function MobileChatScreen() {
   const router = useRouter();
-  const { profile } = useStudent();
+  const params = useLocalSearchParams<{ prompt?: string }>();
+  const { profile, updateProfile } = useStudent();
   const { t, lang } = useLanguage();
+  const [suggestions, setSuggestions] = useState<string[]>([]);
+  const [voiceMode, setVoiceMode] = useState(false);
+  const [speakingIdx, setSpeakingIdx] = useState<number | null>(null);
+  const [autofill, setAutofill] = useState<'none' | 'offer' | 'done'>('none');
+  const voiceModeRef = useRef(voiceMode);
+  voiceModeRef.current = voiceMode;
+  const sendRef = useRef<(q: string) => void>(() => {});
   const [msgs, setMsgs] = useState<Msg[]>([]);
   const [text, setText] = useState('');
   const [busy, setBusy] = useState(false);
@@ -231,7 +288,11 @@ export default function MobileChatScreen() {
 
   const voice = useVoiceInput(
     lang,
-    (spoken) => setText((cur) => (cur.trim() ? `${cur.trim()} ${spoken}` : spoken)),
+    (spoken) => {
+      // Voice mode: send the transcript straight away; the answer is read aloud.
+      if (voiceModeRef.current) sendRef.current(spoken);
+      else setText((cur) => (cur.trim() ? `${cur.trim()} ${spoken}` : spoken));
+    },
     (kind: VoiceError, detail?: string) => {
       setNotice(kind === 'denied' ? t('chat.micDenied') : kind === 'unavailable' ? t('chat.micUnavailable') : detail || t('chat.micUnavailable'));
     },
@@ -261,15 +322,58 @@ export default function MobileChatScreen() {
     };
   }, []);
 
+  const loadSuggestions = useCallback(() => {
+    api
+      .suggestions(lang)
+      .then((r) => setSuggestions(r.suggestions || []))
+      .catch(() => setSuggestions([]));
+  }, [lang]);
+  useEffect(loadSuggestions, [loadSuggestions, profile.percentile, profile.category]);
+  useEffect(() => () => stopSpeaking(), []);
+
+  // A prompt handed over from another screen (e.g. aptitude result → colleges for a branch).
+  const lastPrompt = useRef<string | null>(null);
+  useEffect(() => {
+    const p = typeof params.prompt === 'string' ? params.prompt : '';
+    if (p && loaded && lastPrompt.current !== p) {
+      lastPrompt.current = p;
+      router.setParams({ prompt: '' });
+      sendRef.current(p);
+    }
+  }, [params.prompt, loaded, router]);
+
+  const toggleSpeak = async (idx: number, m: Msg) => {
+    if (speakingIdx === idx) {
+      stopSpeaking();
+      setSpeakingIdx(null);
+      return;
+    }
+    const ok = await speak(spokenText(m), lang, () => setSpeakingIdx((cur) => (cur === idx ? null : cur)));
+    if (ok) setSpeakingIdx(idx);
+    else setNotice(t('chat.ttsUnavailable'));
+  };
+
+  async function applyAutofill() {
+    const sug = doc?.profile_suggestion;
+    if (!sug) return;
+    const patch: { percentile?: number; category?: string; name?: string } = {};
+    if (sug.percentile != null) patch.percentile = sug.percentile;
+    if (sug.category) patch.category = sug.category.toUpperCase();
+    if (sug.name && !profile.name) patch.name = sug.name;
+    await updateProfile(patch);
+    setAutofill('done');
+    loadSuggestions();
+  }
+
   async function pickPdf() {
     setNotice('');
     try {
-      const res = await DocumentPicker.getDocumentAsync({ type: 'application/pdf', multiple: false, copyToCacheDirectory: true });
+      const res = await DocumentPicker.getDocumentAsync({ type: DOC_MIME, multiple: false, copyToCacheDirectory: true });
       if (res.canceled || !res.assets?.length) return;
       const a = res.assets[0];
-      const isPdf = (a.mimeType || '').includes('pdf') || /\.pdf$/i.test(a.name);
-      if (!isPdf) {
-        setNotice(t('chat.pdfOnly'));
+      const supported = DOC_MIME.includes(a.mimeType || '') || DOC_RE.test(a.name);
+      if (!supported) {
+        setNotice(t('chat.pdfOrPhoto'));
         return;
       }
       if (a.size != null && a.size > PDF_MAX_BYTES) {
@@ -280,6 +384,12 @@ export default function MobileChatScreen() {
       const previous = doc;
       const up = await api.uploadPdf({ uri: a.uri, name: a.name, mimeType: a.mimeType || 'application/pdf', file: a.file ?? null });
       setDoc(up.document);
+      const sug = up.document.profile_suggestion;
+      const differs =
+        !!sug &&
+        ((sug.percentile != null && sug.percentile !== profile.percentile) ||
+          (!!sug.category && sug.category.toUpperCase() !== (profile.category || '').toUpperCase()));
+      setAutofill(differs ? 'offer' : 'none');
       if (previous && previous.doc_id !== up.document.doc_id) api.deleteDocument(previous.doc_id).catch(() => {});
     } catch (e) {
       setNotice(e instanceof Error ? e.message : String(e));
@@ -291,33 +401,64 @@ export default function MobileChatScreen() {
   function removePdf() {
     if (doc) api.deleteDocument(doc.doc_id).catch(() => {});
     setDoc(null);
+    setAutofill('none');
   }
 
   async function send(q: string) {
     const query = q.trim();
     if (!query || busy) return;
+    stopSpeaking();
+    setSpeakingIdx(null);
     setText('');
     setNotice('');
     setBusy(true);
-    setMsgs((prev) => [...prev, { role: 'user', text: query, attachment: doc?.filename ?? null }]);
+    const aiIndex = msgs.length + 1;
+    setMsgs((prev) => [
+      ...prev,
+      { role: 'user', text: query, attachment: doc?.filename ?? null },
+      { role: 'ai', text: '', pending: true, status: t('chat.status.received') },
+    ]);
+    const patchAi = (fn: (cur: Msg) => Msg) => setMsgs((prev) => prev.map((x, i) => (i === aiIndex ? fn(x) : x)));
     setTimeout(() => scrollRef.current?.scrollToEnd({ animated: true }), 80);
 
     try {
-      const res = await api.chat(query, { language: lang, uploadedDocId: doc?.doc_id });
+      const res = await api.chatStream(query, { language: lang, uploadedDocId: doc?.doc_id }, (e) => {
+        if (e.event === 'status') {
+          patchAi((cur) => ({ ...cur, status: e.data.stage === 'received' ? t('chat.status.received') : t('chat.status.working') }));
+        } else if (e.event === 'meta') {
+          patchAi((cur) => ({ ...cur, structured: { ...(e.data as unknown as StructuredAnswer), sections: [] }, cached: !!e.data.cached }));
+        } else if (e.event === 'section') {
+          patchAi((cur) =>
+            cur.structured
+              ? { ...cur, structured: { ...cur.structured, sections: [...cur.structured.sections, e.data.section as StructuredAnswer['sections'][number]] } }
+              : cur,
+          );
+        }
+      });
       const shortlist = (res.shortlist || []).map((r, i) => normalizeCollegeItem(r, profile.percentile, i));
-      setMsgs((prev) => [
-        ...prev,
-        { role: 'ai', text: res.message, structured: res.structured_answer, shortlist, pdfUrl: res.pdf_url },
-      ]);
+      const final: Msg = {
+        role: 'ai',
+        text: res.message,
+        structured: res.structured_answer,
+        shortlist,
+        pdfUrl: res.pdf_url,
+        cached: !!(res as { cached?: boolean }).cached,
+      };
+      patchAi(() => final);
+      if (voiceModeRef.current && (await speak(spokenText(final), lang, () => setSpeakingIdx((cur) => (cur === aiIndex ? null : cur))))) {
+        setSpeakingIdx(aiIndex);
+      }
+      loadSuggestions();
     } catch (e) {
-      setMsgs((prev) => [...prev, { role: 'ai', text: `${t('chat.error')} ${e instanceof Error ? e.message : ''}`.trim() }]);
+      patchAi(() => ({ role: 'ai', text: `${t('chat.error')} ${e instanceof Error ? e.message : ''}`.trim() }));
     } finally {
       setBusy(false);
       setTimeout(() => scrollRef.current?.scrollToEnd({ animated: true }), 120);
     }
   }
+  sendRef.current = send;
 
-  const starterPrompts = [t('chat.s1'), t('chat.s2'), t('chat.s3')];
+  const starterPrompts = suggestions.length ? suggestions.slice(0, 4) : [t('chat.s1'), t('chat.s2'), t('chat.s3')];
   const listening = voice.state === 'listening';
 
   return (
@@ -337,6 +478,22 @@ export default function MobileChatScreen() {
               {t('chat.sub')}
             </Text>
           </View>
+          <Pressable
+            accessibilityRole="switch"
+            accessibilityState={{ checked: voiceMode }}
+            accessibilityLabel={t('chat.voiceMode')}
+            style={[styles.iconChip, voiceMode && styles.iconChipOn]}
+            onPress={() => {
+              const next = !voiceMode;
+              setVoiceMode(next);
+              if (!next) {
+                stopSpeaking();
+                setSpeakingIdx(null);
+              }
+            }}
+          >
+            <Ionicons name="volume-high-outline" size={14} color={voiceMode ? Theme.paper : Theme.ink} />
+          </Pressable>
           {msgs.length > 0 && (
             <Pressable accessibilityLabel="Clear chat messages" style={styles.iconChip} onPress={() => setMsgs([])}>
               <Ionicons name="trash-outline" size={14} color={Theme.ink} />
@@ -354,12 +511,14 @@ export default function MobileChatScreen() {
         </View>
 
         <ConnectionBanner />
+        {voiceMode && <Text style={styles.voiceBanner}>{t('chat.voiceModeOn')}</Text>}
 
         <ScrollView ref={scrollRef} style={styles.flex} contentContainerStyle={styles.chatContent} showsVerticalScrollIndicator={false}>
           {loaded && msgs.length === 0 && (
             <View style={styles.welcomeCard}>
               <Text style={styles.welcomeTitle}>{t('chat.emptyTitle')}</Text>
               <Text style={styles.welcomeBody}>{t('chat.emptyBody')}</Text>
+              {suggestions.length > 0 && <Text style={styles.citeHead}>{t('chat.suggested')}</Text>}
               <View style={styles.starterWrap}>
                 {starterPrompts.map((p) => (
                   <Pressable key={p} style={styles.promptChip} onPress={() => send(p)}>
@@ -372,20 +531,27 @@ export default function MobileChatScreen() {
           )}
 
           {msgs.map((m, i) =>
-            m.role === 'user' ? (
+            m.pending && !m.structured ? null : m.role === 'user' ? (
               <View key={i} style={styles.userBubble}>
                 {!!m.attachment && <Text style={styles.userAttach}>📄 {m.attachment}</Text>}
                 <Text style={styles.userText}>{m.text}</Text>
               </View>
             ) : (
-              <FormattedAnswerCard key={i} m={m} onFollowUp={send} onOpenCollege={(code) => router.push(`/college/${code}`)} />
+              <FormattedAnswerCard
+                key={i}
+                m={m}
+                onFollowUp={send}
+                onOpenCollege={(code) => router.push(`/college/${code}`)}
+                speaking={speakingIdx === i}
+                onSpeak={() => toggleSpeak(i, m)}
+              />
             ),
           )}
 
-          {busy && (
+          {busy && msgs[msgs.length - 1]?.pending && !msgs[msgs.length - 1]?.structured && (
             <View style={styles.typingRow}>
               <ActivityIndicator size="small" color={Theme.iris} />
-              <Text style={styles.typingText}>{t('chat.thinking')}</Text>
+              <Text style={styles.typingText}>{msgs[msgs.length - 1]?.status || t('chat.thinking')}</Text>
             </View>
           )}
         </ScrollView>
@@ -412,6 +578,37 @@ export default function MobileChatScreen() {
             </View>
           )}
           {doc && !uploading && <Text style={styles.docHint}>{t('chat.pdfHint')} · {doc.page_count}p</Text>}
+          {doc?.read_with_ocr && !uploading && <Text style={styles.ocrNote}>{t('chat.ocrNote')}</Text>}
+          {doc && autofill !== 'none' && doc.profile_suggestion && (
+            <View style={styles.autofill}>
+              <Text style={styles.autofillTitle}>
+                {t('chat.autofillTitle')}: {doc.profile_suggestion.percentile != null ? `${doc.profile_suggestion.percentile}%` : ''}
+                {doc.profile_suggestion.category ? ` · ${doc.profile_suggestion.category}` : ''}
+              </Text>
+              {autofill === 'offer' ? (
+                <View style={styles.autofillBtns}>
+                  <Pressable style={styles.autofillApply} onPress={applyAutofill}>
+                    <Text style={styles.autofillApplyText}>{t('chat.autofillApply')}</Text>
+                  </Pressable>
+                  <Pressable style={styles.autofillLater} onPress={() => setAutofill('none')}>
+                    <Text style={styles.autofillLaterText}>{t('chat.autofillDismiss')}</Text>
+                  </Pressable>
+                </View>
+              ) : (
+                <Text style={styles.autofillDone}>{t('chat.autofillDone')}</Text>
+              )}
+            </View>
+          )}
+          {msgs.length > 0 && !doc && !uploading && suggestions.length > 0 && (
+            <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.suggestRow} style={{ marginBottom: 6 }}>
+              {suggestions.slice(0, 4).map((q) => (
+                <Pressable key={q} style={styles.promptChip} onPress={() => send(q)}>
+                  <Ionicons name="sparkles" size={12} color={Theme.iris} />
+                  <Text style={styles.promptChipText}>{q}</Text>
+                </Pressable>
+              ))}
+            </ScrollView>
+          )}
           {!!notice && <Text style={styles.notice}>{notice}</Text>}
           {voice.state !== 'idle' && (
             <Text style={styles.listening}>{voice.state === 'listening' ? t('chat.listening') : t('chat.transcribing')}</Text>
@@ -538,5 +735,22 @@ const styles = StyleSheet.create({
   citations: { borderTopWidth: 1, borderTopColor: Theme.paper2, paddingTop: 8, gap: 2 },
   citeHead: { fontSize: 10, fontWeight: '700', color: Theme.muted, textTransform: 'uppercase' },
   citeText: { fontSize: 11, color: Theme.muted },
+  speakBtn: { width: 26, height: 26, borderRadius: 13, borderWidth: 1, borderColor: Theme.line, backgroundColor: Theme.white, alignItems: 'center', justifyContent: 'center' },
+  speakBtnOn: { backgroundColor: Theme.ink, borderColor: Theme.ink },
+  tagRow: { flexDirection: 'row', alignItems: 'center', gap: 6, flexShrink: 1, flexWrap: 'wrap' },
+  cachedPill: { backgroundColor: '#FAF0C8', borderRadius: 999, paddingHorizontal: 7, paddingVertical: 2 },
+  cachedText: { fontSize: 10, fontWeight: '700', color: Theme.ink },
+  iconChipOn: { backgroundColor: Theme.ink },
+  voiceBanner: { fontSize: 12, color: Theme.ink, backgroundColor: '#FAF0C8', paddingHorizontal: 14, paddingVertical: 6 },
+  ocrNote: { fontSize: 11, color: Theme.iris, marginBottom: 4 },
+  autofill: { backgroundColor: Theme.white, borderWidth: 1, borderColor: Theme.irisLight, borderRadius: 14, padding: 10, gap: 8, marginBottom: 6 },
+  autofillTitle: { fontSize: 12, fontWeight: '700', color: Theme.ink },
+  autofillBtns: { flexDirection: 'row', gap: 8 },
+  autofillApply: { backgroundColor: Theme.ink, borderRadius: 999, paddingHorizontal: 12, paddingVertical: 6 },
+  autofillApplyText: { color: Theme.paper, fontSize: 12, fontWeight: '700' },
+  autofillLater: { borderWidth: 1, borderColor: Theme.line, borderRadius: 999, paddingHorizontal: 12, paddingVertical: 6 },
+  autofillLaterText: { color: Theme.ink, fontSize: 12 },
+  autofillDone: { fontSize: 12, fontWeight: '700', color: Theme.iris },
+  suggestRow: { gap: 8 },
   sendBtn: { width: 36, height: 36, borderRadius: 18, backgroundColor: Theme.volt, alignItems: 'center', justifyContent: 'center' },
 });

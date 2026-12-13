@@ -1,0 +1,871 @@
+{
+  "version": 1,
+  "likert": [
+    {
+      "value": 1,
+      "en": "Not at all",
+      "mr": "अजिबात नाही",
+      "hi": "बिल्कुल नहीं"
+    },
+    {
+      "value": 2,
+      "en": "A little",
+      "mr": "थोडंसं",
+      "hi": "थोड़ा सा"
+    },
+    {
+      "value": 3,
+      "en": "Somewhat",
+      "mr": "काही प्रमाणात",
+      "hi": "कुछ हद तक"
+    },
+    {
+      "value": 4,
+      "en": "Quite a lot",
+      "mr": "बऱ्यापैकी",
+      "hi": "काफ़ी"
+    },
+    {
+      "value": 5,
+      "en": "Very much",
+      "mr": "खूप जास्त",
+      "hi": "बहुत ज़्यादा"
+    }
+  ],
+  "dimensions": {
+    "logical": {
+      "en": "Logical reasoning",
+      "mr": "तार्किक विचार",
+      "hi": "तार्किक सोच"
+    },
+    "numerical": {
+      "en": "Numerical ability",
+      "mr": "गणिती / संख्यात्मक क्षमता",
+      "hi": "गणितीय / संख्यात्मक क्षमता"
+    },
+    "spatial": {
+      "en": "Spatial reasoning",
+      "mr": "आकार आणि दिशांची कल्पना",
+      "hi": "आकार और दिशा की समझ"
+    },
+    "mechanical": {
+      "en": "Mechanical reasoning",
+      "mr": "यांत्रिक समज",
+      "hi": "यांत्रिक समझ"
+    }
+  },
+  "families": {
+    "computer": {
+      "en": "Computers & software",
+      "mr": "कॉम्प्युटर आणि सॉफ्टवेअर",
+      "hi": "कंप्यूटर और सॉफ़्टवेयर"
+    },
+    "electronics": {
+      "en": "Electronics & communication",
+      "mr": "इलेक्ट्रॉनिक्स आणि कम्युनिकेशन",
+      "hi": "इलेक्ट्रॉनिक्स और कम्युनिकेशन"
+    },
+    "electrical": {
+      "en": "Electrical & power",
+      "mr": "इलेक्ट्रिकल आणि वीज",
+      "hi": "इलेक्ट्रिकल और बिजली"
+    },
+    "mechanical": {
+      "en": "Mechanical & machines",
+      "mr": "मेकॅनिकल आणि यंत्रे",
+      "hi": "मैकेनिकल और मशीनें"
+    },
+    "civil": {
+      "en": "Civil & construction",
+      "mr": "सिव्हिल आणि बांधकाम",
+      "hi": "सिविल और निर्माण"
+    },
+    "chemical": {
+      "en": "Chemical & process industries",
+      "mr": "केमिकल आणि प्रक्रिया उद्योग",
+      "hi": "केमिकल और प्रोसेस उद्योग"
+    }
+  },
+  "questions": [
+    {
+      "id": "L1",
+      "kind": "ability",
+      "dimension": "logical",
+      "text": {
+        "en": "What comes next in the series: 2, 6, 12, 20, 30, ?",
+        "mr": "या मालिकेत पुढची संख्या कोणती: 2, 6, 12, 20, 30, ?",
+        "hi": "इस श्रृंखला में अगली संख्या क्या होगी: 2, 6, 12, 20, 30, ?"
+      },
+      "options": [
+        {
+          "en": "40",
+          "mr": "40",
+          "hi": "40"
+        },
+        {
+          "en": "42",
+          "mr": "42",
+          "hi": "42"
+        },
+        {
+          "en": "44",
+          "mr": "44",
+          "hi": "44"
+        },
+        {
+          "en": "36",
+          "mr": "36",
+          "hi": "36"
+        }
+      ],
+      "answer": 1
+    },
+    {
+      "id": "L2",
+      "kind": "ability",
+      "dimension": "logical",
+      "text": {
+        "en": "All mangoes in the basket are ripe. All ripe fruits are sweet. Which statement must be true?",
+        "mr": "टोपलीतले सगळे आंबे पिकलेले आहेत. सगळी पिकलेली फळं गोड असतात. तर कोणतं विधान नक्की खरं आहे?",
+        "hi": "टोकरी के सभी आम पके हुए हैं। सभी पके हुए फल मीठे होते हैं। कौन-सा कथन निश्चित रूप से सही है?"
+      },
+      "options": [
+        {
+          "en": "Some mangoes in the basket are not sweet",
+          "mr": "टोपलीतले काही आंबे गोड नाहीत",
+          "hi": "टोकरी के कुछ आम मीठे नहीं हैं"
+        },
+        {
+          "en": "All sweet fruits are mangoes",
+          "mr": "सगळी गोड फळं आंबेच असतात",
+          "hi": "सभी मीठे फल आम ही होते हैं"
+        },
+        {
+          "en": "No mango in the basket is sweet",
+          "mr": "टोपलीतला एकही आंबा गोड नाही",
+          "hi": "टोकरी का कोई भी आम मीठा नहीं है"
+        },
+        {
+          "en": "All mangoes in the basket are sweet",
+          "mr": "टोपलीतले सगळे आंबे गोड आहेत",
+          "hi": "टोकरी के सभी आम मीठे हैं"
+        }
+      ],
+      "answer": 3
+    },
+    {
+      "id": "L3",
+      "kind": "ability",
+      "dimension": "logical",
+      "text": {
+        "en": "In a code, CAT is written as DBU. How is DOG written in the same code?",
+        "mr": "एका सांकेतिक भाषेत CAT हे DBU असं लिहितात. तर त्याच भाषेत DOG कसं लिहाल?",
+        "hi": "एक कोड में CAT को DBU लिखा जाता है। उसी कोड में DOG को कैसे लिखेंगे?"
+      },
+      "options": [
+        {
+          "en": "EPH",
+          "mr": "EPH",
+          "hi": "EPH"
+        },
+        {
+          "en": "FQI",
+          "mr": "FQI",
+          "hi": "FQI"
+        },
+        {
+          "en": "DPH",
+          "mr": "DPH",
+          "hi": "DPH"
+        },
+        {
+          "en": "EOH",
+          "mr": "EOH",
+          "hi": "EOH"
+        }
+      ],
+      "answer": 0
+    },
+    {
+      "id": "L4",
+      "kind": "ability",
+      "dimension": "logical",
+      "text": {
+        "en": "Amit is taller than Bina. Chetan is shorter than Bina. Deepa is taller than Amit. Who is the shortest?",
+        "mr": "अमित बीनापेक्षा उंच आहे. चेतन बीनापेक्षा बुटका आहे. दीपा अमितपेक्षा उंच आहे. तर सगळ्यात बुटकं कोण?",
+        "hi": "अमित बीना से लंबा है। चेतन बीना से छोटा (कम लंबा) है। दीपा अमित से लंबी है। सबसे छोटा कौन है?"
+      },
+      "options": [
+        {
+          "en": "Amit",
+          "mr": "अमित",
+          "hi": "अमित"
+        },
+        {
+          "en": "Bina",
+          "mr": "बीना",
+          "hi": "बीना"
+        },
+        {
+          "en": "Chetan",
+          "mr": "चेतन",
+          "hi": "चेतन"
+        },
+        {
+          "en": "Deepa",
+          "mr": "दीपा",
+          "hi": "दीपा"
+        }
+      ],
+      "answer": 2
+    },
+    {
+      "id": "L5",
+      "kind": "ability",
+      "dimension": "logical",
+      "text": {
+        "en": "Which letter comes next: A, C, F, J, O, ?",
+        "mr": "पुढचं अक्षर कोणतं: A, C, F, J, O, ?",
+        "hi": "अगला अक्षर कौन-सा है: A, C, F, J, O, ?"
+      },
+      "options": [
+        {
+          "en": "S",
+          "mr": "S",
+          "hi": "S"
+        },
+        {
+          "en": "T",
+          "mr": "T",
+          "hi": "T"
+        },
+        {
+          "en": "V",
+          "mr": "V",
+          "hi": "V"
+        },
+        {
+          "en": "U",
+          "mr": "U",
+          "hi": "U"
+        }
+      ],
+      "answer": 3
+    },
+    {
+      "id": "N1",
+      "kind": "ability",
+      "dimension": "numerical",
+      "text": {
+        "en": "What is 15% of 240?",
+        "mr": "240 चे 15% किती?",
+        "hi": "240 का 15% कितना है?"
+      },
+      "options": [
+        {
+          "en": "32",
+          "mr": "32",
+          "hi": "32"
+        },
+        {
+          "en": "34",
+          "mr": "34",
+          "hi": "34"
+        },
+        {
+          "en": "36",
+          "mr": "36",
+          "hi": "36"
+        },
+        {
+          "en": "38",
+          "mr": "38",
+          "hi": "38"
+        }
+      ],
+      "answer": 2
+    },
+    {
+      "id": "N2",
+      "kind": "ability",
+      "dimension": "numerical",
+      "text": {
+        "en": "A train covers 180 km in 3 hours. At the same speed, how far will it go in 5 hours?",
+        "mr": "एक रेल्वे 3 तासांत 180 km जाते. त्याच वेगाने ती 5 तासांत किती अंतर जाईल?",
+        "hi": "एक ट्रेन 3 घंटे में 180 km चलती है। इसी गति से वह 5 घंटे में कितनी दूरी तय करेगी?"
+      },
+      "options": [
+        {
+          "en": "300 km",
+          "mr": "300 km",
+          "hi": "300 km"
+        },
+        {
+          "en": "270 km",
+          "mr": "270 km",
+          "hi": "270 km"
+        },
+        {
+          "en": "320 km",
+          "mr": "320 km",
+          "hi": "320 km"
+        },
+        {
+          "en": "250 km",
+          "mr": "250 km",
+          "hi": "250 km"
+        }
+      ],
+      "answer": 0
+    },
+    {
+      "id": "N3",
+      "kind": "ability",
+      "dimension": "numerical",
+      "text": {
+        "en": "If 3x + 7 = 22, what is the value of x?",
+        "mr": "जर 3x + 7 = 22 असेल, तर x ची किंमत किती?",
+        "hi": "यदि 3x + 7 = 22 है, तो x का मान क्या है?"
+      },
+      "options": [
+        {
+          "en": "4",
+          "mr": "4",
+          "hi": "4"
+        },
+        {
+          "en": "6",
+          "mr": "6",
+          "hi": "6"
+        },
+        {
+          "en": "3",
+          "mr": "3",
+          "hi": "3"
+        },
+        {
+          "en": "5",
+          "mr": "5",
+          "hi": "5"
+        }
+      ],
+      "answer": 3
+    },
+    {
+      "id": "N4",
+      "kind": "ability",
+      "dimension": "numerical",
+      "text": {
+        "en": "What is the average of 12, 15, 18, 21 and 24?",
+        "mr": "12, 15, 18, 21 आणि 24 यांची सरासरी किती?",
+        "hi": "12, 15, 18, 21 और 24 का औसत क्या है?"
+      },
+      "options": [
+        {
+          "en": "17",
+          "mr": "17",
+          "hi": "17"
+        },
+        {
+          "en": "18",
+          "mr": "18",
+          "hi": "18"
+        },
+        {
+          "en": "19",
+          "mr": "19",
+          "hi": "19"
+        },
+        {
+          "en": "20",
+          "mr": "20",
+          "hi": "20"
+        }
+      ],
+      "answer": 1
+    },
+    {
+      "id": "N5",
+      "kind": "ability",
+      "dimension": "numerical",
+      "text": {
+        "en": "In a class of 40 students, the ratio of boys to girls is 3 : 2. How many girls are there?",
+        "mr": "40 विद्यार्थ्यांच्या वर्गात मुलं आणि मुली यांचं गुणोत्तर 3 : 2 आहे. वर्गात मुली किती?",
+        "hi": "40 विद्यार्थियों की कक्षा में लड़कों और लड़कियों का अनुपात 3 : 2 है। कक्षा में कितनी लड़कियाँ हैं?"
+      },
+      "options": [
+        {
+          "en": "16",
+          "mr": "16",
+          "hi": "16"
+        },
+        {
+          "en": "24",
+          "mr": "24",
+          "hi": "24"
+        },
+        {
+          "en": "20",
+          "mr": "20",
+          "hi": "20"
+        },
+        {
+          "en": "18",
+          "mr": "18",
+          "hi": "18"
+        }
+      ],
+      "answer": 0
+    },
+    {
+      "id": "S1",
+      "kind": "ability",
+      "dimension": "spatial",
+      "text": {
+        "en": "You walk 5 m north, turn right and walk 3 m, then turn right again and walk 5 m. Where are you now compared to your starting point?",
+        "mr": "तुम्ही 5 m उत्तरेकडे चालता, उजवीकडे वळून 3 m चालता, मग पुन्हा उजवीकडे वळून 5 m चालता. आता तुम्ही सुरुवातीच्या जागेपासून कुठे आहात?",
+        "hi": "आप 5 m उत्तर की ओर चलते हैं, दाएँ मुड़कर 3 m चलते हैं, फिर दोबारा दाएँ मुड़कर 5 m चलते हैं। अब आप शुरुआती जगह से कहाँ हैं?"
+      },
+      "options": [
+        {
+          "en": "3 m to the west",
+          "mr": "3 m पश्चिमेला",
+          "hi": "3 m पश्चिम में"
+        },
+        {
+          "en": "3 m to the east",
+          "mr": "3 m पूर्वेला",
+          "hi": "3 m पूर्व में"
+        },
+        {
+          "en": "5 m to the north",
+          "mr": "5 m उत्तरेला",
+          "hi": "5 m उत्तर में"
+        },
+        {
+          "en": "8 m to the south",
+          "mr": "8 m दक्षिणेला",
+          "hi": "8 m दक्षिण में"
+        }
+      ],
+      "answer": 1
+    },
+    {
+      "id": "S2",
+      "kind": "ability",
+      "dimension": "spatial",
+      "text": {
+        "en": "You are facing north. You turn 90° clockwise and then turn 180°. Which direction are you facing now?",
+        "mr": "तुमचं तोंड उत्तरेकडे आहे. तुम्ही घड्याळाच्या दिशेने 90° वळता आणि मग 180° वळता. आता तुमचं तोंड कोणत्या दिशेला आहे?",
+        "hi": "आपका मुँह उत्तर की ओर है। आप घड़ी की दिशा में 90° मुड़ते हैं और फिर 180° मुड़ते हैं। अब आपका मुँह किस दिशा में है?"
+      },
+      "options": [
+        {
+          "en": "North",
+          "mr": "उत्तर",
+          "hi": "उत्तर"
+        },
+        {
+          "en": "East",
+          "mr": "पूर्व",
+          "hi": "पूर्व"
+        },
+        {
+          "en": "South",
+          "mr": "दक्षिण",
+          "hi": "दक्षिण"
+        },
+        {
+          "en": "West",
+          "mr": "पश्चिम",
+          "hi": "पश्चिम"
+        }
+      ],
+      "answer": 3
+    },
+    {
+      "id": "S3",
+      "kind": "ability",
+      "dimension": "spatial",
+      "text": {
+        "en": "On a normal dice, the numbers on opposite faces always add up to 7. Which number is on the face opposite to 2?",
+        "mr": "साध्या फाशावर (dice) समोरासमोरच्या बाजूंच्या संख्यांची बेरीज नेहमी 7 असते. तर 2 च्या समोरच्या बाजूला कोणती संख्या असेल?",
+        "hi": "सामान्य पासे (dice) पर आमने-सामने वाले फलकों की संख्याओं का जोड़ हमेशा 7 होता है। 2 के सामने वाले फलक पर कौन-सी संख्या होगी?"
+      },
+      "options": [
+        {
+          "en": "3",
+          "mr": "3",
+          "hi": "3"
+        },
+        {
+          "en": "4",
+          "mr": "4",
+          "hi": "4"
+        },
+        {
+          "en": "5",
+          "mr": "5",
+          "hi": "5"
+        },
+        {
+          "en": "6",
+          "mr": "6",
+          "hi": "6"
+        }
+      ],
+      "answer": 2
+    },
+    {
+      "id": "S4",
+      "kind": "ability",
+      "dimension": "spatial",
+      "text": {
+        "en": "A wooden cube is painted red on all six sides and then cut into 27 equal small cubes. How many small cubes have exactly two faces painted red?",
+        "mr": "लाकडाच्या एका ठोकळ्याच्या (cube) सहाही बाजू लाल रंगवल्या आणि मग त्याचे 27 सारखे छोटे cube कापले. किती छोट्या cube च्या बरोबर दोन बाजू लाल असतील?",
+        "hi": "लकड़ी के एक घन (cube) के छहों फलक लाल रंग से रंगे गए, फिर उसे 27 बराबर छोटे cube में काटा गया। कितने छोटे cube के ठीक दो फलक लाल होंगे?"
+      },
+      "options": [
+        {
+          "en": "8",
+          "mr": "8",
+          "hi": "8"
+        },
+        {
+          "en": "12",
+          "mr": "12",
+          "hi": "12"
+        },
+        {
+          "en": "6",
+          "mr": "6",
+          "hi": "6"
+        },
+        {
+          "en": "1",
+          "mr": "1",
+          "hi": "1"
+        }
+      ],
+      "answer": 1
+    },
+    {
+      "id": "S5",
+      "kind": "ability",
+      "dimension": "spatial",
+      "text": {
+        "en": "A square sheet of paper is folded in half, and then folded in half again. One hole is punched through all the layers. How many holes will you see when the paper is opened fully?",
+        "mr": "एक चौकोनी कागद अर्धा दुमडला आणि मग पुन्हा अर्धा दुमडला. सगळ्या घड्यांमधून एकच छिद्र पाडलं. कागद पूर्ण उघडल्यावर किती छिद्रं दिसतील?",
+        "hi": "एक चौकोर कागज़ को आधा मोड़ा गया और फिर दोबारा आधा मोड़ा गया। सभी परतों में से एक छेद किया गया। कागज़ पूरा खोलने पर कितने छेद दिखेंगे?"
+      },
+      "options": [
+        {
+          "en": "4",
+          "mr": "4",
+          "hi": "4"
+        },
+        {
+          "en": "2",
+          "mr": "2",
+          "hi": "2"
+        },
+        {
+          "en": "8",
+          "mr": "8",
+          "hi": "8"
+        },
+        {
+          "en": "1",
+          "mr": "1",
+          "hi": "1"
+        }
+      ],
+      "answer": 0
+    },
+    {
+      "id": "M1",
+      "kind": "ability",
+      "dimension": "mechanical",
+      "text": {
+        "en": "Three gears A, B and C are in a row. A turns B, and B turns C. If gear A turns clockwise, which way does gear C turn?",
+        "mr": "A, B आणि C हे तीन gear एका रांगेत आहेत. A मुळे B फिरतो आणि B मुळे C फिरतो. जर gear A घड्याळाच्या दिशेने फिरत असेल, तर gear C कोणत्या दिशेने फिरेल?",
+        "hi": "तीन gear A, B और C एक कतार में हैं। A, B को घुमाता है और B, C को घुमाता है। अगर gear A घड़ी की दिशा में घूमता है, तो gear C किस दिशा में घूमेगा?"
+      },
+      "options": [
+        {
+          "en": "Clockwise",
+          "mr": "घड्याळाच्या दिशेने",
+          "hi": "घड़ी की दिशा में"
+        },
+        {
+          "en": "Anticlockwise",
+          "mr": "घड्याळाच्या उलट दिशेने",
+          "hi": "घड़ी की उल्टी दिशा में"
+        },
+        {
+          "en": "It does not move",
+          "mr": "तो फिरणार नाही",
+          "hi": "वह नहीं घूमेगा"
+        },
+        {
+          "en": "It keeps changing direction",
+          "mr": "तो सतत दिशा बदलत राहील",
+          "hi": "वह बार-बार दिशा बदलता रहेगा"
+        }
+      ],
+      "answer": 0
+    },
+    {
+      "id": "M2",
+      "kind": "ability",
+      "dimension": "mechanical",
+      "text": {
+        "en": "Gear A has 20 teeth and drives gear B, which has 40 teeth. When gear A makes 10 full turns, how many full turns does gear B make?",
+        "mr": "gear A ला 20 दाते आहेत आणि तो 40 दाते असलेला gear B फिरवतो. gear A ने 10 पूर्ण फेरे घेतले, तर gear B किती पूर्ण फेरे घेईल?",
+        "hi": "gear A में 20 दाँते हैं और वह 40 दाँतों वाले gear B को घुमाता है। जब gear A 10 पूरे चक्कर लगाता है, तो gear B कितने पूरे चक्कर लगाएगा?"
+      },
+      "options": [
+        {
+          "en": "20",
+          "mr": "20",
+          "hi": "20"
+        },
+        {
+          "en": "10",
+          "mr": "10",
+          "hi": "10"
+        },
+        {
+          "en": "5",
+          "mr": "5",
+          "hi": "5"
+        },
+        {
+          "en": "40",
+          "mr": "40",
+          "hi": "40"
+        }
+      ],
+      "answer": 2
+    },
+    {
+      "id": "M3",
+      "kind": "ability",
+      "dimension": "mechanical",
+      "text": {
+        "en": "On a see-saw, a 10 kg weight is placed 2 m from the middle support. What weight placed 4 m from the support on the other side will balance it?",
+        "mr": "एका see-saw वर मधल्या आधारापासून 2 m अंतरावर 10 kg वजन ठेवलं आहे. दुसऱ्या बाजूला आधारापासून 4 m अंतरावर किती वजन ठेवलं तर तोल साधला जाईल?",
+        "hi": "एक see-saw पर बीच के सहारे से 2 m दूरी पर 10 kg वज़न रखा है। दूसरी तरफ़ सहारे से 4 m दूरी पर कितना वज़न रखने से संतुलन बनेगा?"
+      },
+      "options": [
+        {
+          "en": "20 kg",
+          "mr": "20 kg",
+          "hi": "20 kg"
+        },
+        {
+          "en": "10 kg",
+          "mr": "10 kg",
+          "hi": "10 kg"
+        },
+        {
+          "en": "8 kg",
+          "mr": "8 kg",
+          "hi": "8 kg"
+        },
+        {
+          "en": "5 kg",
+          "mr": "5 kg",
+          "hi": "5 kg"
+        }
+      ],
+      "answer": 3
+    },
+    {
+      "id": "M4",
+      "kind": "ability",
+      "dimension": "mechanical",
+      "text": {
+        "en": "A 100 N load hangs from a single movable pulley (ignore friction and the pulley's own weight). How much force is needed on the rope to hold the load up?",
+        "mr": "एका हलत्या (movable) pulley ला 100 N चं ओझं टांगलं आहे (घर्षण आणि pulley चं स्वतःचं वजन दुर्लक्षित करा). ओझं धरून ठेवण्यासाठी दोरीवर किती बल लागेल?",
+        "hi": "एक चल (movable) pulley से 100 N का भार लटका है (घर्षण और pulley का अपना वज़न छोड़ दें)। भार को थामे रखने के लिए रस्सी पर कितना बल लगेगा?"
+      },
+      "options": [
+        {
+          "en": "100 N",
+          "mr": "100 N",
+          "hi": "100 N"
+        },
+        {
+          "en": "50 N",
+          "mr": "50 N",
+          "hi": "50 N"
+        },
+        {
+          "en": "200 N",
+          "mr": "200 N",
+          "hi": "200 N"
+        },
+        {
+          "en": "25 N",
+          "mr": "25 N",
+          "hi": "25 N"
+        }
+      ],
+      "answer": 1
+    },
+    {
+      "id": "M5",
+      "kind": "ability",
+      "dimension": "mechanical",
+      "text": {
+        "en": "Two bulbs are connected one after the other (in series) to a battery. If one bulb fuses, what happens to the other bulb?",
+        "mr": "दोन बल्ब एकामागोमाग (series मध्ये) बॅटरीला जोडले आहेत. एक बल्ब फ्यूज झाला, तर दुसऱ्या बल्बचं काय होईल?",
+        "hi": "दो बल्ब एक के बाद एक (series में) बैटरी से जुड़े हैं। अगर एक बल्ब फ़्यूज़ हो जाए, तो दूसरे बल्ब का क्या होगा?"
+      },
+      "options": [
+        {
+          "en": "It glows brighter",
+          "mr": "तो जास्त प्रकाशमान होईल",
+          "hi": "वह और तेज़ जलेगा"
+        },
+        {
+          "en": "It glows the same as before",
+          "mr": "तो आधीसारखाच चमकेल",
+          "hi": "वह पहले जैसा ही जलेगा"
+        },
+        {
+          "en": "It goes off",
+          "mr": "तो बंद होईल",
+          "hi": "वह बुझ जाएगा"
+        },
+        {
+          "en": "It glows dimmer",
+          "mr": "तो मंद चमकेल",
+          "hi": "वह धीमा जलेगा"
+        }
+      ],
+      "answer": 2
+    },
+    {
+      "id": "I1",
+      "kind": "interest",
+      "family": "computer",
+      "text": {
+        "en": "I would enjoy building a mobile app or website that people use every day.",
+        "mr": "लोक रोज वापरतील असं mobile app किंवा website बनवायला मला आवडेल.",
+        "hi": "मुझे ऐसा mobile app या website बनाना अच्छा लगेगा जिसे लोग रोज़ इस्तेमाल करें।"
+      }
+    },
+    {
+      "id": "I2",
+      "kind": "interest",
+      "family": "computer",
+      "text": {
+        "en": "I would enjoy writing code to solve puzzles or to make boring tasks happen automatically.",
+        "mr": "कोडी सोडवण्यासाठी किंवा कंटाळवाणी कामं आपोआप व्हावीत म्हणून code लिहायला मला आवडेल.",
+        "hi": "पहेलियाँ हल करने या उबाऊ काम अपने-आप करवाने के लिए code लिखना मुझे अच्छा लगेगा।"
+      }
+    },
+    {
+      "id": "I3",
+      "kind": "interest",
+      "family": "electronics",
+      "text": {
+        "en": "I would enjoy putting together small circuits with sensors, LEDs and chips.",
+        "mr": "sensor, LED आणि chip वापरून छोटे circuit जोडायला मला आवडेल.",
+        "hi": "sensor, LED और chip से छोटे circuit जोड़ना मुझे अच्छा लगेगा।"
+      }
+    },
+    {
+      "id": "I4",
+      "kind": "interest",
+      "family": "electronics",
+      "text": {
+        "en": "I would enjoy finding out how mobile phones, TVs and wireless signals work inside.",
+        "mr": "मोबाईल फोन, TV आणि wireless signal आतून कसे काम करतात हे शोधायला मला आवडेल.",
+        "hi": "मोबाइल फ़ोन, TV और wireless signal अंदर से कैसे काम करते हैं, यह जानना मुझे अच्छा लगेगा।"
+      }
+    },
+    {
+      "id": "I5",
+      "kind": "interest",
+      "family": "electrical",
+      "text": {
+        "en": "I would enjoy working on how electricity is produced in power plants or from solar panels.",
+        "mr": "power plant मध्ये किंवा solar panel मधून वीज कशी तयार होते, यावर काम करायला मला आवडेल.",
+        "hi": "power plant में या solar panel से बिजली कैसे बनती है, इस पर काम करना मुझे अच्छा लगेगा।"
+      }
+    },
+    {
+      "id": "I6",
+      "kind": "interest",
+      "family": "electrical",
+      "text": {
+        "en": "I would enjoy planning the wiring, motors and power supply for a building or a factory.",
+        "mr": "एखाद्या इमारतीसाठी किंवा कारखान्यासाठी wiring, motor आणि वीजपुरवठ्याचं नियोजन करायला मला आवडेल.",
+        "hi": "किसी इमारत या फ़ैक्टरी के लिए wiring, motor और बिजली सप्लाई की योजना बनाना मुझे अच्छा लगेगा।"
+      }
+    },
+    {
+      "id": "I7",
+      "kind": "interest",
+      "family": "mechanical",
+      "text": {
+        "en": "I would enjoy opening up and repairing machines like bikes, pumps or engines.",
+        "mr": "bike, pump किंवा engine सारखी यंत्रं खोलून दुरुस्त करायला मला आवडेल.",
+        "hi": "bike, pump या engine जैसी मशीनें खोलकर ठीक करना मुझे अच्छा लगेगा।"
+      }
+    },
+    {
+      "id": "I8",
+      "kind": "interest",
+      "family": "mechanical",
+      "text": {
+        "en": "I would enjoy designing moving parts for cars, machines or robots.",
+        "mr": "गाड्या, यंत्रं किंवा robot साठी हलणारे भाग design करायला मला आवडेल.",
+        "hi": "गाड़ियों, मशीनों या robot के लिए चलने वाले पुर्ज़े design करना मुझे अच्छा लगेगा।"
+      }
+    },
+    {
+      "id": "I9",
+      "kind": "interest",
+      "family": "civil",
+      "text": {
+        "en": "I would enjoy designing bridges, roads or tall buildings.",
+        "mr": "पूल, रस्ते किंवा उंच इमारती design करायला मला आवडेल.",
+        "hi": "पुल, सड़कें या ऊँची इमारतें design करना मुझे अच्छा लगेगा।"
+      }
+    },
+    {
+      "id": "I10",
+      "kind": "interest",
+      "family": "civil",
+      "text": {
+        "en": "I would enjoy working at a construction site and planning how a building gets built step by step.",
+        "mr": "बांधकामाच्या साइटवर काम करायला आणि इमारत टप्प्याटप्प्याने कशी उभी राहील याचं नियोजन करायला मला आवडेल.",
+        "hi": "निर्माण स्थल (construction site) पर काम करना और इमारत कदम-दर-कदम कैसे बनेगी इसकी योजना बनाना मुझे अच्छा लगेगा।"
+      }
+    },
+    {
+      "id": "I11",
+      "kind": "interest",
+      "family": "chemical",
+      "text": {
+        "en": "I would enjoy doing lab experiments where chemicals react and change into new substances.",
+        "mr": "प्रयोगशाळेत रसायनांची अभिक्रिया होऊन नवीन पदार्थ तयार होतात असे प्रयोग करायला मला आवडेल.",
+        "hi": "लैब में ऐसे प्रयोग करना मुझे अच्छा लगेगा जिनमें रसायन आपस में क्रिया करके नए पदार्थ बनाते हैं।"
+      }
+    },
+    {
+      "id": "I12",
+      "kind": "interest",
+      "family": "chemical",
+      "text": {
+        "en": "I would enjoy finding out how medicines, fuels or plastics are made in large factories.",
+        "mr": "मोठ्या कारखान्यांमध्ये औषधं, इंधन किंवा प्लास्टिक कसं तयार होतं हे शोधायला मला आवडेल.",
+        "hi": "बड़ी फ़ैक्टरियों में दवाइयाँ, ईंधन या प्लास्टिक कैसे बनते हैं, यह जानना मुझे अच्छा लगेगा।"
+      }
+    }
+  ]
+}

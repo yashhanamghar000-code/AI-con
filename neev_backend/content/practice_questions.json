@@ -1,0 +1,1629 @@
+{
+  "version": 1,
+  "subjects": {
+    "physics": {
+      "en": "Physics",
+      "mr": "भौतिकशास्त्र",
+      "hi": "भौतिकी",
+      "marks_per_question": 1
+    },
+    "chemistry": {
+      "en": "Chemistry",
+      "mr": "रसायनशास्त्र",
+      "hi": "रसायन विज्ञान",
+      "marks_per_question": 1
+    },
+    "mathematics": {
+      "en": "Mathematics",
+      "mr": "गणित",
+      "hi": "गणित",
+      "marks_per_question": 2
+    }
+  },
+  "topics": {
+    "units_measurement": {
+      "subject": "physics",
+      "en": "Units and Measurements",
+      "mr": "एकके आणि मापन",
+      "hi": "मात्रक और मापन"
+    },
+    "motion_laws": {
+      "subject": "physics",
+      "en": "Motion and Laws of Motion",
+      "mr": "गती आणि गतीचे नियम",
+      "hi": "गति और गति के नियम"
+    },
+    "rotational_dynamics": {
+      "subject": "physics",
+      "en": "Rotational Dynamics",
+      "mr": "घूर्णन गतिकी",
+      "hi": "घूर्णन गतिकी"
+    },
+    "fluids": {
+      "subject": "physics",
+      "en": "Mechanical Properties of Fluids",
+      "mr": "द्रवांचे यांत्रिक गुणधर्म",
+      "hi": "तरलों के यांत्रिक गुण"
+    },
+    "kinetic_thermo": {
+      "subject": "physics",
+      "en": "Kinetic Theory and Thermodynamics",
+      "mr": "वायूंचा गतिज सिद्धांत आणि ऊष्मागतिकी",
+      "hi": "अणुगति सिद्धांत और ऊष्मागतिकी"
+    },
+    "oscillations": {
+      "subject": "physics",
+      "en": "Oscillations",
+      "mr": "दोलने",
+      "hi": "दोलन"
+    },
+    "waves": {
+      "subject": "physics",
+      "en": "Waves and Superposition",
+      "mr": "तरंगे आणि अध्यारोपण",
+      "hi": "तरंगें और अध्यारोपण"
+    },
+    "wave_optics": {
+      "subject": "physics",
+      "en": "Wave Optics",
+      "mr": "तरंग प्रकाशशास्त्र",
+      "hi": "तरंग प्रकाशिकी"
+    },
+    "electrostatics": {
+      "subject": "physics",
+      "en": "Electrostatics",
+      "mr": "स्थितिक विद्युत",
+      "hi": "स्थिरवैद्युतिकी"
+    },
+    "current_electricity": {
+      "subject": "physics",
+      "en": "Current Electricity",
+      "mr": "विद्युतधारा",
+      "hi": "विद्युत धारा"
+    },
+    "magnetism_emi": {
+      "subject": "physics",
+      "en": "Magnetism and Electromagnetic Induction",
+      "mr": "चुंबकत्व आणि विद्युतचुंबकीय प्रवर्तन",
+      "hi": "चुंबकत्व और विद्युतचुंबकीय प्रेरण"
+    },
+    "ac_circuits": {
+      "subject": "physics",
+      "en": "AC Circuits",
+      "mr": "प्रत्यावर्ती धारा परिपथ",
+      "hi": "प्रत्यावर्ती धारा परिपथ"
+    },
+    "modern_physics": {
+      "subject": "physics",
+      "en": "Dual Nature, Atoms and Nuclei",
+      "mr": "द्वैत स्वरूप, अणू आणि केंद्रक",
+      "hi": "द्वैत प्रकृति, परमाणु और नाभिक"
+    },
+    "semiconductors": {
+      "subject": "physics",
+      "en": "Semiconductor Devices",
+      "mr": "अर्धवाहक उपकरणे",
+      "hi": "अर्धचालक युक्तियाँ"
+    },
+    "mole_atom": {
+      "subject": "chemistry",
+      "en": "Mole Concept and Structure of Atom",
+      "mr": "मोल संकल्पना आणि अणूची संरचना",
+      "hi": "मोल अवधारणा और परमाणु संरचना"
+    },
+    "solid_state": {
+      "subject": "chemistry",
+      "en": "Solid State",
+      "mr": "स्थायू अवस्था",
+      "hi": "ठोस अवस्था"
+    },
+    "solutions": {
+      "subject": "chemistry",
+      "en": "Solutions",
+      "mr": "द्रावणे",
+      "hi": "विलयन"
+    },
+    "ionic_equilibria": {
+      "subject": "chemistry",
+      "en": "Ionic Equilibria",
+      "mr": "आयनिक समतोल",
+      "hi": "आयनिक साम्य"
+    },
+    "chem_thermodynamics": {
+      "subject": "chemistry",
+      "en": "Chemical Thermodynamics",
+      "mr": "रासायनिक ऊष्मागतिकी",
+      "hi": "रासायनिक ऊष्मागतिकी"
+    },
+    "electrochemistry": {
+      "subject": "chemistry",
+      "en": "Electrochemistry",
+      "mr": "विद्युतरसायनशास्त्र",
+      "hi": "विद्युत रसायन"
+    },
+    "chemical_kinetics": {
+      "subject": "chemistry",
+      "en": "Chemical Kinetics",
+      "mr": "रासायनिक गतिकी",
+      "hi": "रासायनिक बलगतिकी"
+    },
+    "pdf_block": {
+      "subject": "chemistry",
+      "en": "p-, d- and f-Block Elements",
+      "mr": "p-, d- आणि f-खंडातील मूलद्रव्ये",
+      "hi": "p-, d- और f-ब्लॉक तत्व"
+    },
+    "coordination": {
+      "subject": "chemistry",
+      "en": "Coordination Compounds",
+      "mr": "संकीर्ण संयुगे",
+      "hi": "उपसहसंयोजन यौगिक"
+    },
+    "halogen_derivatives": {
+      "subject": "chemistry",
+      "en": "Halogen Derivatives",
+      "mr": "हॅलोजन व्युत्पन्ने",
+      "hi": "हैलोजन व्युत्पन्न"
+    },
+    "alcohols_phenols_ethers": {
+      "subject": "chemistry",
+      "en": "Alcohols, Phenols and Ethers",
+      "mr": "अल्कोहोल, फिनॉल आणि ईथर",
+      "hi": "ऐल्कोहॉल, फीनॉल और ईथर"
+    },
+    "carbonyl_compounds": {
+      "subject": "chemistry",
+      "en": "Aldehydes, Ketones and Carboxylic Acids",
+      "mr": "आल्डिहाइड, कीटोन आणि कार्बोक्सिलिक आम्ले",
+      "hi": "ऐल्डिहाइड, कीटोन और कार्बोक्सिलिक अम्ल"
+    },
+    "amines": {
+      "subject": "chemistry",
+      "en": "Amines",
+      "mr": "अमाइने",
+      "hi": "ऐमीन"
+    },
+    "biomolecules_polymers": {
+      "subject": "chemistry",
+      "en": "Biomolecules and Polymers",
+      "mr": "जैवरेणू आणि बहुवारिके",
+      "hi": "जैव-अणु और बहुलक"
+    },
+    "matrices_determinants": {
+      "subject": "mathematics",
+      "en": "Matrices and Determinants",
+      "mr": "आव्यूह आणि निश्चयक",
+      "hi": "आव्यूह और सारणिक"
+    },
+    "trigonometry": {
+      "subject": "mathematics",
+      "en": "Trigonometric and Inverse Trigonometric Functions",
+      "mr": "त्रिकोणमितीय व व्यस्त त्रिकोणमितीय फलने",
+      "hi": "त्रिकोणमितीय और प्रतिलोम त्रिकोणमितीय फलन"
+    },
+    "pair_of_lines": {
+      "subject": "mathematics",
+      "en": "Pair of Straight Lines",
+      "mr": "रेषांची जोडी",
+      "hi": "सरल रेखा युग्म"
+    },
+    "vectors": {
+      "subject": "mathematics",
+      "en": "Vectors",
+      "mr": "सदिश",
+      "hi": "सदिश"
+    },
+    "three_d_geometry": {
+      "subject": "mathematics",
+      "en": "Lines and Planes in 3D",
+      "mr": "त्रिमितीतील रेषा आणि प्रतले",
+      "hi": "त्रिविमीय रेखाएँ और समतल"
+    },
+    "linear_programming": {
+      "subject": "mathematics",
+      "en": "Linear Programming",
+      "mr": "रेषीय आयोजन",
+      "hi": "रैखिक प्रोग्रामन"
+    },
+    "differentiation": {
+      "subject": "mathematics",
+      "en": "Differentiation",
+      "mr": "विकलन",
+      "hi": "अवकलन"
+    },
+    "applications_derivatives": {
+      "subject": "mathematics",
+      "en": "Applications of Derivatives",
+      "mr": "विकलजांचे उपयोजन",
+      "hi": "अवकलज के अनुप्रयोग"
+    },
+    "integration": {
+      "subject": "mathematics",
+      "en": "Indefinite and Definite Integration",
+      "mr": "अनिश्चित आणि निश्चित संकलन",
+      "hi": "अनिश्चित और निश्चित समाकलन"
+    },
+    "area_under_curves": {
+      "subject": "mathematics",
+      "en": "Area Under Curves",
+      "mr": "वक्राखालील क्षेत्रफळ",
+      "hi": "वक्रों के अंतर्गत क्षेत्रफल"
+    },
+    "differential_equations": {
+      "subject": "mathematics",
+      "en": "Differential Equations",
+      "mr": "विकलक समीकरणे",
+      "hi": "अवकल समीकरण"
+    },
+    "probability": {
+      "subject": "mathematics",
+      "en": "Probability and Binomial Distribution",
+      "mr": "संभाव्यता वितरण आणि द्विपदी वितरण",
+      "hi": "प्रायिकता और द्विपद बंटन"
+    },
+    "math_logic": {
+      "subject": "mathematics",
+      "en": "Mathematical Logic",
+      "mr": "गणितीय तर्कशास्त्र",
+      "hi": "गणितीय तर्क"
+    },
+    "complex_sequences": {
+      "subject": "mathematics",
+      "en": "Complex Numbers and Sequences",
+      "mr": "संमिश्र संख्या आणि श्रेणी",
+      "hi": "सम्मिश्र संख्याएँ और अनुक्रम"
+    }
+  },
+  "questions": [
+    {
+      "id": "P001",
+      "subject": "physics",
+      "topic": "units_measurement",
+      "difficulty": "easy",
+      "text": "The dimensional formula of Planck's constant h is:",
+      "options": [
+        "[ML²T⁻²]",
+        "[ML²T⁻¹]",
+        "[MLT⁻¹]",
+        "[ML²T⁻³]"
+      ],
+      "answer": 1,
+      "explanation": "h = E/ν, so [h] = [ML²T⁻²]/[T⁻¹] = [ML²T⁻¹]."
+    },
+    {
+      "id": "P002",
+      "subject": "physics",
+      "topic": "units_measurement",
+      "difficulty": "medium",
+      "text": "A quantity X = a²b³/c. The percentage errors in a, b and c are 1%, 2% and 3% respectively. The maximum percentage error in X is:",
+      "options": [
+        "6%",
+        "5%",
+        "8%",
+        "11%"
+      ],
+      "answer": 3,
+      "explanation": "ΔX/X = 2(Δa/a) + 3(Δb/b) + Δc/c = 2(1) + 3(2) + 3 = 11%."
+    },
+    {
+      "id": "P003",
+      "subject": "physics",
+      "topic": "motion_laws",
+      "difficulty": "easy",
+      "text": "A constant force of 20 N acts on a 5 kg body initially at rest. Its velocity after 3 s is:",
+      "options": [
+        "12 m/s",
+        "4 m/s",
+        "15 m/s",
+        "60 m/s"
+      ],
+      "answer": 0,
+      "explanation": "a = F/m = 4 m/s²; v = u + at = 0 + 4 × 3 = 12 m/s."
+    },
+    {
+      "id": "P004",
+      "subject": "physics",
+      "topic": "motion_laws",
+      "difficulty": "medium",
+      "text": "A projectile is fired with speed 20 m/s at 30° above the horizontal (g = 10 m/s²). Its horizontal range is:",
+      "options": [
+        "40 m",
+        "20 m",
+        "20√3 m",
+        "10√3 m"
+      ],
+      "answer": 2,
+      "explanation": "R = u² sin 2θ / g = 400 × sin 60° / 10 = 40 × (√3/2) = 20√3 m ≈ 34.6 m."
+    },
+    {
+      "id": "P005",
+      "subject": "physics",
+      "topic": "rotational_dynamics",
+      "difficulty": "medium",
+      "text": "The moment of inertia of a thin uniform ring of mass M and radius R about a tangent lying in its own plane is:",
+      "options": [
+        "2MR²",
+        "½MR²",
+        "MR²",
+        "(3/2)MR²"
+      ],
+      "answer": 3,
+      "explanation": "About a diameter I = ½MR²; by the parallel axis theorem about a parallel tangent I = ½MR² + MR² = (3/2)MR²."
+    },
+    {
+      "id": "P006",
+      "subject": "physics",
+      "topic": "rotational_dynamics",
+      "difficulty": "hard",
+      "text": "A skater spinning at 6 rad/s with moment of inertia 3 kg m² pulls in her arms so that the moment of inertia becomes 2 kg m². The percentage increase in her rotational kinetic energy is:",
+      "options": [
+        "0%",
+        "50%",
+        "33.3%",
+        "125%"
+      ],
+      "answer": 1,
+      "explanation": "Iω is conserved: ω₂ = 3 × 6/2 = 9 rad/s. KE₁ = ½ × 3 × 36 = 54 J, KE₂ = ½ × 2 × 81 = 81 J, increase = 27/54 = 50%."
+    },
+    {
+      "id": "P007",
+      "subject": "physics",
+      "topic": "fluids",
+      "difficulty": "easy",
+      "text": "The excess pressure inside a soap bubble of radius r made from a solution of surface tension T is:",
+      "options": [
+        "2T/r",
+        "T/r",
+        "4T/r",
+        "8T/r"
+      ],
+      "answer": 2,
+      "explanation": "A soap bubble has two free surfaces, so excess pressure = 2 × (2T/r) = 4T/r."
+    },
+    {
+      "id": "P008",
+      "subject": "physics",
+      "topic": "fluids",
+      "difficulty": "medium",
+      "text": "Water rises to a height of 3 cm in a capillary tube of radius r. In another tube of radius r/2 made of the same glass, water will rise to:",
+      "options": [
+        "6 cm",
+        "1.5 cm",
+        "12 cm",
+        "3 cm"
+      ],
+      "answer": 0,
+      "explanation": "h = 2T cos θ/(rρg), so h ∝ 1/r. Halving r doubles h: 2 × 3 = 6 cm."
+    },
+    {
+      "id": "P009",
+      "subject": "physics",
+      "topic": "kinetic_thermo",
+      "difficulty": "easy",
+      "text": "If the absolute temperature of an ideal gas is made four times, the rms speed of its molecules becomes:",
+      "options": [
+        "four times",
+        "two times",
+        "half",
+        "unchanged"
+      ],
+      "answer": 1,
+      "explanation": "v_rms = √(3RT/M) ∝ √T, so v_rms becomes √4 = 2 times."
+    },
+    {
+      "id": "P010",
+      "subject": "physics",
+      "topic": "kinetic_thermo",
+      "difficulty": "medium",
+      "text": "A Carnot engine works between a source at 527 °C and a sink at 127 °C. Its efficiency is:",
+      "options": [
+        "75.9%",
+        "25%",
+        "40%",
+        "50%"
+      ],
+      "answer": 3,
+      "explanation": "T₁ = 800 K, T₂ = 400 K; η = 1 − T₂/T₁ = 1 − 400/800 = 0.5 = 50%."
+    },
+    {
+      "id": "P011",
+      "subject": "physics",
+      "topic": "kinetic_thermo",
+      "difficulty": "easy",
+      "text": "A gas absorbs 500 J of heat and does 200 J of work on its surroundings. The change in its internal energy is:",
+      "options": [
+        "300 J",
+        "700 J",
+        "−300 J",
+        "200 J"
+      ],
+      "answer": 0,
+      "explanation": "First law: ΔU = Q − W = 500 − 200 = 300 J."
+    },
+    {
+      "id": "P012",
+      "subject": "physics",
+      "topic": "oscillations",
+      "difficulty": "easy",
+      "text": "A particle performs SHM according to x = 5 sin(4πt) cm, where t is in seconds. The period of oscillation is:",
+      "options": [
+        "2 s",
+        "4 s",
+        "0.5 s",
+        "0.25 s"
+      ],
+      "answer": 2,
+      "explanation": "ω = 4π rad/s, so T = 2π/ω = 2π/4π = 0.5 s."
+    },
+    {
+      "id": "P013",
+      "subject": "physics",
+      "topic": "oscillations",
+      "difficulty": "medium",
+      "text": "A simple pendulum has a period of 2 s. If its length is increased by 44%, the new period is:",
+      "options": [
+        "2.88 s",
+        "2.2 s",
+        "1.67 s",
+        "2.4 s"
+      ],
+      "answer": 3,
+      "explanation": "T ∝ √L, so T' = 2 × √1.44 = 2 × 1.2 = 2.4 s."
+    },
+    {
+      "id": "P014",
+      "subject": "physics",
+      "topic": "waves",
+      "difficulty": "easy",
+      "text": "A string 0.5 m long is fixed at both ends. If the speed of transverse waves on it is 200 m/s, its fundamental frequency is:",
+      "options": [
+        "400 Hz",
+        "200 Hz",
+        "100 Hz",
+        "50 Hz"
+      ],
+      "answer": 1,
+      "explanation": "n = v/2L = 200/(2 × 0.5) = 200 Hz."
+    },
+    {
+      "id": "P015",
+      "subject": "physics",
+      "topic": "waves",
+      "difficulty": "hard",
+      "text": "Tuning fork A of frequency 256 Hz produces 4 beats per second with fork B. When B is loaded with a little wax, the beat frequency drops to 2 per second. The original frequency of B is:",
+      "options": [
+        "252 Hz",
+        "258 Hz",
+        "260 Hz",
+        "254 Hz"
+      ],
+      "answer": 2,
+      "explanation": "B is 252 Hz or 260 Hz. Loading lowers B's frequency; beats decrease only if B was above A, so B = 260 Hz."
+    },
+    {
+      "id": "P016",
+      "subject": "physics",
+      "topic": "wave_optics",
+      "difficulty": "medium",
+      "text": "In Young's double slit experiment, the slit separation is doubled and the slit-to-screen distance is halved. The fringe width becomes:",
+      "options": [
+        "one-fourth of the original",
+        "four times the original",
+        "unchanged",
+        "half of the original"
+      ],
+      "answer": 0,
+      "explanation": "β = λD/d; with D → D/2 and d → 2d, β' = λ(D/2)/(2d) = β/4."
+    },
+    {
+      "id": "P017",
+      "subject": "physics",
+      "topic": "wave_optics",
+      "difficulty": "medium",
+      "text": "The polarising (Brewster) angle for a glass of refractive index √3 is:",
+      "options": [
+        "30°",
+        "60°",
+        "45°",
+        "75°"
+      ],
+      "answer": 1,
+      "explanation": "Brewster's law: tan θ_p = μ = √3, so θ_p = 60°."
+    },
+    {
+      "id": "P018",
+      "subject": "physics",
+      "topic": "electrostatics",
+      "difficulty": "medium",
+      "text": "Two point charges repel each other with force F. If each charge is doubled and the distance between them is halved, the new force is:",
+      "options": [
+        "4F",
+        "8F",
+        "F",
+        "16F"
+      ],
+      "answer": 3,
+      "explanation": "F ∝ q₁q₂/r²: factor (2 × 2)/(½)² = 4/(1/4) = 16, so 16F."
+    },
+    {
+      "id": "P019",
+      "subject": "physics",
+      "topic": "electrostatics",
+      "difficulty": "medium",
+      "text": "A 10 µF capacitor is charged to a potential difference of 100 V. The energy stored in it is:",
+      "options": [
+        "0.05 J",
+        "0.1 J",
+        "0.5 J",
+        "0.005 J"
+      ],
+      "answer": 0,
+      "explanation": "U = ½CV² = ½ × 10 × 10⁻⁶ × (100)² = 0.05 J."
+    },
+    {
+      "id": "P020",
+      "subject": "physics",
+      "topic": "electrostatics",
+      "difficulty": "hard",
+      "text": "A parallel plate capacitor has capacitance C₀ with air between the plates. A dielectric slab of constant K = 4 and thickness equal to half the plate separation is inserted parallel to the plates. The new capacitance is:",
+      "options": [
+        "2.5 C₀",
+        "4 C₀",
+        "1.6 C₀",
+        "2 C₀"
+      ],
+      "answer": 2,
+      "explanation": "C = ε₀A/(d − t + t/K) = ε₀A/(d/2 + d/8) = ε₀A/(5d/8) = (8/5)C₀ = 1.6 C₀."
+    },
+    {
+      "id": "P021",
+      "subject": "physics",
+      "topic": "current_electricity",
+      "difficulty": "easy",
+      "text": "Three resistors of 6 Ω each are connected in parallel. Their equivalent resistance is:",
+      "options": [
+        "18 Ω",
+        "3 Ω",
+        "6 Ω",
+        "2 Ω"
+      ],
+      "answer": 3,
+      "explanation": "1/R = 1/6 + 1/6 + 1/6 = 1/2, so R = 2 Ω."
+    },
+    {
+      "id": "P022",
+      "subject": "physics",
+      "topic": "current_electricity",
+      "difficulty": "hard",
+      "text": "In a potentiometer experiment a cell is balanced at 300 cm. When the cell is shunted by a 10 Ω resistance, the balancing length becomes 250 cm. The internal resistance of the cell is:",
+      "options": [
+        "1.67 Ω",
+        "2 Ω",
+        "12 Ω",
+        "0.5 Ω"
+      ],
+      "answer": 1,
+      "explanation": "r = R(l₁ − l₂)/l₂ = 10 × (300 − 250)/250 = 2 Ω."
+    },
+    {
+      "id": "P023",
+      "subject": "physics",
+      "topic": "magnetism_emi",
+      "difficulty": "easy",
+      "text": "The magnetic induction at the centre of a circular loop of radius R carrying current I is:",
+      "options": [
+        "µ₀I/2πR",
+        "µ₀I/4R",
+        "µ₀I/2R",
+        "µ₀I/R"
+      ],
+      "answer": 2,
+      "explanation": "From the Biot–Savart law, B at the centre of a circular loop = µ₀I/2R."
+    },
+    {
+      "id": "P024",
+      "subject": "physics",
+      "topic": "magnetism_emi",
+      "difficulty": "medium",
+      "text": "The magnetic flux through each turn of a 100-turn coil decreases from 0.05 Wb to 0.01 Wb in 0.2 s. The magnitude of the average induced emf is:",
+      "options": [
+        "20 V",
+        "0.2 V",
+        "2 V",
+        "200 V"
+      ],
+      "answer": 0,
+      "explanation": "|e| = N Δφ/Δt = 100 × 0.04/0.2 = 20 V."
+    },
+    {
+      "id": "P025",
+      "subject": "physics",
+      "topic": "ac_circuits",
+      "difficulty": "easy",
+      "text": "The peak value of an alternating voltage is 311 V. Its rms value is approximately:",
+      "options": [
+        "311 V",
+        "220 V",
+        "440 V",
+        "156 V"
+      ],
+      "answer": 1,
+      "explanation": "V_rms = V₀/√2 = 311/1.414 ≈ 220 V."
+    },
+    {
+      "id": "P026",
+      "subject": "physics",
+      "topic": "ac_circuits",
+      "difficulty": "medium",
+      "text": "A series LCR circuit has L = 0.1 H and C = 10 µF. Its resonant frequency is approximately:",
+      "options": [
+        "1000 Hz",
+        "318 Hz",
+        "50 Hz",
+        "159 Hz"
+      ],
+      "answer": 3,
+      "explanation": "f = 1/(2π√LC) = 1/(2π√(10⁻⁶)) = 1000/(2π) ≈ 159 Hz (ω = 1000 rad/s)."
+    },
+    {
+      "id": "P027",
+      "subject": "physics",
+      "topic": "modern_physics",
+      "difficulty": "easy",
+      "text": "Light of photon energy 5 eV falls on a metal of work function 2 eV. The stopping potential is:",
+      "options": [
+        "3 V",
+        "7 V",
+        "2.5 V",
+        "5 V"
+      ],
+      "answer": 0,
+      "explanation": "K_max = hν − φ = 5 − 2 = 3 eV, so the stopping potential V₀ = 3 V."
+    },
+    {
+      "id": "P028",
+      "subject": "physics",
+      "topic": "modern_physics",
+      "difficulty": "hard",
+      "text": "The ratio of the wavelength of the first line of the Lyman series to that of the first line of the Balmer series in hydrogen is:",
+      "options": [
+        "27 : 5",
+        "3 : 4",
+        "5 : 27",
+        "5 : 36"
+      ],
+      "answer": 2,
+      "explanation": "1/λ_L = R(1 − 1/4) = 3R/4; 1/λ_B = R(1/4 − 1/9) = 5R/36. λ_L/λ_B = (5/36)/(3/4) = 5/27."
+    },
+    {
+      "id": "P029",
+      "subject": "physics",
+      "topic": "semiconductors",
+      "difficulty": "easy",
+      "text": "When pure silicon is doped with a small amount of phosphorus, it becomes:",
+      "options": [
+        "p-type, with holes as majority carriers",
+        "n-type, with holes as majority carriers",
+        "an insulator",
+        "n-type, with electrons as majority carriers"
+      ],
+      "answer": 3,
+      "explanation": "Phosphorus is pentavalent; its extra electron becomes a free carrier, giving an n-type semiconductor."
+    },
+    {
+      "id": "P030",
+      "subject": "physics",
+      "topic": "semiconductors",
+      "difficulty": "medium",
+      "text": "A full-wave rectifier is fed with 50 Hz AC mains. The fundamental frequency of the ripple in its output is:",
+      "options": [
+        "50 Hz",
+        "100 Hz",
+        "25 Hz",
+        "200 Hz"
+      ],
+      "answer": 1,
+      "explanation": "Both half-cycles are rectified, so the output pulsates twice per input cycle: 2 × 50 = 100 Hz."
+    },
+    {
+      "id": "C001",
+      "subject": "chemistry",
+      "topic": "mole_atom",
+      "difficulty": "easy",
+      "text": "The number of moles present in 22 g of CO₂ (molar mass 44 g/mol) is:",
+      "options": [
+        "0.5",
+        "1",
+        "2",
+        "0.25"
+      ],
+      "answer": 0,
+      "explanation": "n = mass/molar mass = 22/44 = 0.5 mol."
+    },
+    {
+      "id": "C002",
+      "subject": "chemistry",
+      "topic": "mole_atom",
+      "difficulty": "medium",
+      "text": "The total number of orbitals in the shell with principal quantum number n = 4 is:",
+      "options": [
+        "32",
+        "8",
+        "16",
+        "4"
+      ],
+      "answer": 2,
+      "explanation": "Number of orbitals in a shell = n² = 16 (32 is the maximum number of electrons)."
+    },
+    {
+      "id": "C003",
+      "subject": "chemistry",
+      "topic": "solid_state",
+      "difficulty": "easy",
+      "text": "The number of atoms per unit cell in a body-centred cubic (bcc) lattice is:",
+      "options": [
+        "4",
+        "1",
+        "6",
+        "2"
+      ],
+      "answer": 3,
+      "explanation": "8 corners × 1/8 + 1 body centre = 2."
+    },
+    {
+      "id": "C004",
+      "subject": "chemistry",
+      "topic": "solid_state",
+      "difficulty": "medium",
+      "text": "For a face-centred cubic lattice of edge length a, the atomic radius r is:",
+      "options": [
+        "√3a/4",
+        "a/(2√2)",
+        "a/2",
+        "a/√2"
+      ],
+      "answer": 1,
+      "explanation": "Atoms touch along the face diagonal: 4r = √2a, so r = √2a/4 = a/(2√2)."
+    },
+    {
+      "id": "C005",
+      "subject": "chemistry",
+      "topic": "solid_state",
+      "difficulty": "hard",
+      "text": "An element of molar mass 60 g/mol crystallises in an fcc lattice with edge length 400 pm. Its density is approximately (Nᴀ = 6.022 × 10²³ mol⁻¹):",
+      "options": [
+        "3.11 g/cm³",
+        "1.56 g/cm³",
+        "6.23 g/cm³",
+        "12.46 g/cm³"
+      ],
+      "answer": 2,
+      "explanation": "ρ = ZM/(Nᴀa³) = 4 × 60/(6.022 × 10²³ × 6.4 × 10⁻²³ cm³) = 240/38.54 ≈ 6.23 g/cm³."
+    },
+    {
+      "id": "C006",
+      "subject": "chemistry",
+      "topic": "solutions",
+      "difficulty": "easy",
+      "text": "The van't Hoff factor for K₂SO₄, assuming complete dissociation in water, is:",
+      "options": [
+        "3",
+        "2",
+        "1",
+        "4"
+      ],
+      "answer": 0,
+      "explanation": "K₂SO₄ → 2K⁺ + SO₄²⁻ gives 3 ions, so i = 3."
+    },
+    {
+      "id": "C007",
+      "subject": "chemistry",
+      "topic": "solutions",
+      "difficulty": "hard",
+      "text": "0.585 g of NaCl (molar mass 58.5 g/mol) is dissolved in 100 g of water. Assuming complete dissociation and Kf = 1.86 K kg mol⁻¹, the freezing point of the solution is:",
+      "options": [
+        "−0.186 °C",
+        "−0.372 °C",
+        "−0.744 °C",
+        "−3.72 °C"
+      ],
+      "answer": 1,
+      "explanation": "m = 0.01 mol/0.1 kg = 0.1 mol/kg; ΔTf = iKf m = 2 × 1.86 × 0.1 = 0.372 K, so f.p. = −0.372 °C."
+    },
+    {
+      "id": "C008",
+      "subject": "chemistry",
+      "topic": "ionic_equilibria",
+      "difficulty": "easy",
+      "text": "The pH of a 0.001 M HCl solution is:",
+      "options": [
+        "11",
+        "1",
+        "2",
+        "3"
+      ],
+      "answer": 3,
+      "explanation": "[H⁺] = 10⁻³ M (strong acid), so pH = −log 10⁻³ = 3."
+    },
+    {
+      "id": "C009",
+      "subject": "chemistry",
+      "topic": "ionic_equilibria",
+      "difficulty": "medium",
+      "text": "The molar solubility of CaF₂ in water is 2 × 10⁻⁴ mol/L. Its solubility product Ksp is:",
+      "options": [
+        "3.2 × 10⁻¹¹",
+        "8 × 10⁻¹²",
+        "4 × 10⁻⁸",
+        "1.6 × 10⁻¹¹"
+      ],
+      "answer": 0,
+      "explanation": "CaF₂ ⇌ Ca²⁺ + 2F⁻; Ksp = s(2s)² = 4s³ = 4 × 8 × 10⁻¹² = 3.2 × 10⁻¹¹."
+    },
+    {
+      "id": "C010",
+      "subject": "chemistry",
+      "topic": "chem_thermodynamics",
+      "difficulty": "easy",
+      "text": "For a process at constant temperature and pressure to be spontaneous, the condition is:",
+      "options": [
+        "ΔG > 0",
+        "ΔG = 0",
+        "ΔG < 0",
+        "ΔH > 0"
+      ],
+      "answer": 2,
+      "explanation": "At constant T and P, a process is spontaneous when the Gibbs energy decreases, i.e. ΔG < 0."
+    },
+    {
+      "id": "C011",
+      "subject": "chemistry",
+      "topic": "chem_thermodynamics",
+      "difficulty": "medium",
+      "text": "A reaction has ΔH = −10 kJ mol⁻¹ and ΔS = −50 J K⁻¹ mol⁻¹. Assuming these do not vary with temperature, the reaction is spontaneous:",
+      "options": [
+        "above 200 K",
+        "at all temperatures",
+        "at no temperature",
+        "below 200 K"
+      ],
+      "answer": 3,
+      "explanation": "ΔG = ΔH − TΔS < 0 requires T < ΔH/ΔS = (−10000)/(−50) = 200 K."
+    },
+    {
+      "id": "C012",
+      "subject": "chemistry",
+      "topic": "chem_thermodynamics",
+      "difficulty": "hard",
+      "text": "One mole of an ideal gas expands isothermally and reversibly from 10 L to 100 L at 300 K. The work done on the gas, W (R = 8.314 J K⁻¹ mol⁻¹), is about:",
+      "options": [
+        "−2.49 kJ",
+        "−5.74 kJ",
+        "−57.4 kJ",
+        "−0.574 kJ"
+      ],
+      "answer": 1,
+      "explanation": "W = −2.303 nRT log(V₂/V₁) = −2.303 × 8.314 × 300 × 1 ≈ −5744 J ≈ −5.74 kJ."
+    },
+    {
+      "id": "C013",
+      "subject": "chemistry",
+      "topic": "electrochemistry",
+      "difficulty": "easy",
+      "text": "For the cell Zn | Zn²⁺(1 M) || Cu²⁺(1 M) | Cu, with E°(Zn²⁺/Zn) = −0.76 V and E°(Cu²⁺/Cu) = +0.34 V, E°cell is:",
+      "options": [
+        "0.42 V",
+        "−1.10 V",
+        "1.10 V",
+        "0.76 V"
+      ],
+      "answer": 2,
+      "explanation": "E°cell = E°cathode − E°anode = 0.34 − (−0.76) = 1.10 V."
+    },
+    {
+      "id": "C014",
+      "subject": "chemistry",
+      "topic": "electrochemistry",
+      "difficulty": "medium",
+      "text": "The number of faradays of electricity needed to deposit 27 g of aluminium (molar mass 27 g/mol) from Al³⁺ ions is:",
+      "options": [
+        "3",
+        "1",
+        "9",
+        "1/3"
+      ],
+      "answer": 0,
+      "explanation": "Al³⁺ + 3e⁻ → Al; 27 g is 1 mol of Al, which needs 3 mol of electrons = 3 F."
+    },
+    {
+      "id": "C015",
+      "subject": "chemistry",
+      "topic": "chemical_kinetics",
+      "difficulty": "medium",
+      "text": "The half-life of a first order reaction is 69.3 s. The time required for 75% completion of the reaction is:",
+      "options": [
+        "69.3 s",
+        "138.6 s",
+        "103.9 s",
+        "207.9 s"
+      ],
+      "answer": 1,
+      "explanation": "75% completion = two half-lives for a first order reaction: 2 × 69.3 = 138.6 s."
+    },
+    {
+      "id": "C016",
+      "subject": "chemistry",
+      "topic": "chemical_kinetics",
+      "difficulty": "hard",
+      "text": "The rate of a reaction doubles when temperature rises from 300 K to 310 K. The activation energy is approximately (R = 8.314 J K⁻¹ mol⁻¹, log 2 = 0.301):",
+      "options": [
+        "26.8 kJ/mol",
+        "107.2 kJ/mol",
+        "5.36 kJ/mol",
+        "53.6 kJ/mol"
+      ],
+      "answer": 3,
+      "explanation": "log(k₂/k₁) = Ea(T₂ − T₁)/(2.303 R T₁T₂) ⇒ Ea = 2.303 × 8.314 × 0.301 × 300 × 310/10 ≈ 53.6 kJ/mol."
+    },
+    {
+      "id": "C017",
+      "subject": "chemistry",
+      "topic": "pdf_block",
+      "difficulty": "easy",
+      "text": "The most common oxidation state shown by lanthanoids is:",
+      "options": [
+        "+3",
+        "+2",
+        "+4",
+        "+1"
+      ],
+      "answer": 0,
+      "explanation": "All lanthanoids show the characteristic +3 state; +2 and +4 occur only for a few elements."
+    },
+    {
+      "id": "C018",
+      "subject": "chemistry",
+      "topic": "pdf_block",
+      "difficulty": "medium",
+      "text": "The spin-only magnetic moment of Fe³⁺ (Z of Fe = 26) is about:",
+      "options": [
+        "4.90 BM",
+        "3.87 BM",
+        "5.92 BM",
+        "1.73 BM"
+      ],
+      "answer": 2,
+      "explanation": "Fe³⁺ is 3d⁵ with 5 unpaired electrons: µ = √(n(n + 2)) = √35 ≈ 5.92 BM."
+    },
+    {
+      "id": "C019",
+      "subject": "chemistry",
+      "topic": "coordination",
+      "difficulty": "easy",
+      "text": "The oxidation state of cobalt in [Co(NH₃)₅Cl]Cl₂ is:",
+      "options": [
+        "+2",
+        "+1",
+        "+5",
+        "+3"
+      ],
+      "answer": 3,
+      "explanation": "The complex ion carries +2 charge; NH₃ is neutral and Cl⁻ is −1: x − 1 = +2, so x = +3."
+    },
+    {
+      "id": "C020",
+      "subject": "chemistry",
+      "topic": "coordination",
+      "difficulty": "medium",
+      "text": "The IUPAC name of K₄[Fe(CN)₆] is:",
+      "options": [
+        "potassium hexacyanidoferrate(III)",
+        "potassium hexacyanidoferrate(II)",
+        "potassium hexacyanidoiron(II)",
+        "potassium hexacyanidoferrate(IV)"
+      ],
+      "answer": 1,
+      "explanation": "4(+1) + x + 6(−1) = 0 gives x = +2; in an anionic complex iron is named 'ferrate', so hexacyanidoferrate(II)."
+    },
+    {
+      "id": "C021",
+      "subject": "chemistry",
+      "topic": "halogen_derivatives",
+      "difficulty": "medium",
+      "text": "Which of the following undergoes an SN2 reaction fastest?",
+      "options": [
+        "(CH₃)₃CBr",
+        "(CH₃)₂CHBr",
+        "CH₃Br",
+        "CH₃CH₂Br"
+      ],
+      "answer": 2,
+      "explanation": "SN2 rate falls with steric hindrance at the reacting carbon: methyl > 1° > 2° > 3°, so CH₃Br reacts fastest."
+    },
+    {
+      "id": "C022",
+      "subject": "chemistry",
+      "topic": "halogen_derivatives",
+      "difficulty": "medium",
+      "text": "Bromoethane, on heating with alcoholic KOH, mainly gives:",
+      "options": [
+        "ethene",
+        "ethanol",
+        "ethane",
+        "diethyl ether"
+      ],
+      "answer": 0,
+      "explanation": "Alcoholic KOH brings about β-elimination (dehydrohalogenation): CH₃CH₂Br → CH₂=CH₂ + HBr."
+    },
+    {
+      "id": "C023",
+      "subject": "chemistry",
+      "topic": "alcohols_phenols_ethers",
+      "difficulty": "easy",
+      "text": "Which alcohol gives turbidity immediately with Lucas reagent (conc. HCl + anhydrous ZnCl₂) at room temperature?",
+      "options": [
+        "butan-1-ol",
+        "2-methylpropan-2-ol",
+        "butan-2-ol",
+        "methanol"
+      ],
+      "answer": 1,
+      "explanation": "Tertiary alcohols form a stable carbocation and react instantly; 2-methylpropan-2-ol is tertiary."
+    },
+    {
+      "id": "C024",
+      "subject": "chemistry",
+      "topic": "alcohols_phenols_ethers",
+      "difficulty": "medium",
+      "text": "Phenol reacts with excess bromine water to give a white precipitate of:",
+      "options": [
+        "2-bromophenol",
+        "4-bromophenol",
+        "bromobenzene",
+        "2,4,6-tribromophenol"
+      ],
+      "answer": 3,
+      "explanation": "The –OH group strongly activates the ring; in water all ortho and para positions are brominated."
+    },
+    {
+      "id": "C025",
+      "subject": "chemistry",
+      "topic": "carbonyl_compounds",
+      "difficulty": "medium",
+      "text": "Which of the following does NOT give the iodoform test?",
+      "options": [
+        "propanal",
+        "ethanal",
+        "propanone",
+        "ethanol"
+      ],
+      "answer": 0,
+      "explanation": "The test needs a CH₃CO– group (or CH₃CH(OH)–). Propanal, CH₃CH₂CHO, has neither; the other three do."
+    },
+    {
+      "id": "C026",
+      "subject": "chemistry",
+      "topic": "carbonyl_compounds",
+      "difficulty": "easy",
+      "text": "Which of the following undergoes the Cannizzaro reaction?",
+      "options": [
+        "ethanal",
+        "propanone",
+        "methanal",
+        "propanal"
+      ],
+      "answer": 2,
+      "explanation": "The Cannizzaro reaction needs an aldehyde without α-hydrogen; HCHO has none, the others have α-H."
+    },
+    {
+      "id": "C027",
+      "subject": "chemistry",
+      "topic": "amines",
+      "difficulty": "easy",
+      "text": "The carbylamine (isocyanide) test is given by:",
+      "options": [
+        "N-methylaniline",
+        "N,N-dimethylaniline",
+        "triethylamine",
+        "aniline"
+      ],
+      "answer": 3,
+      "explanation": "Only primary amines give the foul-smelling isocyanide with CHCl₃ and alcoholic KOH; aniline is primary."
+    },
+    {
+      "id": "C028",
+      "subject": "chemistry",
+      "topic": "amines",
+      "difficulty": "hard",
+      "text": "Which of the following is the strongest base in aqueous solution?",
+      "options": [
+        "(CH₃)₃N",
+        "(CH₃)₂NH",
+        "CH₃NH₂",
+        "C₆H₅NH₂"
+      ],
+      "answer": 1,
+      "explanation": "In water, inductive effect, solvation and steric effects combine to give (CH₃)₂NH > CH₃NH₂ > (CH₃)₃N; aniline is much weaker."
+    },
+    {
+      "id": "C029",
+      "subject": "chemistry",
+      "topic": "biomolecules_polymers",
+      "difficulty": "easy",
+      "text": "The monomer of natural rubber is:",
+      "options": [
+        "chloroprene",
+        "styrene",
+        "isoprene",
+        "buta-1,3-diene"
+      ],
+      "answer": 2,
+      "explanation": "Natural rubber is cis-1,4-polyisoprene (isoprene = 2-methylbuta-1,3-diene)."
+    },
+    {
+      "id": "C030",
+      "subject": "chemistry",
+      "topic": "biomolecules_polymers",
+      "difficulty": "medium",
+      "text": "Glucose on oxidation with bromine water gives:",
+      "options": [
+        "gluconic acid",
+        "saccharic acid",
+        "n-hexane",
+        "sorbitol"
+      ],
+      "answer": 0,
+      "explanation": "Bromine water, a mild oxidant, oxidises only the –CHO group to –COOH, giving gluconic acid."
+    },
+    {
+      "id": "M001",
+      "subject": "mathematics",
+      "topic": "matrices_determinants",
+      "difficulty": "easy",
+      "text": "The value of the determinant |2 3; 1 4| (rows separated by ';') is:",
+      "options": [
+        "11",
+        "5",
+        "−5",
+        "8"
+      ],
+      "answer": 1,
+      "explanation": "2 × 4 − 3 × 1 = 8 − 3 = 5."
+    },
+    {
+      "id": "M002",
+      "subject": "mathematics",
+      "topic": "matrices_determinants",
+      "difficulty": "medium",
+      "text": "If A is a square matrix of order 3 with |A| = 4, then |adj A| is:",
+      "options": [
+        "4",
+        "64",
+        "16",
+        "12"
+      ],
+      "answer": 2,
+      "explanation": "|adj A| = |A|ⁿ⁻¹ = 4² = 16 for n = 3."
+    },
+    {
+      "id": "M003",
+      "subject": "mathematics",
+      "topic": "trigonometry",
+      "difficulty": "easy",
+      "text": "The value of sin⁻¹(½) + cos⁻¹(½) is:",
+      "options": [
+        "π/2",
+        "π/3",
+        "π",
+        "2π/3"
+      ],
+      "answer": 0,
+      "explanation": "sin⁻¹(½) = π/6 and cos⁻¹(½) = π/3; the sum is π/2 (also sin⁻¹x + cos⁻¹x = π/2)."
+    },
+    {
+      "id": "M004",
+      "subject": "mathematics",
+      "topic": "trigonometry",
+      "difficulty": "medium",
+      "text": "The general solution of tan θ = √3 is (n ∈ Z):",
+      "options": [
+        "θ = 2nπ + π/3",
+        "θ = nπ + π/3",
+        "θ = nπ ± π/3",
+        "θ = nπ + π/6"
+      ],
+      "answer": 1,
+      "explanation": "tan θ = tan(π/3) and tan has period π, so θ = nπ + π/3."
+    },
+    {
+      "id": "M005",
+      "subject": "mathematics",
+      "topic": "pair_of_lines",
+      "difficulty": "easy",
+      "text": "The sum of the slopes of the lines represented by x² − 5xy + 6y² = 0 is:",
+      "options": [
+        "1/6",
+        "5",
+        "−5/6",
+        "5/6"
+      ],
+      "answer": 3,
+      "explanation": "x² − 5xy + 6y² = (x − 2y)(x − 3y), so the slopes are 1/2 and 1/3; sum = 5/6."
+    },
+    {
+      "id": "M006",
+      "subject": "mathematics",
+      "topic": "pair_of_lines",
+      "difficulty": "medium",
+      "text": "The acute angle between the lines represented by x² + 4xy + y² = 0 is:",
+      "options": [
+        "60°",
+        "30°",
+        "45°",
+        "90°"
+      ],
+      "answer": 0,
+      "explanation": "a = 1, h = 2, b = 1: tan θ = |2√(h² − ab)/(a + b)| = 2√3/2 = √3, so θ = 60°."
+    },
+    {
+      "id": "M007",
+      "subject": "mathematics",
+      "topic": "pair_of_lines",
+      "difficulty": "hard",
+      "text": "If the slope of one of the lines represented by x² + 2λxy + 2y² = 0 is twice the slope of the other, then λ equals:",
+      "options": [
+        "±2/3",
+        "±3",
+        "±3/2",
+        "±9/4"
+      ],
+      "answer": 2,
+      "explanation": "Slopes m and 2m: 3m = −2λ/2 = −λ and 2m² = 1/2 ⇒ m² = 1/4. Then λ² = 9m² = 9/4, so λ = ±3/2."
+    },
+    {
+      "id": "M008",
+      "subject": "mathematics",
+      "topic": "vectors",
+      "difficulty": "easy",
+      "text": "If a = 2i − j + k and b = i + 3j − 2k, then a · b equals:",
+      "options": [
+        "3",
+        "1",
+        "−1",
+        "−3"
+      ],
+      "answer": 3,
+      "explanation": "a · b = 2(1) + (−1)(3) + 1(−2) = 2 − 3 − 2 = −3."
+    },
+    {
+      "id": "M009",
+      "subject": "mathematics",
+      "topic": "vectors",
+      "difficulty": "medium",
+      "text": "The area of the parallelogram whose adjacent sides are a = i + 2j + 3k and b = 3i − 2j + k is:",
+      "options": [
+        "4√3 sq. units",
+        "8√3 sq. units",
+        "16√3 sq. units",
+        "8 sq. units"
+      ],
+      "answer": 1,
+      "explanation": "a × b = 8i + 8j − 8k, so area = |a × b| = √(64 × 3) = 8√3."
+    },
+    {
+      "id": "M010",
+      "subject": "mathematics",
+      "topic": "three_d_geometry",
+      "difficulty": "easy",
+      "text": "The perpendicular distance of the origin from the plane 2x − y + 2z = 9 is:",
+      "options": [
+        "9",
+        "1",
+        "3",
+        "9/√5"
+      ],
+      "answer": 2,
+      "explanation": "d = |−9|/√(2² + 1² + 2²) = 9/3 = 3."
+    },
+    {
+      "id": "M011",
+      "subject": "mathematics",
+      "topic": "three_d_geometry",
+      "difficulty": "medium",
+      "text": "The angle between two lines with direction ratios 1, 1, 0 and 0, 1, 1 is:",
+      "options": [
+        "60°",
+        "45°",
+        "30°",
+        "90°"
+      ],
+      "answer": 0,
+      "explanation": "cos θ = (0 + 1 + 0)/(√2 × √2) = 1/2, so θ = 60°."
+    },
+    {
+      "id": "M012",
+      "subject": "mathematics",
+      "topic": "linear_programming",
+      "difficulty": "easy",
+      "text": "The maximum value of Z = 3x + 2y subject to x + y ≤ 4, x ≥ 0, y ≥ 0 is:",
+      "options": [
+        "8",
+        "12",
+        "10",
+        "14"
+      ],
+      "answer": 1,
+      "explanation": "Corner points (0,0), (4,0), (0,4) give Z = 0, 12, 8. Maximum is 12."
+    },
+    {
+      "id": "M013",
+      "subject": "mathematics",
+      "topic": "linear_programming",
+      "difficulty": "hard",
+      "text": "The maximum value of Z = 5x + 4y subject to x + 2y ≤ 8, 3x + y ≤ 9, x ≥ 0, y ≥ 0 is:",
+      "options": [
+        "16",
+        "15",
+        "24",
+        "22"
+      ],
+      "answer": 3,
+      "explanation": "Corner points: (0,0), (3,0), (0,4) and the intersection (2,3). Z = 0, 15, 16, 22, so the maximum is 22."
+    },
+    {
+      "id": "M014",
+      "subject": "mathematics",
+      "topic": "differentiation",
+      "difficulty": "easy",
+      "text": "d/dx (x² sin x) equals:",
+      "options": [
+        "2x sin x + x² cos x",
+        "2x cos x",
+        "2x sin x − x² cos x",
+        "x² cos x"
+      ],
+      "answer": 0,
+      "explanation": "Product rule: (x²)' sin x + x² (sin x)' = 2x sin x + x² cos x."
+    },
+    {
+      "id": "M015",
+      "subject": "mathematics",
+      "topic": "differentiation",
+      "difficulty": "hard",
+      "text": "If x^y = e^(x − y), then dy/dx equals:",
+      "options": [
+        "1/(1 + log x)²",
+        "log x/(1 + log x)",
+        "log x/(1 + log x)²",
+        "x log x/(1 + log x)²"
+      ],
+      "answer": 2,
+      "explanation": "Taking logs: y log x = x − y ⇒ y = x/(1 + log x). Differentiating: dy/dx = [(1 + log x) − 1]/(1 + log x)² = log x/(1 + log x)²."
+    },
+    {
+      "id": "M016",
+      "subject": "mathematics",
+      "topic": "applications_derivatives",
+      "difficulty": "easy",
+      "text": "The slope of the tangent to the curve y = x³ − 2x at x = 1 is:",
+      "options": [
+        "−1",
+        "3",
+        "0",
+        "1"
+      ],
+      "answer": 3,
+      "explanation": "dy/dx = 3x² − 2 = 3 − 2 = 1 at x = 1."
+    },
+    {
+      "id": "M017",
+      "subject": "mathematics",
+      "topic": "applications_derivatives",
+      "difficulty": "medium",
+      "text": "For f(x) = x² − 4x + 3 on [1, 3], the value of c given by Rolle's theorem is:",
+      "options": [
+        "1.5",
+        "2",
+        "2.5",
+        "3"
+      ],
+      "answer": 1,
+      "explanation": "f(1) = f(3) = 0; f'(c) = 2c − 4 = 0 gives c = 2, which lies in (1, 3)."
+    },
+    {
+      "id": "M018",
+      "subject": "mathematics",
+      "topic": "integration",
+      "difficulty": "easy",
+      "text": "The value of ∫₀^(π/2) cos x dx is:",
+      "options": [
+        "0",
+        "π/2",
+        "1",
+        "−1"
+      ],
+      "answer": 2,
+      "explanation": "∫ cos x dx = sin x; sin(π/2) − sin 0 = 1."
+    },
+    {
+      "id": "M019",
+      "subject": "mathematics",
+      "topic": "integration",
+      "difficulty": "medium",
+      "text": "∫ eˣ (sin x + cos x) dx equals:",
+      "options": [
+        "eˣ sin x + C",
+        "eˣ cos x + C",
+        "eˣ (cos x − sin x) + C",
+        "−eˣ sin x + C"
+      ],
+      "answer": 0,
+      "explanation": "∫ eˣ [f(x) + f'(x)] dx = eˣ f(x) + C with f(x) = sin x."
+    },
+    {
+      "id": "M020",
+      "subject": "mathematics",
+      "topic": "integration",
+      "difficulty": "hard",
+      "text": "The value of ∫₀^(π/2) sin x/(sin x + cos x) dx is:",
+      "options": [
+        "π/2",
+        "π/4",
+        "1",
+        "π"
+      ],
+      "answer": 1,
+      "explanation": "Using ∫₀ᵃ f(x) dx = ∫₀ᵃ f(a − x) dx, I also equals ∫ cos x/(sin x + cos x) dx; adding, 2I = π/2, so I = π/4."
+    },
+    {
+      "id": "M021",
+      "subject": "mathematics",
+      "topic": "area_under_curves",
+      "difficulty": "hard",
+      "text": "The area enclosed between the parabola y² = 4x and the line y = x is:",
+      "options": [
+        "16/3 sq. units",
+        "4/3 sq. units",
+        "32/3 sq. units",
+        "8/3 sq. units"
+      ],
+      "answer": 3,
+      "explanation": "They meet at (0,0) and (4,4). Area = ∫₀⁴ (2√x − x) dx = 32/3 − 8 = 8/3."
+    },
+    {
+      "id": "M022",
+      "subject": "mathematics",
+      "topic": "area_under_curves",
+      "difficulty": "medium",
+      "text": "The area of the region bounded by y = x² and y = x is:",
+      "options": [
+        "1/6 sq. units",
+        "1/3 sq. units",
+        "1/2 sq. units",
+        "5/6 sq. units"
+      ],
+      "answer": 0,
+      "explanation": "They meet at x = 0 and x = 1. Area = ∫₀¹ (x − x²) dx = 1/2 − 1/3 = 1/6."
+    },
+    {
+      "id": "M023",
+      "subject": "mathematics",
+      "topic": "differential_equations",
+      "difficulty": "easy",
+      "text": "The order and degree of the differential equation (d²y/dx²)³ + (dy/dx)⁴ + y = 0 are respectively:",
+      "options": [
+        "3 and 2",
+        "2 and 4",
+        "2 and 3",
+        "1 and 4"
+      ],
+      "answer": 2,
+      "explanation": "Highest derivative is d²y/dx² (order 2); its power is 3 (degree 3)."
+    },
+    {
+      "id": "M024",
+      "subject": "mathematics",
+      "topic": "differential_equations",
+      "difficulty": "medium",
+      "text": "The solution of dy/dx = 2xy with y(0) = 1 is:",
+      "options": [
+        "y = e^(2x)",
+        "y = x² + 1",
+        "y = e^(x²/2)",
+        "y = e^(x²)"
+      ],
+      "answer": 3,
+      "explanation": "Separate: dy/y = 2x dx ⇒ log y = x² + c; y(0) = 1 gives c = 0, so y = e^(x²)."
+    },
+    {
+      "id": "M025",
+      "subject": "mathematics",
+      "topic": "probability",
+      "difficulty": "medium",
+      "text": "A random variable X takes values 1, 2, 3, 4 with P(X = x) = kx. The expected value E(X) is:",
+      "options": [
+        "2.5",
+        "3",
+        "3.5",
+        "1"
+      ],
+      "answer": 1,
+      "explanation": "k(1 + 2 + 3 + 4) = 1 ⇒ k = 1/10. E(X) = Σ x·kx = (1 + 4 + 9 + 16)/10 = 3."
+    },
+    {
+      "id": "M026",
+      "subject": "mathematics",
+      "topic": "probability",
+      "difficulty": "medium",
+      "text": "A fair coin is tossed 6 times. The probability of getting exactly 2 heads is:",
+      "options": [
+        "3/32",
+        "1/4",
+        "15/64",
+        "5/16"
+      ],
+      "answer": 2,
+      "explanation": "P = ⁶C₂ (½)⁶ = 15/64."
+    },
+    {
+      "id": "M027",
+      "subject": "mathematics",
+      "topic": "math_logic",
+      "difficulty": "easy",
+      "text": "The negation of p ∧ q is:",
+      "options": [
+        "~p ∨ ~q",
+        "~p ∧ ~q",
+        "p ∨ q",
+        "~p ∧ q"
+      ],
+      "answer": 0,
+      "explanation": "By De Morgan's law, ~(p ∧ q) ≡ ~p ∨ ~q."
+    },
+    {
+      "id": "M028",
+      "subject": "mathematics",
+      "topic": "math_logic",
+      "difficulty": "medium",
+      "text": "The statement p → q is logically equivalent to:",
+      "options": [
+        "p ∧ ~q",
+        "~p ∨ q",
+        "q → p",
+        "~p ∧ q"
+      ],
+      "answer": 1,
+      "explanation": "p → q is false only when p is true and q is false, exactly like ~p ∨ q."
+    },
+    {
+      "id": "M029",
+      "subject": "mathematics",
+      "topic": "complex_sequences",
+      "difficulty": "easy",
+      "text": "The sum to infinity of the geometric series 8 + 4 + 2 + 1 + ... is:",
+      "options": [
+        "15",
+        "32",
+        "12",
+        "16"
+      ],
+      "answer": 3,
+      "explanation": "S∞ = a/(1 − r) = 8/(1 − ½) = 16."
+    },
+    {
+      "id": "M030",
+      "subject": "mathematics",
+      "topic": "complex_sequences",
+      "difficulty": "medium",
+      "text": "The modulus of the complex number (3 + 4i)/(1 − i) is:",
+      "options": [
+        "5/√2",
+        "5√2",
+        "5/2",
+        "7/√2"
+      ],
+      "answer": 0,
+      "explanation": "|z₁/z₂| = |3 + 4i|/|1 − i| = 5/√2."
+    }
+  ]
+}

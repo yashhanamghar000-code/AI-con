@@ -16,6 +16,7 @@ import Colleges from '@/pages/app/Colleges';
 import { CollegeDetails, Compare } from '@/pages/app/Details';
 import { Documents, Journey } from '@/pages/app/Journey';
 import Profile from '@/pages/app/Profile';
+import { Aptitude, Branches, Practice, Tools } from '@/pages/app/Tools';
 import { Link } from 'react-router-dom';
 import { Button } from '@/components/ui/Button';
 
@@ -64,6 +65,10 @@ export default function App() {
               <Route path="journey" element={<Journey />} />
               <Route path="journey/documents" element={<Documents />} />
               <Route path="profile" element={<Profile />} />
+              <Route path="tools" element={<Tools />} />
+              <Route path="tools/aptitude" element={<Aptitude />} />
+              <Route path="tools/branches" element={<Branches />} />
+              <Route path="tools/practice" element={<Practice />} />
             </Route>
             <Route path="*" element={<NotFound />} />
           </Routes>

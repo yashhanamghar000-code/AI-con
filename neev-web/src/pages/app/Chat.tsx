@@ -1,15 +1,28 @@
 import { motion } from 'framer-motion';
-import { useEffect, useRef, useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { AIAvatar, AITyping, Chip, IconButton, PromptChip, TierBadge } from '@/components/ui/atoms';
 import { Icon } from '@/components/ui/Icon';
 import { useStudent } from '@/lib/StudentContext';
 import { api, normalizeCollegeItem, session, type CollegeItem, type StructuredAnswer, type UploadedDoc } from '@/lib/api';
+import type { Lang } from '@/lib/strings';
 import { cn } from '@/lib/cn';
 import { LanguageSwitcher, useLanguage } from '@/lib/i18n';
-import { useVoiceInput } from '@/lib/voice';
+import { speak, stopSpeaking, ttsSupported, useVoiceInput } from '@/lib/voice';
 
 const PDF_MAX_BYTES = 10 * 1024 * 1024;
+const DOC_RE = /\.(pdf|jpe?g|png|webp)$/i;
+const DOC_TYPES = ['application/pdf', 'image/jpeg', 'image/png', 'image/webp'];
+
+/** What we read aloud: title, summary and the first few colleges or points. */
+function spokenText(m: Msg): string {
+  const s = m.structured;
+  if (!s) return m.text.replace(/[#*`|]/g, ' ');
+  const parts = [s.title, s.summary];
+  if (m.shortlist?.length) parts.push(...m.shortlist.slice(0, 3).map((c, i) => `${i + 1}. ${c.institute_name}, ${c.branch}.`));
+  else for (const sec of s.sections.slice(0, 2)) parts.push(sec.heading, ...sec.items.slice(0, 3));
+  return parts.filter(Boolean).join('. ').replace(/\*\*/g, '');
+}
 
 type Msg = {
   role: 'user' | 'ai';
@@ -18,6 +31,10 @@ type Msg = {
   shortlist?: CollegeItem[];
   pdfUrl?: string | null;
   attachment?: string | null;
+  /** Streaming progress text while the answer is being built. */
+  status?: string;
+  pending?: boolean;
+  cached?: boolean;
 };
 
 function renderInlineBold(text: string) {
@@ -41,15 +58,40 @@ function renderInlineBold(text: string) {
   });
 }
 
+function SpeakButton({ m, speaking, onToggle }: { m: Msg; speaking: boolean; onToggle: () => void }) {
+  const { t } = useLanguage();
+  if (!ttsSupported()) return null;
+  return (
+    <button
+      type="button"
+      onClick={onToggle}
+      aria-pressed={speaking}
+      aria-label={speaking ? t('chat.stopSpeaking') : t('chat.speak')}
+      title={speaking ? t('chat.stopSpeaking') : t('chat.speak')}
+      className={cn(
+        'inline-flex h-7 items-center gap-1 rounded-pill border px-2 text-label-s',
+        speaking ? 'border-ink bg-ink text-paper' : 'border-line bg-white text-ink hover:border-ink',
+      )}
+    >
+      <Icon name={speaking ? 'stop' : 'volume'} size={13} />
+      <span className="hidden sm:inline">{speaking ? t('chat.stopSpeaking') : t('chat.speak')}</span>
+    </button>
+  );
+}
+
 function FormattedAnswer({
   m,
   onFollowUp,
+  speaking,
+  onSpeak,
 }: {
   m: Msg;
   onFollowUp: (q: string) => void;
+  speaking: boolean;
+  onSpeak: () => void;
 }) {
   const s = m.structured;
-  const { t, tierLabel } = useLanguage();
+  const { t, tierLabel, lang } = useLanguage();
   const colleges = m.shortlist || [];
   const [showAll, setShowAll] = useState(false);
   const visibleColleges = showAll ? colleges : colleges.slice(0, 5);
@@ -62,6 +104,17 @@ function FormattedAnswer({
 
     return (
       <div className="flex flex-col gap-2 text-body-m text-ink">
+        {m.pending && m.status && (
+          <p className="flex items-center gap-2 text-body-s text-muted">
+            <span className="h-2 w-2 animate-pulse rounded-full bg-iris" />
+            {m.status}
+          </p>
+        )}
+        {cleanLines.length > 0 && !m.pending && (
+          <span className="self-start">
+            <SpeakButton m={m} speaking={speaking} onToggle={onSpeak} />
+          </span>
+        )}
         {cleanLines.map((line, i) => {
           if (line.startsWith('###')) {
             return (
@@ -93,7 +146,11 @@ function FormattedAnswer({
       {/* Header & Summary */}
       <div className="rounded-bubble-ai border border-line bg-white p-4 shadow-card">
         <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
-          <span className="font-mono text-mono-s uppercase text-iris">Neev AI · {t('chat.verified')}</span>
+          <span className="flex items-center gap-2">
+            <span className="font-mono text-mono-s uppercase text-iris">Neev AI · {t('chat.verified')}</span>
+            {m.cached && <span className="rounded-pill bg-volt/40 px-2 py-0.5 text-label-s text-ink">⚡ {t('chat.cached')}</span>}
+            {!m.pending && <SpeakButton m={m} speaking={speaking} onToggle={onSpeak} />}
+          </span>
           {s.profile_applied && (s.profile_applied.percentile != null || s.profile_applied.category) && (
             <div className="flex flex-wrap gap-1">
               {s.profile_applied.percentile != null && (
@@ -215,7 +272,10 @@ function FormattedAnswer({
                 {m.pdfUrl && (
                   <button
                     type="button"
-                    onClick={() => api.downloadPdf(m.pdfUrl as string).catch(() => {})}
+                    onClick={() => {
+                      const u = m.pdfUrl as string;
+                      api.downloadPdf(`${u}${u.includes('?') ? '&' : '?'}language=${lang}`).catch(() => {});
+                    }}
                     className="rounded-pill bg-ink px-3 py-1 font-semibold text-paper hover:bg-ink-2"
                   >
                     {t('chat.download')}
@@ -257,8 +317,16 @@ function FormattedAnswer({
 
 export default function Chat() {
   const nav = useNavigate();
-  const { profile } = useStudent();
+  const location = useLocation();
+  const { profile, updateProfile } = useStudent();
   const { t, lang } = useLanguage();
+  const [suggestions, setSuggestions] = useState<string[]>([]);
+  const [voiceMode, setVoiceMode] = useState(false);
+  const [speakingIdx, setSpeakingIdx] = useState<number | null>(null);
+  const [autofill, setAutofill] = useState<'none' | 'offer' | 'done'>('none');
+  const voiceModeRef = useRef(voiceMode);
+  voiceModeRef.current = voiceMode;
+  const sendRef = useRef<(q: string) => void>(() => {});
   const [msgs, setMsgs] = useState<Msg[]>([]);
   const [text, setText] = useState('');
   const [busy, setBusy] = useState(false);
@@ -271,7 +339,11 @@ export default function Chat() {
 
   const voice = useVoiceInput(
     lang,
-    (spoken) => setText((cur) => (cur.trim() ? `${cur.trim()} ${spoken}` : spoken)),
+    (spoken) => {
+      // Voice mode: the transcript is sent straight away and the answer is read aloud.
+      if (voiceModeRef.current) sendRef.current(spoken);
+      else setText((cur) => (cur.trim() ? `${cur.trim()} ${spoken}` : spoken));
+    },
     (kind, detail) => setNotice(kind === 'denied' ? t('chat.micDenied') : kind === 'unavailable' ? t('chat.micUnavailable') : detail || t('chat.micUnavailable')),
   );
 
@@ -308,12 +380,44 @@ export default function Chat() {
     end.current?.scrollIntoView({ behavior: 'smooth', block: 'end' });
   }, [msgs, busy]);
 
+  const loadSuggestions = useCallback(() => {
+    api
+      .suggestions(lang)
+      .then((r) => setSuggestions(r.suggestions || []))
+      .catch(() => setSuggestions([]));
+  }, [lang]);
+  useEffect(loadSuggestions, [loadSuggestions, profile.percentile, profile.category]);
+
+  // Stop reading aloud when leaving the chat.
+  useEffect(() => () => stopSpeaking(), []);
+
+  // A prompt handed over from another screen (e.g. aptitude result → colleges for a branch).
+  const handedOver = useRef(false);
+  useEffect(() => {
+    const prompt = (location.state as { prompt?: string } | null)?.prompt;
+    if (prompt && !handedOver.current && loadedHistory) {
+      handedOver.current = true;
+      nav(location.pathname, { replace: true, state: null });
+      sendRef.current(prompt);
+    }
+  }, [location.state, location.pathname, loadedHistory, nav]);
+
+  const toggleSpeak = (idx: number, m: Msg) => {
+    if (speakingIdx === idx) {
+      stopSpeaking();
+      setSpeakingIdx(null);
+      return;
+    }
+    if (speak(spokenText(m), lang as Lang, () => setSpeakingIdx((cur) => (cur === idx ? null : cur)))) setSpeakingIdx(idx);
+    else setNotice(t('chat.ttsUnavailable'));
+  };
+
   async function onFile(file: File | undefined) {
     if (fileRef.current) fileRef.current.value = '';
     if (!file) return;
     setNotice('');
-    if (file.type !== 'application/pdf' && !/\.pdf$/i.test(file.name)) {
-      setNotice(t('chat.pdfOnly'));
+    if (!DOC_TYPES.includes(file.type) && !DOC_RE.test(file.name)) {
+      setNotice(t('chat.pdfOrPhoto'));
       return;
     }
     if (file.size > PDF_MAX_BYTES) {
@@ -325,6 +429,12 @@ export default function Chat() {
     try {
       const res = await api.uploadPdf(file);
       setDoc(res.document);
+      const sug = res.document.profile_suggestion;
+      const differs =
+        !!sug &&
+        ((sug.percentile != null && sug.percentile !== profile.percentile) ||
+          (!!sug.category && sug.category.toUpperCase() !== (profile.category || '').toUpperCase()));
+      setAutofill(differs ? 'offer' : 'none');
       if (previous && previous.doc_id !== res.document.doc_id) api.deleteDocument(previous.doc_id).catch(() => {});
     } catch (e) {
       setNotice(e instanceof Error ? e.message : String(e));
@@ -336,36 +446,75 @@ export default function Chat() {
   function removeDoc() {
     if (doc) api.deleteDocument(doc.doc_id).catch(() => {});
     setDoc(null);
+    setAutofill('none');
+  }
+
+  async function applyAutofill() {
+    const sug = doc?.profile_suggestion;
+    if (!sug) return;
+    const patch: { percentile?: number; category?: string; name?: string } = {};
+    if (sug.percentile != null) patch.percentile = sug.percentile;
+    if (sug.category) patch.category = sug.category.toUpperCase();
+    if (sug.name && !profile.name) patch.name = sug.name;
+    await updateProfile(patch);
+    setAutofill('done');
+    loadSuggestions();
   }
 
   async function send(q: string) {
     const query = q.trim();
     if (!query || busy) return;
+    stopSpeaking();
+    setSpeakingIdx(null);
     setText('');
     setNotice('');
     setBusy(true);
-    setMsgs((m) => [...m, { role: 'user', text: query, attachment: doc?.filename ?? null }]);
+    const aiIndex = msgs.length + 1;
+    setMsgs((m) => [
+      ...m,
+      { role: 'user', text: query, attachment: doc?.filename ?? null },
+      { role: 'ai', text: '', pending: true, status: t('chat.status.received') },
+    ]);
+    const patchAi = (fn: (cur: Msg) => Msg) =>
+      setMsgs((m) => m.map((x, i) => (i === aiIndex ? fn(x) : x)));
     try {
-      const res = await api.chat(query, { language: lang, uploadedDocId: doc?.doc_id });
+      const res = await api.chatStream(query, { language: lang, uploadedDocId: doc?.doc_id }, (e) => {
+        if (e.event === 'status') {
+          patchAi((cur) => ({ ...cur, status: e.data.stage === 'received' ? t('chat.status.received') : t('chat.status.working') }));
+        } else if (e.event === 'meta') {
+          // Header first, then each section appears as it arrives.
+          patchAi((cur) => ({ ...cur, structured: { ...(e.data as unknown as StructuredAnswer), sections: [] }, cached: !!e.data.cached }));
+        } else if (e.event === 'section') {
+          patchAi((cur) =>
+            cur.structured
+              ? { ...cur, structured: { ...cur.structured, sections: [...cur.structured.sections, e.data.section as StructuredAnswer['sections'][number]] } }
+              : cur,
+          );
+        }
+      });
       const shortlist = (res.shortlist || []).map((r, i) => normalizeCollegeItem(r, profile.percentile, i));
-      setMsgs((m) => [
-        ...m,
-        {
-          role: 'ai',
-          text: res.message,
-          structured: res.structured_answer,
-          shortlist,
-          pdfUrl: res.pdf_url,
-        },
-      ]);
+      const final: Msg = {
+        role: 'ai',
+        text: res.message,
+        structured: res.structured_answer,
+        shortlist,
+        pdfUrl: res.pdf_url,
+        cached: !!(res as { cached?: boolean }).cached,
+      };
+      patchAi(() => final);
+      if (voiceModeRef.current && speak(spokenText(final), lang as Lang, () => setSpeakingIdx((cur) => (cur === aiIndex ? null : cur)))) {
+        setSpeakingIdx(aiIndex);
+      }
+      loadSuggestions();
     } catch (e) {
-      setMsgs((m) => [...m, { role: 'ai', text: `${t('chat.error')} ${e instanceof Error ? e.message : ''}`.trim() }]);
+      patchAi(() => ({ role: 'ai', text: `${t('chat.error')} ${e instanceof Error ? e.message : ''}`.trim() }));
     } finally {
       setBusy(false);
     }
   }
+  sendRef.current = send;
 
-  const starterPrompts = [t('chat.s1'), t('chat.s2'), t('chat.s3')];
+  const starterPrompts = suggestions.length ? suggestions.slice(0, 4) : [t('chat.s1'), t('chat.s2'), t('chat.s3')];
   const listening = voice.state === 'listening';
 
   return (
@@ -378,8 +527,29 @@ export default function Chat() {
           <h1 className="text-h5">{t('chat.title')}</h1>
           <p className="truncate text-body-xs text-muted">{t('chat.sub')}</p>
         </div>
+        <button
+          type="button"
+          onClick={() => {
+            const next = !voiceMode;
+            setVoiceMode(next);
+            if (!next) {
+              stopSpeaking();
+              setSpeakingIdx(null);
+            } else if (!ttsSupported()) setNotice(t('chat.ttsUnavailable'));
+          }}
+          aria-pressed={voiceMode}
+          title={t('chat.voiceMode')}
+          className={cn(
+            'inline-flex h-9 items-center gap-1.5 rounded-pill border px-3 text-label-s',
+            voiceMode ? 'border-ink bg-ink text-paper' : 'border-line bg-white text-ink hover:border-ink',
+          )}
+        >
+          <Icon name="volume" size={15} />
+          <span className="hidden sm:inline">{t('chat.voiceMode')}</span>
+        </button>
         <LanguageSwitcher className="hidden xs:inline-flex" />
       </header>
+      {voiceMode && <p className="border-b border-paper-2 bg-volt/20 px-4 py-1.5 text-body-xs text-ink">{t('chat.voiceModeOn')}</p>}
 
       <div className="flex flex-wrap items-center gap-1.5 border-b border-paper-2 bg-paper/70 px-4 py-2">
         <LanguageSwitcher className="xs:hidden" />
@@ -400,6 +570,7 @@ export default function Chat() {
               <h2 className="text-h4 text-ink">{t('chat.emptyTitle')}</h2>
               <p className="mt-1 max-w-md text-body-s text-muted">{t('chat.emptyBody')}</p>
             </div>
+            {suggestions.length > 0 && <p className="font-mono text-mono-s uppercase text-muted">{t('chat.suggested')}</p>}
             <div className="flex flex-wrap justify-center gap-2">
               {starterPrompts.map((p) => (
                 <PromptChip key={p} onClick={() => send(p)}>
@@ -410,7 +581,7 @@ export default function Chat() {
           </div>
         )}
 
-        {msgs.map((m, i) => (
+        {msgs.map((m, i) => (m.pending && !m.structured ? null : (
           <motion.div
             key={i}
             initial={{ opacity: 0, y: 8 }}
@@ -425,13 +596,18 @@ export default function Chat() {
                   {m.text}
                 </div>
               ) : (
-                <FormattedAnswer m={m} onFollowUp={send} />
+                <FormattedAnswer m={m} onFollowUp={send} speaking={speakingIdx === i} onSpeak={() => toggleSpeak(i, m)} />
               )}
             </div>
           </motion.div>
-        ))}
+        )))}
 
-        {busy && <AITyping />}
+        {busy && !msgs[msgs.length - 1]?.structured && msgs[msgs.length - 1]?.pending && (
+          <div className="flex items-center gap-2">
+            <AITyping />
+            <span className="text-body-xs text-muted">{msgs[msgs.length - 1]?.status}</span>
+          </div>
+        )}
         <div ref={end} />
       </div>
 
@@ -466,20 +642,40 @@ export default function Chat() {
             {doc && !uploading && <span className="hidden truncate text-body-xs text-muted sm:inline">{t('chat.pdfHint')} · {doc.page_count}p</span>}
           </div>
         )}
+        {doc?.read_with_ocr && !uploading && <p className="mb-2 text-body-xs text-iris">{t('chat.ocrNote')}</p>}
+        {doc && autofill !== 'none' && doc.profile_suggestion && (
+          <div className="mb-2 flex flex-wrap items-center gap-2 rounded-14 border border-iris-light bg-white px-3 py-2">
+            <span className="text-label-s font-semibold text-ink">{t('chat.autofillTitle')}:</span>
+            {doc.profile_suggestion.percentile != null && <Chip tone="context">{doc.profile_suggestion.percentile}%</Chip>}
+            {doc.profile_suggestion.category && <Chip tone="context">{doc.profile_suggestion.category}</Chip>}
+            {autofill === 'offer' ? (
+              <span className="ml-auto flex gap-2">
+                <button type="button" onClick={applyAutofill} className="rounded-pill bg-ink px-3 py-1 text-label-s font-semibold text-paper">
+                  {t('chat.autofillApply')}
+                </button>
+                <button type="button" onClick={() => setAutofill('none')} className="rounded-pill border border-line px-3 py-1 text-label-s text-ink">
+                  {t('chat.autofillDismiss')}
+                </button>
+              </span>
+            ) : (
+              <span className="ml-auto text-label-s font-semibold text-iris">{t('chat.autofillDone')}</span>
+            )}
+          </div>
+        )}
         {notice && <p role="alert" className="mb-2 text-body-xs font-semibold text-[#B4471F]">{notice}</p>}
         {voice.state !== 'idle' && (
           <p className="mb-2 text-body-xs font-semibold text-iris">{listening ? t('chat.listening') : t('chat.transcribing')}</p>
         )}
         {!doc && !uploading && msgs.length > 0 && (
           <div className="no-scrollbar mb-2 flex gap-2 overflow-x-auto">
-            {starterPrompts.slice(0, 2).map((q) => (
+            {starterPrompts.slice(0, 3).map((q) => (
               <PromptChip key={q} onClick={() => send(q)}>
                 {q}
               </PromptChip>
             ))}
           </div>
         )}
-        <input ref={fileRef} type="file" accept="application/pdf,.pdf" className="hidden" onChange={(e) => onFile(e.target.files?.[0])} />
+        <input ref={fileRef} type="file" accept="application/pdf,.pdf,image/jpeg,image/png,image/webp" className="hidden" onChange={(e) => onFile(e.target.files?.[0])} />
         <div className="flex h-[52px] items-center gap-1 rounded-pill border border-line bg-white py-1.5 pl-1.5 pr-1.5 focus-within:border-2 focus-within:border-iris">
           <button
             type="button"

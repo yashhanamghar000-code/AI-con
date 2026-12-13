@@ -1,3 +1,4 @@
+import { DocumentChecker } from '@/pages/app/Tools';
 import { motion } from 'framer-motion';
 import { Link } from 'react-router-dom';
 import { Page, TopBar } from '@/components/app/Shell';
@@ -191,6 +192,7 @@ export function Documents() {
             </motion.button>
           ))}
         </div>
+        <DocumentChecker />
       </Page>
     </>
   );

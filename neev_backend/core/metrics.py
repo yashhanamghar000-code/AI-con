@@ -94,3 +94,58 @@ def render() -> str:
             lines.append(f"{name}_sum{_fmt_labels(labels)} {_hist_sum[(name, labels)]}")
             lines.append(f"{name}_count{_fmt_labels(labels)} {_hist_count[(name, labels)]}")
     return "\n".join(lines) + "\n"
+
+
+# ---------------------------------------------------------------------------
+# Latency tracker: recent samples per route for p50/p95 summaries + slow alerts
+# ---------------------------------------------------------------------------
+_RECENT_MAX = 500
+_recent: Dict[str, list] = {}
+_slow_counts: Dict[str, int] = defaultdict(int)
+_slow_events: list = []  # newest last, bounded
+
+
+def record_latency(name: str, seconds: float, slow_threshold: float = None, detail: Dict[str, str] = None) -> bool:
+    """Keep the last ``_RECENT_MAX`` samples for ``name``. Returns True when the sample is slow."""
+    slow = slow_threshold is not None and seconds >= slow_threshold
+    with _lock:
+        buf = _recent.setdefault(name, [])
+        buf.append(seconds)
+        if len(buf) > _RECENT_MAX:
+            del buf[: len(buf) - _RECENT_MAX]
+        if slow:
+            _slow_counts[name] += 1
+            _slow_events.append({"name": name, "ms": round(seconds * 1000), "at": round(time.time()),
+                                 **(detail or {})})
+            if len(_slow_events) > 50:
+                del _slow_events[: len(_slow_events) - 50]
+    return slow
+
+
+def _pct(sorted_vals, q: float) -> float:
+    if not sorted_vals:
+        return 0.0
+    idx = min(len(sorted_vals) - 1, max(0, int(round(q * (len(sorted_vals) - 1)))))
+    return sorted_vals[idx]
+
+
+def latency_summary() -> Dict[str, object]:
+    """p50 / p95 / max (ms) over the recent window for every tracked name, plus recent slow events."""
+    with _lock:
+        snap = {k: sorted(v) for k, v in _recent.items()}
+        slow = dict(_slow_counts)
+        events = list(_slow_events[-20:])
+    routes = {
+        k: {"samples": len(v), "p50_ms": round(_pct(v, 0.5) * 1000, 1), "p95_ms": round(_pct(v, 0.95) * 1000, 1),
+            "max_ms": round(v[-1] * 1000, 1) if v else 0.0, "slow": slow.get(k, 0)}
+        for k, v in snap.items()
+    }
+    return {"window": _RECENT_MAX, "routes": dict(sorted(routes.items(), key=lambda kv: -kv[1]["p95_ms"])),
+            "recent_slow": list(reversed(events)), "uptime_seconds": round(time.time() - _START)}
+
+
+def reset_latency() -> None:
+    with _lock:
+        _recent.clear()
+        _slow_counts.clear()
+        _slow_events.clear()

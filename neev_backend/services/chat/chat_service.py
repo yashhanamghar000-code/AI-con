@@ -29,6 +29,16 @@ GUEST_ID = "guest"
 _CHAT_EXECUTOR = ThreadPoolExecutor(max_workers=4, thread_name_prefix="chat")
 
 
+_FOLLOW_UP_RE = re.compile(r"\b(it|its|this|that|these|those|they|them|their|same|also|above|previous|"
+                           r"there|here|again|more|else|instead|what about|how about|and for)\b", re.I)
+
+
+def _is_self_contained(query: str) -> bool:
+    """Only cache questions that do not lean on the previous turn ("what about its fees?")."""
+    words = re.findall(r"\w+", query or "")
+    return len(words) >= 4 and not _FOLLOW_UP_RE.search(query or "")
+
+
 def _format_evidence_as_answer(
     res: Dict[str, Any],
     student_context: Optional[Dict[str, Any]] = None
@@ -451,6 +461,20 @@ class ChatService:
             student_context = dict(student_context or {"user_id": effective_uid})
             student_context["response_language"] = lang
 
+        cache_key = None
+        if (is_authenticated and not pdf and not profile_note and settings.CHAT_CACHE_TTL_SECONDS > 0
+                and _is_self_contained(pipeline_query)):
+            cache_key = self._answer_cache_key(effective_uid, lang, clean_query, student_context)
+            hit = self.cache.get(cache_key) if cache_key else None
+            if isinstance(hit, dict) and hit.get("structured_answer"):
+                self.chat_repo.add_message(user_id=effective_uid, role="assistant", content=hit.get("message") or "",
+                                           status=hit.get("status") or "answered",
+                                           matched_college=hit.get("matched_college"),
+                                           evidence=hit.get("raw_evidence") or "")
+                metrics.inc("neev_chat_requests_total", {"status": "cache_hit", "intent": hit.get("intent") or "info",
+                                                         "authenticated": "true"})
+                return {**hit, "cached": True, "elapsed_ms": 0}
+
         res: Optional[Dict[str, Any]] = None
         status_val = "answered"
         matched_college = None
@@ -567,7 +591,7 @@ class ChatService:
 
         if profile_note:
             display_text = f"{profile_note}" + chr(10) * 2 + display_text
-        return {
+        result = {
             "profile_note": profile_note or None,
             "success": status_val not in ("error", "timeout", "unavailable"),
             "status": status_val,
@@ -586,7 +610,51 @@ class ChatService:
             "personalized_for": student_context.get("name") if student_context else None,
             "language": lang,
             "uploaded_doc_id": pdf["doc_id"] if pdf else None,
+            "cached": False,
+            "elapsed_ms": round(duration * 1000),
         }
+        if cache_key and status_val in ("answered", "evidence_only"):
+            try:
+                self.cache.set(cache_key, result, ttl_seconds=settings.CHAT_CACHE_TTL_SECONDS)
+            except Exception as e:  # cache is an optimisation only
+                logger.debug("answer cache set failed: %s", e)
+        return result
+
+    @staticmethod
+    def _answer_cache_key(user_id: str, lang: str, query: str, student_context: Optional[Dict[str, Any]]) -> str:
+        """Same user + same question (case/space-insensitive) + same language + same profile => same answer."""
+        import hashlib
+        import json as _json
+        norm = re.sub(r"\s+", " ", (query or "").strip().lower())
+        ctx = _json.dumps(student_context or {}, sort_keys=True, default=str)
+        digest = hashlib.sha256(f"{lang}|{norm}|{ctx}".encode("utf-8")).hexdigest()[:32]
+        return f"chat_answer:{user_id}:{digest}"
+
+    def warm_up(self) -> Dict[str, Any]:
+        """Build the pipeline and run representative queries so data, models and indexes are loaded.
+
+        Called in a background thread at startup (WARM_ON_STARTUP). Nothing is persisted.
+        """
+        started = time.perf_counter()
+        steps: Dict[str, Any] = {}
+        try:
+            orch = self.orchestrator
+            steps["pipeline_ms"] = round((time.perf_counter() - started) * 1000)
+            if orch is not None:
+                for q in ("Suggest colleges for Computer Engineering at 92 percentile in Pune",
+                          "What is COEP cutoff for Computer Engineering"):
+                    t = time.perf_counter()
+                    try:
+                        self._run_orchestrator(q, {"user_id": "warmup", "percentile": 92.0, "category": "OPEN"},
+                                               "warmup", "warmup")
+                    except Exception as e:  # warm-up must never crash startup
+                        logger.warning("warm-up query failed: %s", type(e).__name__)
+                    steps.setdefault("queries_ms", []).append(round((time.perf_counter() - t) * 1000))
+        except Exception as e:
+            logger.warning("warm-up failed: %s", e)
+        steps["total_ms"] = round((time.perf_counter() - started) * 1000)
+        logger.info("chat warm-up finished", extra={"warmup": steps})
+        return steps
 
     # -------------------------------------------------------- PDF grounding
     @staticmethod
@@ -679,7 +747,31 @@ class ChatService:
             "personalized_for": None, "language": lang, "uploaded_doc_id": None,
         }
 
-    def get_shortlist_pdf(self, report_id: str, owner: Optional[str] = None) -> Optional[bytes]:
+    def profile_report_pdf(self, user_id: str, language: str = "en") -> bytes:
+        """College-list PDF built straight from the student's profile (no chat question needed)."""
+        from neev_backend.core.exceptions import ValidationError
+        lang = i18n.normalize_language(language)
+        profile = self.profile_repo.get_by_user_id(user_id)
+        user_rec = self.user_repo.get_by_id(user_id)
+        ctx = self.context_builder.build_context(user_id=user_id, profile=profile or {}, user_record=user_rec) or {}
+        if not ctx.get("percentile"):
+            raise ValidationError("Add your MHT-CET percentile in your profile to create the report.")
+        branches = ctx.get("preferred_branches") or ["Computer Engineering"]
+        branch = branches[0] if isinstance(branches, list) else str(branches)
+        locations = ctx.get("locations") or []
+        place = f" in {locations[0]}" if locations else ""
+        query = f"Suggest colleges for {branch} at {ctx['percentile']} percentile{place} for {ctx.get('category') or 'OPEN'}"
+        res = self._run_orchestrator(query, ctx, f"report:{user_id}", user_id)
+        shortlist = (res or {}).get("shortlist") or []
+        if not shortlist:
+            raise ValidationError("No colleges matched your profile yet. Try adding more branches or locations.")
+        if locations:
+            ctx["location"] = locations[0]
+        from scripts.pdf_generator import generate_college_list_pdf
+        title = f"{branch} · {ctx['percentile']} · {ctx.get('category') or 'OPEN'}" + (f" · {locations[0]}" if locations else "")
+        return generate_college_list_pdf(query_title=title, colleges=shortlist, user_context=ctx, language=lang)
+
+    def get_shortlist_pdf(self, report_id: str, owner: Optional[str] = None, language: str = "en") -> Optional[bytes]:
         """Render the PDF for a report id issued by ``answer_query`` (unguessable, TTL-bound).
 
         With ``owner`` set, only the user the report was issued to can download it.
@@ -697,6 +789,7 @@ class ChatService:
                 query_title=entry.get("query", "College Shortlist Report"),
                 colleges=entry["shortlist"],
                 user_context=entry.get("user_context"),
+                language=i18n.normalize_language(language),
             )
         except Exception:
             logger.exception("PDF generation failed")

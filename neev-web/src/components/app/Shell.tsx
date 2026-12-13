@@ -14,6 +14,7 @@ const tabs: { to: string; label: StringKey; icon: IconName; end?: boolean }[] = 
   { to: '/app', label: 'tab.home', icon: 'home', end: true },
   { to: '/app/chat', label: 'tab.chat', icon: 'sparkle' },
   { to: '/app/colleges', label: 'tab.colleges', icon: 'building' },
+  { to: '/app/tools', label: 'tab.tools', icon: 'target' },
   { to: '/app/journey', label: 'tab.journey', icon: 'route' },
   { to: '/app/profile', label: 'tab.profile', icon: 'user' },
 ];

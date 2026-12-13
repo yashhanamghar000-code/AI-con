@@ -79,16 +79,84 @@ _CATEGORY_MAP = [
 ]
 
 
-def _safe_filename(name: str) -> str:
-    base = (name or "document.pdf").replace("\\", "/").rsplit("/", 1)[-1]
+def _safe_filename(name: str, ext: str = ".pdf") -> str:
+    base = (name or f"document{ext}").replace("\\", "/").rsplit("/", 1)[-1]
     base = _SAFE_NAME_RE.sub("_", base).strip(" ._") or "document"
-    if not base.lower().endswith(".pdf"):
-        base += ".pdf"
+    allowed = (".pdf",) if ext == ".pdf" else (".jpg", ".jpeg", ".png", ".webp")
+    if not base.lower().endswith(allowed):
+        base += ext
     return base[:120]
 
 
 def _tokens(text: str) -> List[str]:
     return [t.lower() for t in _TOKEN_RE.findall(text or "") if t.lower() not in _STOPWORDS and len(t) > 1]
+
+
+_NAME_RX = re.compile(
+    r"(?:candidate'?s?\s*(?:full\s*)?name|name\s*of\s*(?:the\s*)?(?:candidate|student|applicant)|student'?s?\s*name|"
+    r"applicant'?s?\s*name)\s*[:\-]?\s*([A-Za-z][A-Za-z .']{2,60})", re.I)
+_NUM = r"(\d{1,3}\.\d{2,8})"
+_SUBJECTS = {"physics": r"physics", "chemistry": r"chemistry", "mathematics": r"mathematics|maths", "biology": r"biology"}
+_ALLOTMENT_FIELDS = [
+    ("allotted_institute", re.compile(r"allotted\s*(?:institute|college)\s*(?:name)?\s*[:\-]\s*([^\n]{4,160})", re.I)),
+    ("allotted_branch", re.compile(r"allotted\s*(?:course|branch|program(?:me)?)\s*(?:name)?\s*[:\-]\s*([^\n]{3,120})", re.I)),
+    ("allotted_choice_code", re.compile(r"(?:allotted\s*)?choice\s*code\s*[:\-]?\s*(\d{9,10})", re.I)),
+    ("seat_type", re.compile(r"seat\s*type\s*[:\-]\s*([A-Z][A-Z0-9 /()\-]{1,20})", re.I)),
+    ("cap_round", re.compile(r"cap\s*round\s*[:\-]?\s*([IVX]{1,4}|\d)\b", re.I)),
+]
+
+
+def _find_name(text: str) -> Optional[str]:
+    for line in text.splitlines():
+        if re.search(r"father|mother|guardian|husband|institute|college", line, re.I):
+            continue
+        m = _NAME_RX.search(line)
+        if m:
+            name = re.sub(r"\s{2,}", " ", m.group(1)).strip(" .'")
+            name = re.split(r"\s+(?:application|roll|seat|gender|category|date|dob)\b", name, flags=re.I)[0]
+            if len(name.split()) >= 1 and len(name) >= 3:
+                return name.title()
+    return None
+
+
+def _subject_percentiles(text: str) -> Dict[str, float]:
+    out: Dict[str, float] = {}
+    for line in text.splitlines():
+        low = line.lower()
+        if "total" in low or "pcm" in low or "pcb" in low:
+            continue
+        for subj, rx in _SUBJECTS.items():
+            if subj in out:
+                continue
+            # The number right after the subject name ("Physics 92.11  Chemistry 90.02" on one line).
+            m = re.search(rf"\b(?:{rx})\b[^0-9\n]{{0,40}}{_NUM}", low)
+            if m and 0 < float(m.group(1)) <= 100:
+                out[subj] = round(float(m.group(1)), 7)
+    return out
+
+
+def _total_percentile(text: str) -> Optional[float]:
+    for line in text.splitlines():
+        if re.search(r"\b(total|overall|pcm|pcb|aggregate)\b", line, re.I) and re.search(r"percentile", line, re.I) \
+                or re.search(r"^\s*(pcm|pcb|total)\b", line, re.I):
+            nums = [float(x) for x in re.findall(_NUM, line) if 0 < float(x) <= 100]
+            if nums:
+                return round(nums[-1], 7)
+    return None
+
+
+def profile_suggestion(facts: Dict[str, Any]) -> Optional[Dict[str, Any]]:
+    """Fields the student can copy into their profile in one tap (they always confirm first)."""
+    out: Dict[str, Any] = {}
+    if facts.get("percentile") is not None:
+        out["percentile"] = round(float(facts["percentile"]), 4)
+    if facts.get("category"):
+        out["category"] = facts["category"]
+    if facts.get("candidate_name"):
+        out["name"] = facts["candidate_name"]
+    if facts.get("exam"):
+        out["exam"] = facts["exam"]
+    return out if ("percentile" in out or "category" in out) else None
 
 
 class DocumentService:
@@ -97,7 +165,8 @@ class DocumentService:
 
     # ------------------------------------------------------------ validation
     @staticmethod
-    def validate_pdf_bytes(data: bytes) -> None:
+    def validate_pdf_bytes(data: bytes, allow_images: bool = False) -> str:
+        """Returns "pdf" or the image kind ("jpeg" | "png" | "webp", only with ``allow_images``)."""
         if not data:
             raise ValidationError("The uploaded file is empty.")
         if len(data) > settings.PDF_UPLOAD_MAX_BYTES:
@@ -105,8 +174,15 @@ class DocumentService:
                 f"PDF is too large. The limit is {settings.PDF_UPLOAD_MAX_BYTES // (1024 * 1024)} MB."
             )
         # Some generators prepend a few bytes before the header; the PDF spec allows up to 1024.
-        if PDF_MAGIC not in data[:1024]:
-            raise ValidationError("Only PDF files are supported (the file does not start with %PDF-).")
+        if PDF_MAGIC in data[:1024]:
+            return "pdf"
+        if allow_images:
+            from neev_backend.services.documents import ocr
+            kind = ocr.image_kind(data)
+            if kind:
+                return kind
+            raise ValidationError("Only PDF files (starting with %PDF-) or photos (JPG / PNG) are supported.")
+        raise ValidationError("Only PDF files are supported (the file does not start with %PDF-).")
 
     # ------------------------------------------------------------ extraction
     def extract_pages(self, data: bytes) -> Tuple[List[Dict[str, Any]], int, bool]:
@@ -150,12 +226,35 @@ class DocumentService:
             logger.warning("pdf_extract_failed: %s", type(e).__name__)
             raise ValidationError("Could not read this PDF. It may be damaged; please upload another copy.") from e
 
-        if not any(p["text"].strip() for p in pages):
-            raise ValidationError(
-                "No selectable text was found in this PDF (it looks like a scanned image). "
-                "Please upload the original PDF downloaded from the CET Cell portal."
-            )
+        if sum(len(p["text"].strip()) for p in pages) < 40:
+            # Scanned PDF (photo/scan saved as PDF): read it with OCR when the server has it.
+            from neev_backend.services.documents import ocr
+            if not ocr.available():
+                raise ValidationError(
+                    "No selectable text was found in this PDF (it looks like a scanned image). "
+                    "Please upload the original PDF downloaded from the CET Cell portal."
+                )
+            texts = ocr.ocr_pdf(data)
+            pages = [{"page": i + 1, "text": self.sanitize(t)[:MAX_PAGE_CHARS], "ocr": True}
+                     for i, t in enumerate(texts)]
+            if sum(len(p["text"].strip()) for p in pages) < 20:
+                raise ValidationError("This looks like a scanned PDF and we could not read it. Please upload a clearer scan "
+                                      "or the original PDF downloaded from the CET Cell portal.")
+            return pages, total, len(pages) < total
         return pages, total, len(pages) < total
+
+    def extract_image(self, data: bytes) -> List[Dict[str, Any]]:
+        from neev_backend.services.documents import ocr
+        if not ocr.available():
+            raise ValidationError("Reading photos is not available on this server. Please upload the PDF instead.")
+        try:
+            text = ocr.ocr_image_bytes(data)
+        except Exception as e:
+            raise ValidationError("Could not open this image. Please upload a JPG or PNG photo.") from e
+        text = self.sanitize(text)[:MAX_PAGE_CHARS]
+        if len(text.strip()) < 20:
+            raise ValidationError("We could not read this photo. Take it in good light, flat and in focus, and try again.")
+        return [{"page": 1, "text": text, "ocr": True}]
 
     @staticmethod
     def sanitize(text: str) -> str:
@@ -188,6 +287,22 @@ class DocumentService:
         fees: List[str] = []
         for p in pages:
             text, n = p["text"], p["page"]
+            if "candidate_name" not in facts:
+                name = _find_name(text)
+                if name:
+                    facts["candidate_name"], sources["candidate_name"] = name, n
+            for subj, val in _subject_percentiles(text).items():
+                facts.setdefault("subject_percentiles", {}).setdefault(subj, val)
+            if "total_percentile" not in facts:
+                tot = _total_percentile(text)
+                if tot is not None:
+                    facts["total_percentile"], sources["total_percentile"] = tot, n
+                    facts["percentile"], sources["percentile"] = tot, n
+            for key, rx in (_ALLOTMENT_FIELDS if re.search(r"allot", text, re.I) else ()):
+                if key not in facts:
+                    m = rx.search(text)
+                    if m:
+                        facts[key], sources[key] = m.group(1).strip(" .:-|")[:160], n
             if "percentile" not in facts:
                 m = re.search(r"percentile[^0-9\n]{0,40}(\d{1,3}\.\d{2,8})", text, re.I) or \
                     re.search(r"(\d{1,3}\.\d{5,8})", text)
@@ -200,7 +315,7 @@ class DocumentService:
                     facts["merit_number"] = int(m.group(1))
                     sources["merit_number"] = n
             if "category" not in facts:
-                m = re.search(r"category[^\n:]{0,20}[:\-]?\s*([A-Za-z/()\- ]{2,25})", text, re.I)
+                m = re.search(r"(?:category|seat type)[^\n:]{0,20}[:\-]?\s*([A-Za-z/()\- ]{2,25})", text, re.I)
                 if m:
                     for rx, label in _CATEGORY_MAP:
                         if rx.search(m.group(1)):
@@ -242,6 +357,8 @@ class DocumentService:
             bits.append(f"category {facts['category']}")
         if facts.get("merit_number"):
             bits.append(f"merit no. {facts['merit_number']}")
+        if facts.get("allotted_institute"):
+            bits.append(f"allotted: {facts['allotted_institute']}")
         if facts.get("choice_codes"):
             bits.append(f"{len(facts['choice_codes'])} DTE choice codes")
         if truncated:
@@ -249,18 +366,23 @@ class DocumentService:
         return " · ".join(bits)
 
     # ------------------------------------------------------------ lifecycle
-    def ingest(self, user_id: str, filename: str, data: bytes) -> Dict[str, Any]:
-        self.validate_pdf_bytes(data)
+    def ingest(self, user_id: str, filename: str, data: bytes, allow_images: bool = True) -> Dict[str, Any]:
+        kind = self.validate_pdf_bytes(data, allow_images=allow_images)
         existing = self.db.list_documents(user_id)
         if len(existing) >= settings.PDF_MAX_DOCS_PER_USER:
             # Keep the most recent ones: drop the oldest so uploads never fail because of old files.
             for old in existing[settings.PDF_MAX_DOCS_PER_USER - 1:]:
                 self.db.delete_document(old["doc_id"], user_id)
-        pages, total, truncated = self.extract_pages(data)
+        if kind == "pdf":
+            pages, total, truncated = self.extract_pages(data)
+        else:
+            pages, total, truncated = self.extract_image(data), 1, False
         full = "\n".join(p["text"] for p in pages)
         doc_type = self.classify(full)
         facts = self.extract_facts(pages)
-        name = _safe_filename(filename)
+        if any(p.get("ocr") for p in pages):
+            facts["_ocr"] = True
+        name = _safe_filename(filename, ".pdf" if kind == "pdf" else ".jpg")
         doc = {
             "doc_id": f"doc_{secrets.token_urlsafe(12)}",
             "user_id": user_id,
@@ -287,6 +409,8 @@ class DocumentService:
             "doc_type_label": DOC_TYPE_LABELS.get(doc.get("doc_type") or "other"),
             "summary": doc.get("summary"),
             "facts": facts,
+            "read_with_ocr": bool((doc.get("facts") or {}).get("_ocr")),
+            "profile_suggestion": profile_suggestion(doc.get("facts") or {}),
             "created_at": doc.get("created_at"),
         }
 

@@ -1,6 +1,7 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import Constants from 'expo-constants';
 import { Platform } from 'react-native';
+import { fetch as expoFetch } from 'expo/fetch';
 import type { Tier } from '@/constants/Theme';
 
 export type DocStatus = 'done' | 'pending' | 'conditional' | 'notNeeded';
@@ -765,7 +766,102 @@ export type UploadedDoc = {
   doc_type_label?: string;
   facts?: Record<string, unknown>;
   created_at?: string;
+  read_with_ocr?: boolean;
+  profile_suggestion?: ProfileSuggestion | null;
 };
+export type ProfileSuggestion = { percentile?: number | null; category?: string | null; name?: string | null; exam?: string | null };
+
+/* ---------- Tools: aptitude, branches, practice, document check ---------- */
+export type StreamEvent =
+  | { event: 'status'; data: { stage: string; message: string } }
+  | { event: 'meta'; data: Record<string, unknown> & { cached?: boolean; elapsed_ms?: number } }
+  | { event: 'section'; data: { index: number; section: unknown } }
+  | { event: 'result'; data: ChatApiResponse }
+  | { event: 'error'; data: { message: string } }
+  | { event: 'done'; data: Record<string, never> };
+export type VoiceStatus = { available: boolean; provider?: string; reason?: string; model?: string; loaded?: boolean; languages?: string[] };
+export type AptitudeQuestion = { id: string; kind: 'ability' | 'interest'; dimension?: string; family?: string; text: string; options?: string[] };
+export type AptitudeQuestions = {
+  questions: AptitudeQuestion[];
+  likert: { value: number; label: string }[];
+  dimensions: Record<string, string>;
+  families: Record<string, string>;
+  estimated_minutes?: number;
+};
+export type LabelledPercent = { id: string; label: string; percent: number };
+export type AptitudeBranch = { branch_id: string; name: string; family: string; fit: number; reasons: string[] };
+export type AptitudeResult = {
+  attempt_id?: string;
+  answered: number;
+  total_questions: number;
+  ability: LabelledPercent[];
+  interest: LabelledPercent[];
+  branches: AptitudeBranch[];
+  top_strength?: { id: string; label: string };
+  top_interest?: { id: string; label: string };
+  disclaimer?: string;
+  taken_at?: string;
+};
+export type Branch = {
+  id: string;
+  family: string;
+  name: string;
+  summary: string;
+  core_subjects: string[];
+  job_roles: string[];
+  skills: string[];
+  higher_study?: string[];
+  government_jobs?: string[];
+  salary_lpa: { min: number; typical: number; max: number };
+  difficulty: number;
+  maths_intensity: number;
+  coding_intensity: number;
+  lab_field_work: number;
+  future_demand?: number;
+  demand_note?: string;
+};
+export type PracticeSubject = { id: string; label: string; marks_per_question: number; available: number };
+export type PracticePreset = { id: string; subject: string; count: number; minutes: number };
+export type PracticeMeta = { subjects: PracticeSubject[]; presets: PracticePreset[]; question_language: string };
+export type PracticeQuestion = { id: string; subject: string; topic: string; topic_label?: string; difficulty?: string; text: string; options: string[]; marks: number };
+export type PracticeTest = { test_id: string; subject: string; minutes: number; question_language: string; questions: PracticeQuestion[] };
+export type SubjectScore = { id: string; label: string; correct: number; total: number; score: number; max_score: number };
+export type TopicScore = { topic: string; label: string; correct: number; total: number; accuracy: number };
+export type PracticeResult = {
+  test_id: string;
+  score: number;
+  max_score: number;
+  percent: number;
+  correct: number;
+  wrong: number;
+  skipped: number;
+  time_taken_seconds?: number;
+  minutes_allowed?: number;
+  subjects: SubjectScore[];
+  topics: TopicScore[];
+  weak_topics: TopicScore[];
+  review: {
+    id: string;
+    subject: string;
+    topic_label?: string;
+    text: string;
+    options: string[];
+    your_answer: number | null;
+    correct_answer: number;
+    is_correct: boolean;
+    explanation?: string;
+  }[];
+};
+export type PracticeAttempt = { id: string; score: number; max_score: number; percent: number; subject_breakdown?: SubjectScore[]; taken_at: string };
+export type DocCheck = {
+  doc_type: string;
+  doc_type_label: string;
+  overall: 'ok' | 'warn' | 'fail';
+  checks: { id: string; status: 'ok' | 'warn' | 'fail'; message: string }[];
+  required_for_category?: boolean | null;
+  disclaimer?: string;
+};
+
 
 /** A local file picked on device (expo-document-picker / expo-audio) or a browser File/Blob on web. */
 export type LocalFile = { uri: string; name: string; mimeType: string; file?: Blob | null };
@@ -935,6 +1031,107 @@ export const api = {
         uploaded_doc_id: opts.uploadedDocId || undefined,
       }),
     });
+  },
+  /** Streams /api/chat/stream (SSE over fetch). Falls back to the plain endpoint if streaming is unavailable. */
+  async chatStream(query: string, opts: { language?: string; uploadedDocId?: string | null }, onEvent: (e: StreamEvent) => void): Promise<ChatApiResponse> {
+    const body = JSON.stringify({
+      query,
+      user_id: session.userId,
+      session_id: session.token ? undefined : session.anonSessionId,
+      language: opts.language || 'en',
+      uploaded_doc_id: opts.uploadedDocId || undefined,
+    });
+    if (typeof TextDecoder === 'undefined') return api.chat(query, opts);
+    let res: Response;
+    try {
+      // expo/fetch streams response bodies on iOS/Android; the browser fetch already does on web.
+      const f = (Platform.OS === 'web' ? fetch : expoFetch) as unknown as typeof fetch;
+      res = await f(`${session.apiUrl}/api/chat/stream`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Accept: 'text/event-stream', ...(session.token ? { Authorization: `Bearer ${session.token}` } : {}) },
+        body,
+      });
+    } catch {
+      return api.chat(query, opts);
+    }
+    if (!res.ok || !res.body) {
+      // Non-stream errors (401 refresh, 402 paywall, 429) are handled by the regular path.
+      return api.chat(query, opts);
+    }
+    const reader = res.body.getReader();
+    const dec = new TextDecoder();
+    let buf = '';
+    let final: ChatApiResponse | null = null;
+    let failure: string | null = null;
+    for (;;) {
+      const { value, done } = await reader.read();
+      if (done) break;
+      buf += dec.decode(value, { stream: true });
+      let cut: number;
+      while ((cut = buf.indexOf('\n\n')) >= 0) {
+        const chunk = buf.slice(0, cut);
+        buf = buf.slice(cut + 2);
+        let ev = 'message';
+        const dataLines: string[] = [];
+        for (const line of chunk.split('\n')) {
+          if (line.startsWith('event:')) ev = line.slice(6).trim();
+          else if (line.startsWith('data:')) dataLines.push(line.slice(5).trimStart());
+        }
+        let data: unknown = {};
+        try { data = JSON.parse(dataLines.join('\n') || '{}'); } catch { continue; }
+        const e = { event: ev, data } as StreamEvent;
+        if (e.event === 'result') final = e.data;
+        if (e.event === 'error') failure = e.data.message;
+        onEvent(e);
+      }
+    }
+    if (final) return final;
+    throw new ApiError(failure || 'The answer stream ended early. Please try again.', 0, 'stream');
+  },
+  async suggestions(language: string) {
+    if (!session.token) return { success: true, suggestions: [] as string[] };
+    return req<{ success: boolean; suggestions: string[] }>(`/api/chat/suggestions?language=${encodeURIComponent(language)}`);
+  },
+  async voiceStatus() {
+    return req<VoiceStatus & { success?: boolean }>('/api/chat/voice/status');
+  },
+
+  aptitudeQuestions(language: string) {
+    return req<{ success: boolean } & AptitudeQuestions>(`/api/career/aptitude/questions?language=${encodeURIComponent(language)}`);
+  },
+  submitAptitude(answers: Record<string, number>, language: string) {
+    return req<{ success: boolean; result: AptitudeResult }>('/api/career/aptitude/submit', { method: 'POST', body: JSON.stringify({ answers, language }) });
+  },
+  latestAptitude(language: string) {
+    return req<{ success: boolean; result: AptitudeResult | null }>(`/api/career/aptitude/latest?language=${encodeURIComponent(language)}`);
+  },
+  branches(language: string) {
+    return req<{ success: boolean; branches: Branch[]; note?: string }>(`/api/career/branches?language=${encodeURIComponent(language)}`);
+  },
+  practiceMeta(language: string) {
+    return req<{ success: boolean } & PracticeMeta>(`/api/career/practice/meta?language=${encodeURIComponent(language)}`);
+  },
+  startPractice(subject: string, count: number, weakTopicsFirst: boolean) {
+    return req<{ success: boolean } & PracticeTest>('/api/career/practice/start', { method: 'POST', body: JSON.stringify({ subject, count, weak_topics_first: weakTopicsFirst }) });
+  },
+  submitPractice(testId: string, answers: Record<string, number>, timeTakenSeconds: number, language: string) {
+    return req<{ success: boolean; result: PracticeResult }>('/api/career/practice/submit', {
+      method: 'POST',
+      body: JSON.stringify({ test_id: testId, answers, time_taken_seconds: timeTakenSeconds, language }),
+    });
+  },
+  practiceHistory() {
+    return req<{ success: boolean; attempts: PracticeAttempt[]; weak_topics?: string[] }>('/api/career/practice/history');
+  },
+  checkDocument(file: LocalFile, language: string) {
+    const form = new FormData();
+    appendFile(form, 'file', file);
+    form.append('language', language);
+    return req<{ success: boolean; document: UploadedDoc; check: DocCheck }>('/api/documents/check', { method: 'POST', body: form, timeoutMs: 120000 });
+  },
+  /** URL of the student's college report PDF (token in the query: Linking can't send headers). */
+  reportUrl(language: string): string {
+    return api.pdfDownloadUrl(`/api/reports/college-list?language=${encodeURIComponent(language)}`);
   },
   async getChatHistory(userId = session.userId) {
     if (!session.token) return { success: true, history: [] as { role: string; content: string }[] };

@@ -19,12 +19,13 @@ export default function TabLayout() {
           backgroundColor: Theme.ink,
           borderTopColor: Theme.ink3,
           borderTopWidth: 1,
-          height: Platform.OS === 'ios' ? 84 : 66,
-          paddingBottom: Platform.OS === 'ios' ? 24 : 10,
+          height: Platform.OS === 'ios' ? 84 : 72,
+          paddingBottom: Platform.OS === 'ios' ? 24 : 8,
           paddingTop: 8,
         },
         tabBarLabelStyle: {
           fontSize: 11,
+          lineHeight: 14,
           fontWeight: '600',
         },
       }}
@@ -46,8 +47,8 @@ export default function TabLayout() {
             backgroundColor: Theme.ink,
             borderTopColor: Theme.ink3,
             borderTopWidth: 1,
-            height: Platform.OS === 'ios' ? 84 : 66,
-            paddingBottom: Platform.OS === 'ios' ? 24 : 10,
+            height: Platform.OS === 'ios' ? 84 : 72,
+            paddingBottom: Platform.OS === 'ios' ? 24 : 8,
             paddingTop: 8,
           },
           tabBarIcon: ({ color, size }) => <Ionicons name="sparkles-outline" size={size} color={typeof color === 'string' ? color : Theme.volt} />,
@@ -58,6 +59,13 @@ export default function TabLayout() {
         options={{
           title: t('tab.colleges'),
           tabBarIcon: ({ color, size }) => <Ionicons name="business-outline" size={size} color={typeof color === 'string' ? color : Theme.volt} />,
+        }}
+      />
+      <Tabs.Screen
+        name="tools"
+        options={{
+          title: t('tab.tools'),
+          tabBarIcon: ({ color, size }) => <Ionicons name="compass-outline" size={size} color={typeof color === 'string' ? color : Theme.volt} />,
         }}
       />
       <Tabs.Screen

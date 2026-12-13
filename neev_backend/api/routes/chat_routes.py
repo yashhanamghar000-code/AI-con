@@ -61,6 +61,8 @@ async def stream_chat_message(
 
     async def events():
         yield _sse("status", {"stage": "received", "message": "Understanding your question…"})
+        # Flush the first event immediately so the client shows progress within milliseconds.
+        await asyncio.sleep(0)
         task = asyncio.ensure_future(run_in_threadpool(
             chat_service.answer_query, query, principal.user_id, None, req.session_id, principal.claims,
             language=req.language, uploaded_doc_id=req.uploaded_doc_id,
@@ -76,6 +78,12 @@ async def stream_chat_message(
                 i += 1
         try:
             result = task.result()
+            sa = result.get("structured_answer") or {}
+            # Progressive delivery: header first, then one event per section, then the full envelope.
+            yield _sse("meta", {k: v for k, v in sa.items() if k not in ("sections",)} |
+                       {"cached": result.get("cached", False), "elapsed_ms": result.get("elapsed_ms")})
+            for idx, section in enumerate(sa.get("sections") or []):
+                yield _sse("section", {"index": idx, "section": section})
             yield _sse("result", result)
         except Exception:
             yield _sse("error", {"message": "Something went wrong while analysing your question."})
@@ -100,11 +108,52 @@ def get_student_chat_history(
     return chat_service.get_user_history(user_id=user_id, authenticated_uid=user_id, limit=limit)
 
 
+@router.get("/suggestions")
+def chat_suggestions(
+    language: str = Query("en", max_length=5),
+    principal: Principal = Depends(require_subscription),
+    chat_service=Depends(get_chat_service),
+    doc_service=Depends(get_document_service),
+):
+    """Quick-question chips personalised from the profile, uploaded documents and aptitude result."""
+    from neev_backend.services.chat.i18n import normalize_language
+    from neev_backend.services.chat.suggestions import build_suggestions
+
+    lang = normalize_language(language)
+    ctx = None
+    aptitude_branch = None
+    try:
+        profile = chat_service.profile_repo.get_by_user_id(principal.user_id)
+        user_rec = chat_service.user_repo.get_by_id(principal.user_id)
+        if profile:
+            ctx = chat_service.context_builder.build_context(user_id=principal.user_id, profile=profile,
+                                                             user_record=user_rec)
+            top = ((profile.get("aptitude_results") or {}).get("top_branches") or [None])[0]
+            if top:
+                from neev_backend.container import container
+                names = {b["id"]: b["name"] for b in container.career_service.branches(lang)["branches"]}
+                aptitude_branch = names.get(top)
+    except Exception:
+        ctx = None
+    has_docs = bool(doc_service.list(principal.user_id))
+    return {"success": True, "language": lang,
+            "suggestions": build_suggestions(ctx, lang, has_documents=has_docs, aptitude_branch=aptitude_branch)}
+
+
+@router.get("/voice/status")
+def voice_status(principal: Principal = Depends(require_subscription)):
+    """Whether server-side speech-to-text is available (clients hide the mic on devices that need it)."""
+    from neev_backend.services.chat import speech_service
+    return {"success": True, **speech_service.status()}
+
+
 @router.get("/pdf/{report_id}")
-def download_shortlist_pdf(report_id: str, principal: Principal = Depends(require_subscription),
+def download_shortlist_pdf(report_id: str, language: str = Query("en", max_length=5),
+                           principal: Principal = Depends(require_subscription),
                            chat_service=Depends(get_chat_service)):
     """Report ids are unguessable capability tokens issued with a chat answer (24h TTL), bound to their owner."""
-    pdf_bytes = chat_service.get_shortlist_pdf(report_id, owner=None if principal.is_admin else principal.user_id)
+    pdf_bytes = chat_service.get_shortlist_pdf(report_id, owner=None if principal.is_admin else principal.user_id,
+                                               language=language)
     if not pdf_bytes:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,

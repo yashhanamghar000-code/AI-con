@@ -94,6 +94,13 @@ class RequestContextMiddleware:
             metrics.inc("neev_http_requests_total", labels)
             metrics.observe("neev_http_request_duration_seconds", duration,
                             {"method": scope["method"], "route": route_path})
+            if route_path.startswith("/api") and route_path != "/api/health":
+                key = f'{scope["method"]} {route_path}'
+                if metrics.record_latency(key, duration, settings.SLOW_REQUEST_SECONDS):
+                    logger.warning("slow_request %s %.0fms (threshold %.0fms)", key, duration * 1000,
+                                   settings.SLOW_REQUEST_SECONDS * 1000,
+                                   extra={"route": route_path, "duration_ms": round(duration * 1000, 1),
+                                          "alert": "slow_request"})
             if scope["path"] not in ("/api/health", "/metrics"):
                 logger.info(
                     "%s %s %s %.1fms", scope["method"], scope["path"], status_holder["code"], duration * 1000,
@@ -244,7 +251,7 @@ def default_rules() -> List[RateLimitRule]:
                       lambda: settings.RATE_LIMIT_AUTH_PER_MIN),
         RateLimitRule("chat", lambda m, p: p.startswith("/api/chat") and m == "POST",
                       lambda: settings.RATE_LIMIT_CHAT_PER_MIN),
-        RateLimitRule("pdf", lambda m, p: p.startswith("/api/chat/pdf/"),
+        RateLimitRule("pdf", lambda m, p: p.startswith(("/api/chat/pdf/", "/api/reports/", "/api/documents/check")),
                       lambda: settings.RATE_LIMIT_PDF_PER_MIN),
         RateLimitRule("api", lambda m, p: p.startswith("/api/") and p != "/api/health",
                       lambda: settings.RATE_LIMIT_DEFAULT_PER_MIN),

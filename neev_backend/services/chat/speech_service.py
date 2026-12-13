@@ -63,6 +63,34 @@ def _model():
     return _MODEL
 
 
+# Biases Whisper towards admission vocabulary (college names, CAP terms) in each language.
+_PROMPTS = {
+    "en": "MHT-CET percentile, CAP round, cutoff, COEP, VJTI, PICT, Computer Engineering, OBC, EWS, TFWS, option form.",
+    "mr": "एमएचटी-सीईटी पर्सेंटाइल, कॅप फेरी, कटऑफ, कॉलेज, कॉम्प्युटर इंजिनिअरिंग, ओबीसी, पुणे, मुंबई, ऑप्शन फॉर्म.",
+    "hi": "एमएचटी-सीईटी परसेंटाइल, कैप राउंड, कटऑफ, कॉलेज, कंप्यूटर इंजीनियरिंग, ओबीसी, पुणे, मुंबई, ऑप्शन फॉर्म।",
+}
+
+
+def status() -> dict:
+    """What the clients need to decide whether to offer server-side voice input."""
+    if settings.STT_PROVIDER in ("", "none", "off"):
+        return {"available": False, "provider": "none", "reason": "disabled"}
+    try:
+        import faster_whisper  # noqa: F401
+    except ImportError:
+        return {"available": False, "provider": settings.STT_PROVIDER, "reason": "not_installed"}
+    return {"available": True, "provider": settings.STT_PROVIDER, "model": settings.WHISPER_MODEL,
+            "loaded": _MODEL is not None, "languages": sorted(_WHISPER_LANG)}
+
+
+def preload() -> bool:
+    """Load the model now (startup warm-up). Returns False when the provider is unavailable."""
+    if not status()["available"]:
+        return False
+    _model()
+    return True
+
+
 def transcribe(data: bytes, filename: str, language: str = "en") -> str:
     if settings.STT_PROVIDER in ("", "none", "off"):
         raise ServiceUnavailableError("Voice transcription is turned off on this server. Please type your question.",
@@ -82,7 +110,7 @@ def transcribe(data: bytes, filename: str, language: str = "en") -> str:
             tmp.write(data)
             path = tmp.name
         segments, _info = model.transcribe(path, language=_WHISPER_LANG.get(language, None), vad_filter=True,
-                                           beam_size=1)
+                                           beam_size=1, initial_prompt=_PROMPTS.get(language))
         text = " ".join(seg.text.strip() for seg in segments).strip()
     except ServiceUnavailableError:
         raise

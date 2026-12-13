@@ -203,6 +203,21 @@ class Settings:
         # "faster_whisper" needs `pip install faster-whisper`; "none" disables the endpoint (503).
         self.STT_PROVIDER: str = (_env("STT_PROVIDER", "faster_whisper") or "none").lower()
         self.WHISPER_MODEL: str = _env("WHISPER_MODEL", "small") or "small"
+        # Load the Whisper model during startup warm-up instead of on the first voice question.
+        self.WHISPER_PRELOAD: bool = _env_bool("WHISPER_PRELOAD", False)
+        # OCR for scanned PDFs / photos of documents: "tesseract" (needs the tesseract binary with
+        # eng+mar+hin language data) or "none". Missing binary -> scanned files are rejected with a clear message.
+        self.OCR_PROVIDER: str = (_env("OCR_PROVIDER", "tesseract") or "none").lower()
+        self.OCR_MAX_PAGES: int = _env_int("OCR_MAX_PAGES", 5)
+
+        # --- Performance -----------------------------------------------------------
+        # Build the chat pipeline and run one representative query in the background at startup,
+        # so the first student does not wait for model/data loading. Off in tests.
+        self.WARM_ON_STARTUP: bool = _env_bool("WARM_ON_STARTUP", self.ENVIRONMENT != "test")
+        # Per-user answer cache for repeated questions (same question, language and profile).
+        self.CHAT_CACHE_TTL_SECONDS: int = _env_int("CHAT_CACHE_TTL_SECONDS", 900)
+        # Requests slower than this are logged as WARNING "slow_request" and counted in /api/admin/performance.
+        self.SLOW_REQUEST_SECONDS: float = float(_env("SLOW_REQUEST_SECONDS", "3") or 3)
 
         # --- Subscriptions / payments --------------------------------------------
         # Every product endpoint needs an authenticated user with an active subscription (402 otherwise).

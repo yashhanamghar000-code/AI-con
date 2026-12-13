@@ -223,6 +223,23 @@ MIGRATIONS = [
             "CREATE INDEX IF NOT EXISTS idx_uploaded_docs_user ON uploaded_documents (user_id, created_at)",
         ],
     ),
+    (
+        6,
+        "assessment attempts (aptitude test, MHT-CET practice tests)",
+        [
+            """CREATE TABLE IF NOT EXISTS assessment_attempts (
+                id TEXT PRIMARY KEY, user_id TEXT NOT NULL, kind TEXT NOT NULL, score REAL,
+                max_score REAL, result TEXT NOT NULL, created_at TEXT NOT NULL)""",
+            "CREATE INDEX IF NOT EXISTS idx_assessment_user ON assessment_attempts (user_id, kind, created_at)",
+        ],
+        [
+            """CREATE TABLE IF NOT EXISTS assessment_attempts (
+                id VARCHAR(64) PRIMARY KEY, user_id VARCHAR(64) NOT NULL, kind VARCHAR(24) NOT NULL,
+                score DOUBLE PRECISION, max_score DOUBLE PRECISION, result TEXT NOT NULL,
+                created_at VARCHAR(40) NOT NULL)""",
+            "CREATE INDEX IF NOT EXISTS idx_assessment_user ON assessment_attempts (user_id, kind, created_at)",
+        ],
+    ),
 ]
 
 _USER_COLUMNS = "id, name, email, password_hash, created_at, role, token_version, last_login_at, consent_at"
@@ -443,6 +460,7 @@ class DatabaseManager:
                 ("student_profiles", "user_id"),
                 ("conversation_sessions", "user_id"),
                 ("uploaded_documents", "user_id"),
+                ("assessment_attempts", "user_id"),
                 ("users", "id"),
             ):
                 try:
@@ -696,6 +714,31 @@ class DatabaseManager:
             f"DELETE FROM uploaded_documents WHERE doc_id = {self.ph} AND user_id = {self.ph}", (doc_id, user_id)
         )
 
+    # ------------------------------------------------------- assessments
+    def save_assessment(self, attempt: Dict[str, Any]) -> None:
+        ph = self.ph
+        self._execute(
+            f"INSERT INTO assessment_attempts (id, user_id, kind, score, max_score, result, created_at) "
+            f"VALUES ({ph}, {ph}, {ph}, {ph}, {ph}, {ph}, {ph})",
+            (attempt["id"], attempt["user_id"], attempt["kind"], attempt.get("score"), attempt.get("max_score"),
+             json.dumps(attempt.get("result") or {}, ensure_ascii=False), _utcnow()),
+        )
+
+    def list_assessments(self, user_id: str, kind: Optional[str] = None, limit: int = 20) -> List[Dict[str, Any]]:
+        sql = f"SELECT * FROM assessment_attempts WHERE user_id = {self.ph}"
+        params: tuple = (user_id,)
+        if kind:
+            sql += f" AND kind = {self.ph}"
+            params += (kind,)
+        sql += f" ORDER BY created_at DESC LIMIT {int(max(1, min(limit, 1000)))}"
+        rows = self._fetchall(sql, params)
+        for row in rows:
+            try:
+                row["result"] = json.loads(row.get("result") or "{}")
+            except (TypeError, ValueError):
+                row["result"] = {}
+        return rows
+
     def export_user_data(self, user_id: str) -> Dict[str, Any]:
         """Everything stored about a user (DPDP data-portability request)."""
         user = self.get_user_by_id(user_id) or {}
@@ -709,6 +752,7 @@ class DatabaseManager:
             "chat_history": self.get_chat_history(user_id, limit=100_000),
             "subscriptions": self.list_subscriptions(user_id),
             "uploaded_documents": self.list_documents(user_id),
+            "assessments": self.list_assessments(user_id, limit=1000),
             "exported_at": _utcnow(),
         }
 

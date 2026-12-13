@@ -25,7 +25,9 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
 
 WORKDIR /app
 
+# tesseract (+ Marathi/Hindi data): OCR for scanned PDFs and photos of scorecards/certificates.
 RUN apt-get update && apt-get install -y --no-install-recommends curl tini \
+        tesseract-ocr tesseract-ocr-eng tesseract-ocr-mar tesseract-ocr-hin \
     && rm -rf /var/lib/apt/lists/*
 
 # CPU-only torch first so sentence-transformers does not pull CUDA wheels.
@@ -50,6 +52,14 @@ COPY --from=frontend-builder --chown=neev:neev /app/neev-web/dist ./neev-web/dis
 # Pre-download the embedding model at build time (no network needed at runtime).
 RUN python -c "from sentence_transformers import SentenceTransformer; SentenceTransformer('sentence-transformers/all-MiniLM-L6-v2')" \
     && chown -R neev:neev /app/.cache
+
+# Speech-to-text model for voice questions (en/mr/hi). Override with --build-arg WHISPER_MODEL=base|medium,
+# or WHISPER_MODEL=none to skip (voice then falls back to on-device recognition only).
+ARG WHISPER_MODEL=small
+ENV WHISPER_MODEL=${WHISPER_MODEL}
+RUN if [ "$WHISPER_MODEL" != "none" ]; then \
+      python -c "import os; from faster_whisper import WhisperModel; WhisperModel(os.environ['WHISPER_MODEL'], device='cpu', compute_type='int8')"; \
+    fi && chown -R neev:neev /app/.cache
 
 USER neev
 EXPOSE 8000

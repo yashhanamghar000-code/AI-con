@@ -34,6 +34,9 @@ def get_document_service():
 def get_subscription_service():
     return container.subscription_service
 
+def get_career_service():
+    return container.career_service
+
 def get_token_provider():
     return container.token_provider
 

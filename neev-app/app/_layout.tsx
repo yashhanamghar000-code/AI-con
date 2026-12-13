@@ -67,6 +67,9 @@ function RootStack() {
       <Stack.Screen name="college/[id]" options={{ title: t('screen.college') }} />
       <Stack.Screen name="compare" options={{ title: t('screen.compare') }} />
       <Stack.Screen name="documents" options={{ title: t('screen.documents') }} />
+      <Stack.Screen name="tools/aptitude" options={{ title: t('apt.title') }} />
+      <Stack.Screen name="tools/branches" options={{ title: t('br.title') }} />
+      <Stack.Screen name="tools/practice" options={{ title: t('pr.title') }} />
     </Stack>
   );
 }

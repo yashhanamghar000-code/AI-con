@@ -35,6 +35,18 @@ class RoleUpdateRequest(BaseModel):
     role: Literal["student", "parent", "counselor", "admin"]
 
 
+@router.get("/performance")
+def admin_performance(principal: Principal = Depends(admin_only)):
+    """p50 / p95 latency per API route over the recent window, slow-request counts and recent slow requests.
+
+    A request slower than SLOW_REQUEST_SECONDS is also logged as WARNING ``slow_request`` (alert on it).
+    """
+    from neev_backend.config.settings import settings
+    from neev_backend.core import metrics
+    return {"success": True, "slow_threshold_ms": round(settings.SLOW_REQUEST_SECONDS * 1000),
+            **metrics.latency_summary()}
+
+
 @router.get("/stats")
 def admin_stats(principal: Principal = Depends(admin_only)):
     db = container.db_manager

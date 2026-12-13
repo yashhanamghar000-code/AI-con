@@ -1,0 +1,520 @@
+{
+  "version": 1,
+  "note": {
+    "en": "Salary figures are indicative fresher ranges in India and vary widely by college, city, skills and the job market.",
+    "mr": "पगाराचे आकडे हे भारतातील फ्रेशर्ससाठी अंदाजे आहेत. कॉलेज, शहर, कौशल्ये आणि नोकरीच्या बाजारानुसार ते खूप बदलतात.",
+    "hi": "वेतन के आँकड़े भारत में फ्रेशर्स के लिए अनुमानित हैं और कॉलेज, शहर, कौशल और नौकरी के बाज़ार के अनुसार काफ़ी बदलते हैं।"
+  },
+  "branches": [
+    {
+      "id": "computer",
+      "family": "computer",
+      "cap_keywords": ["Computer Engineering", "Computer Science and Engineering"],
+      "name": {
+        "en": "Computer Engineering",
+        "mr": "कॉम्प्युटर इंजिनिअरिंग",
+        "hi": "कंप्यूटर इंजीनियरिंग"
+      },
+      "summary": {
+        "en": "Covers how computers, software and networks work, with a strong focus on programming and problem solving. Suits students who enjoy logic, coding and building apps or systems.",
+        "mr": "कॉम्प्युटर, सॉफ्टवेअर आणि नेटवर्क कसे काम करतात हे शिकवणारी शाखा, ज्यात प्रोग्रामिंग आणि प्रॉब्लेम सॉल्व्हिंगवर भर असतो. लॉजिक, कोडिंग आणि ॲप्स किंवा सिस्टम बनवायला आवडणाऱ्या विद्यार्थ्यांसाठी योग्य.",
+        "hi": "यह शाखा कंप्यूटर, सॉफ्टवेयर और नेटवर्क कैसे काम करते हैं, यह सिखाती है और इसमें प्रोग्रामिंग व समस्या-समाधान पर ज़ोर होता है। लॉजिक, कोडिंग और ऐप या सिस्टम बनाना पसंद करने वाले छात्रों के लिए उपयुक्त।"
+      },
+      "core_subjects": {
+        "en": ["Data Structures and Algorithms", "Operating Systems", "Database Management Systems", "Computer Networks", "Theory of Computation", "Software Engineering"],
+        "mr": ["डेटा स्ट्रक्चर्स आणि अल्गोरिदम", "ऑपरेटिंग सिस्टम", "डेटाबेस मॅनेजमेंट सिस्टम", "कॉम्प्युटर नेटवर्क्स", "थिअरी ऑफ कॉम्प्युटेशन", "सॉफ्टवेअर इंजिनिअरिंग"],
+        "hi": ["डेटा स्ट्रक्चर्स और एल्गोरिदम", "ऑपरेटिंग सिस्टम", "डेटाबेस मैनेजमेंट सिस्टम", "कंप्यूटर नेटवर्क्स", "थ्योरी ऑफ कंप्यूटेशन", "सॉफ्टवेयर इंजीनियरिंग"]
+      },
+      "job_roles": {
+        "en": ["Software Developer", "Web / App Developer", "Software Tester", "Cloud / DevOps Engineer", "Cyber Security Analyst"],
+        "mr": ["सॉफ्टवेअर डेव्हलपर", "वेब / ॲप डेव्हलपर", "सॉफ्टवेअर टेस्टर", "क्लाउड / DevOps इंजिनिअर", "सायबर सिक्युरिटी ॲनालिस्ट"],
+        "hi": ["सॉफ्टवेयर डेवलपर", "वेब / ऐप डेवलपर", "सॉफ्टवेयर टेस्टर", "क्लाउड / DevOps इंजीनियर", "साइबर सिक्योरिटी एनालिस्ट"]
+      },
+      "skills": {
+        "en": ["Programming (C++, Java or Python)", "Logical thinking and problem solving", "Self-learning of new tools", "Teamwork on projects"],
+        "mr": ["प्रोग्रामिंग (C++, Java किंवा Python)", "लॉजिकल विचार आणि प्रॉब्लेम सॉल्व्हिंग", "नवीन टूल्स स्वतः शिकण्याची सवय", "प्रोजेक्ट्सवर टीमवर्क"],
+        "hi": ["प्रोग्रामिंग (C++, Java या Python)", "तार्किक सोच और समस्या-समाधान", "नए टूल्स खुद सीखने की आदत", "प्रोजेक्ट्स पर टीमवर्क"]
+      },
+      "higher_study": {
+        "en": ["M.Tech / M.E. via GATE", "MS in Computer Science abroad", "MBA (via CAT or MAH-MBA CET)"],
+        "mr": ["GATE द्वारे M.Tech / M.E.", "परदेशात कॉम्प्युटर सायन्समध्ये MS", "MBA (CAT किंवा MAH-MBA CET द्वारे)"],
+        "hi": ["GATE के ज़रिए M.Tech / M.E.", "विदेश में कंप्यूटर साइंस में MS", "MBA (CAT या MAH-MBA CET के ज़रिए)"]
+      },
+      "government_jobs": {
+        "en": ["PSU jobs through GATE score", "ISRO / DRDO scientist or engineer posts", "IT officer posts in public sector banks", "Government IT departments and NIC"],
+        "mr": ["GATE स्कोअरद्वारे PSU मधील नोकऱ्या", "ISRO / DRDO मध्ये सायंटिस्ट किंवा इंजिनिअर पदे", "सरकारी बँकांमध्ये IT ऑफिसर पदे", "सरकारी IT विभाग आणि NIC"],
+        "hi": ["GATE स्कोर से PSU में नौकरियाँ", "ISRO / DRDO में साइंटिस्ट या इंजीनियर पद", "सरकारी बैंकों में IT ऑफिसर पद", "सरकारी IT विभाग और NIC"]
+      },
+      "salary_lpa": {"min": 3.0, "typical": 5.0, "max": 15.0},
+      "difficulty": 4,
+      "maths_intensity": 4,
+      "coding_intensity": 5,
+      "lab_field_work": 2,
+      "future_demand": 5,
+      "demand_note": {
+        "en": "Demand for skilled software engineers is expected to stay strong, but competition is high and practical skills matter a lot.",
+        "mr": "कुशल सॉफ्टवेअर इंजिनिअर्सची मागणी चांगली राहण्याची अपेक्षा आहे, पण स्पर्धा जास्त आहे आणि प्रत्यक्ष कौशल्ये खूप महत्त्वाची आहेत.",
+        "hi": "कुशल सॉफ्टवेयर इंजीनियरों की माँग मज़बूत रहने की उम्मीद है, लेकिन प्रतिस्पर्धा ज़्यादा है और व्यावहारिक कौशल बहुत मायने रखते हैं।"
+      }
+    },
+    {
+      "id": "it",
+      "family": "computer",
+      "cap_keywords": ["Information Technology"],
+      "name": {
+        "en": "Information Technology",
+        "mr": "इन्फॉर्मेशन टेक्नॉलॉजी",
+        "hi": "इन्फॉर्मेशन टेक्नोलॉजी"
+      },
+      "summary": {
+        "en": "Very close to Computer Engineering, with a little more focus on applications, networks, web technologies and managing data. Suits students who like coding and using technology to solve real business problems.",
+        "mr": "कॉम्प्युटर इंजिनिअरिंगसारखीच शाखा, पण ॲप्लिकेशन्स, नेटवर्क्स, वेब टेक्नॉलॉजी आणि डेटा व्यवस्थापनावर थोडा जास्त भर. कोडिंग आणि टेक्नॉलॉजी वापरून प्रत्यक्ष व्यवसायातील प्रश्न सोडवायला आवडणाऱ्यांसाठी योग्य.",
+        "hi": "कंप्यूटर इंजीनियरिंग जैसी ही शाखा, लेकिन एप्लिकेशन, नेटवर्क, वेब टेक्नोलॉजी और डेटा मैनेजमेंट पर थोड़ा ज़्यादा ज़ोर। कोडिंग और टेक्नोलॉजी से असली व्यावसायिक समस्याएँ हल करना पसंद करने वालों के लिए उपयुक्त।"
+      },
+      "core_subjects": {
+        "en": ["Data Structures", "Database Management Systems", "Computer Networks", "Web Technologies", "Information Security", "Cloud Computing"],
+        "mr": ["डेटा स्ट्रक्चर्स", "डेटाबेस मॅनेजमेंट सिस्टम", "कॉम्प्युटर नेटवर्क्स", "वेब टेक्नॉलॉजी", "इन्फॉर्मेशन सिक्युरिटी", "क्लाउड कॉम्प्युटिंग"],
+        "hi": ["डेटा स्ट्रक्चर्स", "डेटाबेस मैनेजमेंट सिस्टम", "कंप्यूटर नेटवर्क्स", "वेब टेक्नोलॉजी", "इन्फॉर्मेशन सिक्योरिटी", "क्लाउड कंप्यूटिंग"]
+      },
+      "job_roles": {
+        "en": ["Software Developer", "Web Developer", "Network / System Administrator", "Database Administrator", "IT Support / Business Analyst"],
+        "mr": ["सॉफ्टवेअर डेव्हलपर", "वेब डेव्हलपर", "नेटवर्क / सिस्टम ॲडमिनिस्ट्रेटर", "डेटाबेस ॲडमिनिस्ट्रेटर", "IT सपोर्ट / बिझनेस ॲनालिस्ट"],
+        "hi": ["सॉफ्टवेयर डेवलपर", "वेब डेवलपर", "नेटवर्क / सिस्टम एडमिनिस्ट्रेटर", "डेटाबेस एडमिनिस्ट्रेटर", "IT सपोर्ट / बिज़नेस एनालिस्ट"]
+      },
+      "skills": {
+        "en": ["Programming and web development", "Databases and SQL", "Basic networking and security", "Communication with clients and teams"],
+        "mr": ["प्रोग्रामिंग आणि वेब डेव्हलपमेंट", "डेटाबेस आणि SQL", "नेटवर्किंग आणि सिक्युरिटीचे मूलभूत ज्ञान", "क्लायंट आणि टीमशी संवाद"],
+        "hi": ["प्रोग्रामिंग और वेब डेवलपमेंट", "डेटाबेस और SQL", "नेटवर्किंग और सिक्योरिटी की बुनियादी समझ", "क्लाइंट और टीम से संवाद"]
+      },
+      "higher_study": {
+        "en": ["M.Tech / M.E. via GATE", "MS in Computer Science or Information Systems abroad", "MBA (via CAT or MAH-MBA CET)"],
+        "mr": ["GATE द्वारे M.Tech / M.E.", "परदेशात कॉम्प्युटर सायन्स किंवा इन्फॉर्मेशन सिस्टिम्समध्ये MS", "MBA (CAT किंवा MAH-MBA CET द्वारे)"],
+        "hi": ["GATE के ज़रिए M.Tech / M.E.", "विदेश में कंप्यूटर साइंस या इन्फॉर्मेशन सिस्टम्स में MS", "MBA (CAT या MAH-MBA CET के ज़रिए)"]
+      },
+      "government_jobs": {
+        "en": ["PSU jobs through GATE score", "IT officer posts in public sector banks", "Government IT departments and NIC"],
+        "mr": ["GATE स्कोअरद्वारे PSU मधील नोकऱ्या", "सरकारी बँकांमध्ये IT ऑफिसर पदे", "सरकारी IT विभाग आणि NIC"],
+        "hi": ["GATE स्कोर से PSU में नौकरियाँ", "सरकारी बैंकों में IT ऑफिसर पद", "सरकारी IT विभाग और NIC"]
+      },
+      "salary_lpa": {"min": 3.0, "typical": 4.5, "max": 14.0},
+      "difficulty": 3,
+      "maths_intensity": 3,
+      "coding_intensity": 5,
+      "lab_field_work": 2,
+      "future_demand": 4,
+      "demand_note": {
+        "en": "IT roles remain widely available, and students with strong coding and project skills tend to have better options.",
+        "mr": "IT क्षेत्रात नोकऱ्या मोठ्या प्रमाणात उपलब्ध आहेत, आणि चांगले कोडिंग व प्रोजेक्ट कौशल्य असणाऱ्यांना जास्त संधी मिळतात.",
+        "hi": "IT क्षेत्र में नौकरियाँ बड़े पैमाने पर उपलब्ध हैं, और अच्छे कोडिंग व प्रोजेक्ट कौशल वाले छात्रों को बेहतर विकल्प मिलते हैं।"
+      }
+    },
+    {
+      "id": "ai_ds",
+      "family": "computer",
+      "cap_keywords": ["Artificial Intelligence and Data Science", "Artificial Intelligence (AI) and Data Science", "Data Science"],
+      "name": {
+        "en": "Artificial Intelligence & Data Science",
+        "mr": "आर्टिफिशियल इंटेलिजन्स आणि डेटा सायन्स",
+        "hi": "आर्टिफिशियल इंटेलिजेंस और डेटा साइंस"
+      },
+      "summary": {
+        "en": "A newer computer-family branch that teaches programming along with statistics, machine learning and working with large amounts of data. Suits students who enjoy maths, patterns and coding together.",
+        "mr": "कॉम्प्युटर गटातील नवीन शाखा, ज्यात प्रोग्रामिंगसोबत स्टॅटिस्टिक्स, मशीन लर्निंग आणि मोठ्या डेटावर काम करणे शिकवले जाते. गणित, पॅटर्न्स आणि कोडिंग एकत्र आवडणाऱ्या विद्यार्थ्यांसाठी योग्य.",
+        "hi": "कंप्यूटर समूह की एक नई शाखा, जिसमें प्रोग्रामिंग के साथ स्टैटिस्टिक्स, मशीन लर्निंग और बड़े डेटा पर काम करना सिखाया जाता है। गणित, पैटर्न और कोडिंग तीनों पसंद करने वाले छात्रों के लिए उपयुक्त।"
+      },
+      "core_subjects": {
+        "en": ["Probability and Statistics", "Data Structures and Algorithms", "Machine Learning", "Deep Learning", "Database and Big Data Systems", "Data Visualization"],
+        "mr": ["प्रोबॅबिलिटी आणि स्टॅटिस्टिक्स", "डेटा स्ट्रक्चर्स आणि अल्गोरिदम", "मशीन लर्निंग", "डीप लर्निंग", "डेटाबेस आणि बिग डेटा सिस्टिम्स", "डेटा व्हिज्युअलायझेशन"],
+        "hi": ["प्रोबेबिलिटी और स्टैटिस्टिक्स", "डेटा स्ट्रक्चर्स और एल्गोरिदम", "मशीन लर्निंग", "डीप लर्निंग", "डेटाबेस और बिग डेटा सिस्टम्स", "डेटा विज़ुअलाइज़ेशन"]
+      },
+      "job_roles": {
+        "en": ["Data Analyst", "Machine Learning Engineer", "Data Scientist (often after experience or higher study)", "Software Developer", "Business Intelligence Analyst"],
+        "mr": ["डेटा ॲनालिस्ट", "मशीन लर्निंग इंजिनिअर", "डेटा सायंटिस्ट (बहुतेक वेळा अनुभव किंवा पुढील शिक्षणानंतर)", "सॉफ्टवेअर डेव्हलपर", "बिझनेस इंटेलिजन्स ॲनालिस्ट"],
+        "hi": ["डेटा एनालिस्ट", "मशीन लर्निंग इंजीनियर", "डेटा साइंटिस्ट (अक्सर अनुभव या आगे की पढ़ाई के बाद)", "सॉफ्टवेयर डेवलपर", "बिज़नेस इंटेलिजेंस एनालिस्ट"]
+      },
+      "skills": {
+        "en": ["Python programming", "Statistics and linear algebra", "Data cleaning and analysis", "Curiosity and patience with experiments"],
+        "mr": ["Python प्रोग्रामिंग", "स्टॅटिस्टिक्स आणि लिनिअर अल्जेब्रा", "डेटा क्लिनिंग आणि ॲनालिसिस", "प्रयोगांसाठी जिज्ञासा आणि संयम"],
+        "hi": ["Python प्रोग्रामिंग", "स्टैटिस्टिक्स और लीनियर अलजेब्रा", "डेटा क्लीनिंग और एनालिसिस", "प्रयोगों के लिए जिज्ञासा और धैर्य"]
+      },
+      "higher_study": {
+        "en": ["M.Tech / M.E. via GATE (CS or Data Science and AI paper)", "MS in Data Science or AI abroad", "MBA in Business Analytics"],
+        "mr": ["GATE द्वारे M.Tech / M.E. (CS किंवा Data Science and AI पेपर)", "परदेशात डेटा सायन्स किंवा AI मध्ये MS", "बिझनेस ॲनालिटिक्समध्ये MBA"],
+        "hi": ["GATE के ज़रिए M.Tech / M.E. (CS या Data Science and AI पेपर)", "विदेश में डेटा साइंस या AI में MS", "बिज़नेस एनालिटिक्स में MBA"]
+      },
+      "government_jobs": {
+        "en": ["PSU jobs through GATE score", "ISRO / DRDO research and engineer posts", "IT officer posts in public sector banks", "Government data and IT departments"],
+        "mr": ["GATE स्कोअरद्वारे PSU मधील नोकऱ्या", "ISRO / DRDO मध्ये रिसर्च व इंजिनिअर पदे", "सरकारी बँकांमध्ये IT ऑफिसर पदे", "सरकारी डेटा आणि IT विभाग"],
+        "hi": ["GATE स्कोर से PSU में नौकरियाँ", "ISRO / DRDO में रिसर्च व इंजीनियर पद", "सरकारी बैंकों में IT ऑफिसर पद", "सरकारी डेटा और IT विभाग"]
+      },
+      "salary_lpa": {"min": 3.0, "typical": 5.0, "max": 15.0},
+      "difficulty": 4,
+      "maths_intensity": 5,
+      "coding_intensity": 5,
+      "lab_field_work": 2,
+      "future_demand": 5,
+      "demand_note": {
+        "en": "AI and data skills are in growing demand, though many entry roles still expect strong basics in programming and maths.",
+        "mr": "AI आणि डेटा कौशल्यांची मागणी वाढत आहे, पण बऱ्याच सुरुवातीच्या नोकऱ्यांसाठी प्रोग्रामिंग आणि गणिताचा पाया पक्का असणे अपेक्षित असते.",
+        "hi": "AI और डेटा कौशल की माँग बढ़ रही है, लेकिन कई शुरुआती नौकरियों में प्रोग्रामिंग और गणित की मज़बूत नींव की अपेक्षा होती है।"
+      }
+    },
+    {
+      "id": "entc",
+      "family": "electronics",
+      "cap_keywords": ["Electronics and Telecommunication", "Electronics & Telecommunication", "Electronics and Communication"],
+      "name": {
+        "en": "Electronics & Telecommunication",
+        "mr": "इलेक्ट्रॉनिक्स आणि टेलिकम्युनिकेशन",
+        "hi": "इलेक्ट्रॉनिक्स और टेलीकम्युनिकेशन"
+      },
+      "summary": {
+        "en": "Deals with electronic circuits, chips, embedded systems and communication technologies like mobile and wireless networks. Suits students who like both hardware and some programming.",
+        "mr": "इलेक्ट्रॉनिक सर्किट्स, चिप्स, एम्बेडेड सिस्टिम्स आणि मोबाईल व वायरलेस नेटवर्कसारख्या कम्युनिकेशन टेक्नॉलॉजीचा अभ्यास. हार्डवेअर आणि थोडे प्रोग्रामिंग दोन्ही आवडणाऱ्यांसाठी योग्य.",
+        "hi": "इलेक्ट्रॉनिक सर्किट, चिप, एम्बेडेड सिस्टम और मोबाइल व वायरलेस नेटवर्क जैसी कम्युनिकेशन टेक्नोलॉजी का अध्ययन। हार्डवेयर और थोड़ी प्रोग्रामिंग दोनों पसंद करने वालों के लिए उपयुक्त।"
+      },
+      "core_subjects": {
+        "en": ["Electronic Devices and Circuits", "Digital Electronics", "Signals and Systems", "Microcontrollers and Embedded Systems", "Communication Systems", "VLSI Design"],
+        "mr": ["इलेक्ट्रॉनिक डिव्हाइसेस आणि सर्किट्स", "डिजिटल इलेक्ट्रॉनिक्स", "सिग्नल्स आणि सिस्टिम्स", "मायक्रोकंट्रोलर्स आणि एम्बेडेड सिस्टिम्स", "कम्युनिकेशन सिस्टिम्स", "VLSI डिझाइन"],
+        "hi": ["इलेक्ट्रॉनिक डिवाइसेस और सर्किट्स", "डिजिटल इलेक्ट्रॉनिक्स", "सिग्नल्स और सिस्टम्स", "माइक्रोकंट्रोलर्स और एम्बेडेड सिस्टम्स", "कम्युनिकेशन सिस्टम्स", "VLSI डिज़ाइन"]
+      },
+      "job_roles": {
+        "en": ["Embedded Systems Engineer", "VLSI / Chip Design Engineer", "Telecom / Network Engineer", "Electronics Hardware Engineer", "Software Developer"],
+        "mr": ["एम्बेडेड सिस्टिम्स इंजिनिअर", "VLSI / चिप डिझाइन इंजिनिअर", "टेलिकॉम / नेटवर्क इंजिनिअर", "इलेक्ट्रॉनिक्स हार्डवेअर इंजिनिअर", "सॉफ्टवेअर डेव्हलपर"],
+        "hi": ["एम्बेडेड सिस्टम्स इंजीनियर", "VLSI / चिप डिज़ाइन इंजीनियर", "टेलीकॉम / नेटवर्क इंजीनियर", "इलेक्ट्रॉनिक्स हार्डवेयर इंजीनियर", "सॉफ्टवेयर डेवलपर"]
+      },
+      "skills": {
+        "en": ["Circuit understanding and analysis", "C / embedded programming", "Using lab instruments", "Analytical and mathematical thinking"],
+        "mr": ["सर्किट समजणे आणि विश्लेषण", "C / एम्बेडेड प्रोग्रामिंग", "लॅबमधील उपकरणे वापरणे", "विश्लेषणात्मक आणि गणिती विचार"],
+        "hi": ["सर्किट को समझना और विश्लेषण", "C / एम्बेडेड प्रोग्रामिंग", "लैब उपकरणों का उपयोग", "विश्लेषणात्मक और गणितीय सोच"]
+      },
+      "higher_study": {
+        "en": ["M.Tech / M.E. via GATE (VLSI, Communication, Embedded)", "MS in Electrical / Electronics Engineering abroad", "MBA (via CAT or MAH-MBA CET)"],
+        "mr": ["GATE द्वारे M.Tech / M.E. (VLSI, कम्युनिकेशन, एम्बेडेड)", "परदेशात इलेक्ट्रिकल / इलेक्ट्रॉनिक्स इंजिनिअरिंगमध्ये MS", "MBA (CAT किंवा MAH-MBA CET द्वारे)"],
+        "hi": ["GATE के ज़रिए M.Tech / M.E. (VLSI, कम्युनिकेशन, एम्बेडेड)", "विदेश में इलेक्ट्रिकल / इलेक्ट्रॉनिक्स इंजीनियरिंग में MS", "MBA (CAT या MAH-MBA CET के ज़रिए)"]
+      },
+      "government_jobs": {
+        "en": ["PSU jobs through GATE score", "ISRO / DRDO scientist or engineer posts", "Indian Railways engineering posts", "Telecom and defence electronics organisations"],
+        "mr": ["GATE स्कोअरद्वारे PSU मधील नोकऱ्या", "ISRO / DRDO मध्ये सायंटिस्ट किंवा इंजिनिअर पदे", "भारतीय रेल्वेतील इंजिनिअरिंग पदे", "टेलिकॉम आणि संरक्षण इलेक्ट्रॉनिक्स संस्था"],
+        "hi": ["GATE स्कोर से PSU में नौकरियाँ", "ISRO / DRDO में साइंटिस्ट या इंजीनियर पद", "भारतीय रेलवे में इंजीनियरिंग पद", "टेलीकॉम और रक्षा इलेक्ट्रॉनिक्स संस्थान"]
+      },
+      "salary_lpa": {"min": 2.5, "typical": 4.0, "max": 12.0},
+      "difficulty": 4,
+      "maths_intensity": 4,
+      "coding_intensity": 3,
+      "lab_field_work": 4,
+      "future_demand": 4,
+      "demand_note": {
+        "en": "Interest in electronics manufacturing, chip design and telecom is growing in India, and many graduates also move into software roles.",
+        "mr": "भारतात इलेक्ट्रॉनिक्स उत्पादन, चिप डिझाइन आणि टेलिकॉममध्ये रस वाढत आहे, आणि अनेक विद्यार्थी सॉफ्टवेअर क्षेत्रातही जातात.",
+        "hi": "भारत में इलेक्ट्रॉनिक्स निर्माण, चिप डिज़ाइन और टेलीकॉम में रुचि बढ़ रही है, और कई छात्र सॉफ्टवेयर क्षेत्र में भी जाते हैं।"
+      }
+    },
+    {
+      "id": "electrical",
+      "family": "electrical",
+      "cap_keywords": ["Electrical Engineering", "Electrical and Electronics Engineering"],
+      "name": {
+        "en": "Electrical Engineering",
+        "mr": "इलेक्ट्रिकल इंजिनिअरिंग",
+        "hi": "इलेक्ट्रिकल इंजीनियरिंग"
+      },
+      "summary": {
+        "en": "Focuses on generating, transmitting and using electric power, along with motors, machines and control systems. Suits students who are curious about power plants, electric vehicles and renewable energy.",
+        "mr": "वीज निर्मिती, वहन आणि वापर, तसेच मोटर्स, मशीन्स आणि कंट्रोल सिस्टिम्स यांचा अभ्यास. पॉवर प्लांट्स, इलेक्ट्रिक वाहने आणि सौरऊर्जेसारख्या अपारंपरिक ऊर्जेबद्दल उत्सुकता असणाऱ्यांसाठी योग्य.",
+        "hi": "बिजली के उत्पादन, ट्रांसमिशन और उपयोग के साथ मोटर, मशीन और कंट्रोल सिस्टम का अध्ययन। पावर प्लांट, इलेक्ट्रिक वाहन और नवीकरणीय ऊर्जा में रुचि रखने वाले छात्रों के लिए उपयुक्त।"
+      },
+      "core_subjects": {
+        "en": ["Electrical Circuits and Network Analysis", "Electrical Machines", "Power Systems", "Power Electronics", "Control Systems"],
+        "mr": ["इलेक्ट्रिकल सर्किट्स आणि नेटवर्क ॲनालिसिस", "इलेक्ट्रिकल मशीन्स", "पॉवर सिस्टिम्स", "पॉवर इलेक्ट्रॉनिक्स", "कंट्रोल सिस्टिम्स"],
+        "hi": ["इलेक्ट्रिकल सर्किट्स और नेटवर्क एनालिसिस", "इलेक्ट्रिकल मशीन्स", "पावर सिस्टम्स", "पावर इलेक्ट्रॉनिक्स", "कंट्रोल सिस्टम्स"]
+      },
+      "job_roles": {
+        "en": ["Electrical Design Engineer", "Power Plant / Substation Engineer", "Maintenance Engineer", "EV and Battery Systems Engineer", "Solar / Renewable Energy Engineer"],
+        "mr": ["इलेक्ट्रिकल डिझाइन इंजिनिअर", "पॉवर प्लांट / सबस्टेशन इंजिनिअर", "मेंटेनन्स इंजिनिअर", "EV आणि बॅटरी सिस्टिम्स इंजिनिअर", "सोलर / अपारंपरिक ऊर्जा इंजिनिअर"],
+        "hi": ["इलेक्ट्रिकल डिज़ाइन इंजीनियर", "पावर प्लांट / सबस्टेशन इंजीनियर", "मेंटेनेंस इंजीनियर", "EV और बैटरी सिस्टम्स इंजीनियर", "सोलर / नवीकरणीय ऊर्जा इंजीनियर"]
+      },
+      "skills": {
+        "en": ["Strong basics of circuits and machines", "Electrical safety awareness", "Design software such as AutoCAD Electrical or MATLAB", "Practical troubleshooting"],
+        "mr": ["सर्किट्स आणि मशीन्सचा पक्का पाया", "विद्युत सुरक्षेची जाणीव", "AutoCAD Electrical किंवा MATLAB सारखे डिझाइन सॉफ्टवेअर", "प्रत्यक्ष बिघाड शोधून दुरुस्ती"],
+        "hi": ["सर्किट और मशीनों की मज़बूत नींव", "विद्युत सुरक्षा की जानकारी", "AutoCAD Electrical या MATLAB जैसे डिज़ाइन सॉफ्टवेयर", "व्यावहारिक खराबी ढूँढना और सुधारना"]
+      },
+      "higher_study": {
+        "en": ["M.Tech / M.E. via GATE (Power Systems, Power Electronics)", "MS in Electrical Engineering abroad", "MBA (via CAT or MAH-MBA CET)"],
+        "mr": ["GATE द्वारे M.Tech / M.E. (पॉवर सिस्टिम्स, पॉवर इलेक्ट्रॉनिक्स)", "परदेशात इलेक्ट्रिकल इंजिनिअरिंगमध्ये MS", "MBA (CAT किंवा MAH-MBA CET द्वारे)"],
+        "hi": ["GATE के ज़रिए M.Tech / M.E. (पावर सिस्टम्स, पावर इलेक्ट्रॉनिक्स)", "विदेश में इलेक्ट्रिकल इंजीनियरिंग में MS", "MBA (CAT या MAH-MBA CET के ज़रिए)"]
+      },
+      "government_jobs": {
+        "en": ["Power-sector PSU jobs through GATE score", "State electricity board posts (e.g. MSEB companies)", "MPSC Maharashtra Engineering Services", "Indian Railways engineering posts"],
+        "mr": ["GATE स्कोअरद्वारे वीज क्षेत्रातील PSU नोकऱ्या", "राज्य वीज मंडळातील पदे (उदा. MSEB कंपन्या)", "MPSC महाराष्ट्र अभियांत्रिकी सेवा", "भारतीय रेल्वेतील इंजिनिअरिंग पदे"],
+        "hi": ["GATE स्कोर से बिजली क्षेत्र के PSU में नौकरियाँ", "राज्य बिजली बोर्ड के पद (जैसे MSEB कंपनियाँ)", "MPSC महाराष्ट्र इंजीनियरिंग सेवाएँ", "भारतीय रेलवे में इंजीनियरिंग पद"]
+      },
+      "salary_lpa": {"min": 2.5, "typical": 3.8, "max": 10.0},
+      "difficulty": 4,
+      "maths_intensity": 4,
+      "coding_intensity": 2,
+      "lab_field_work": 4,
+      "future_demand": 4,
+      "demand_note": {
+        "en": "Growth in renewable energy, electric vehicles and power infrastructure supports steady demand, and government jobs are a common goal.",
+        "mr": "अपारंपरिक ऊर्जा, इलेक्ट्रिक वाहने आणि वीज पायाभूत सुविधांच्या वाढीमुळे मागणी स्थिर आहे, आणि सरकारी नोकरी हे अनेकांचे ध्येय असते.",
+        "hi": "नवीकरणीय ऊर्जा, इलेक्ट्रिक वाहन और बिजली ढाँचे के विकास से माँग स्थिर है, और सरकारी नौकरी कई छात्रों का लक्ष्य होती है।"
+      }
+    },
+    {
+      "id": "instrumentation",
+      "family": "electronics",
+      "cap_keywords": ["Instrumentation"],
+      "name": {
+        "en": "Instrumentation Engineering",
+        "mr": "इन्स्ट्रुमेंटेशन इंजिनिअरिंग",
+        "hi": "इंस्ट्रूमेंटेशन इंजीनियरिंग"
+      },
+      "summary": {
+        "en": "Teaches how to measure and automatically control things like temperature, pressure and flow in factories and plants, using sensors, PLCs and control systems. Suits students who like electronics and industrial automation.",
+        "mr": "कारखाने आणि प्लांट्समध्ये तापमान, दाब, प्रवाह यांसारख्या गोष्टी सेन्सर्स, PLC आणि कंट्रोल सिस्टिम्स वापरून मोजणे व आपोआप नियंत्रित करणे शिकवणारी शाखा. इलेक्ट्रॉनिक्स आणि इंडस्ट्रियल ऑटोमेशन आवडणाऱ्यांसाठी योग्य.",
+        "hi": "कारखानों और प्लांट्स में तापमान, दबाव, प्रवाह जैसी चीज़ों को सेंसर, PLC और कंट्रोल सिस्टम से मापना और अपने-आप नियंत्रित करना सिखाने वाली शाखा। इलेक्ट्रॉनिक्स और इंडस्ट्रियल ऑटोमेशन पसंद करने वालों के लिए उपयुक्त।"
+      },
+      "core_subjects": {
+        "en": ["Sensors and Transducers", "Electronic Measurements", "Control Systems", "Process Control", "PLC and Industrial Automation"],
+        "mr": ["सेन्सर्स आणि ट्रान्सड्यूसर्स", "इलेक्ट्रॉनिक मेझरमेंट्स", "कंट्रोल सिस्टिम्स", "प्रोसेस कंट्रोल", "PLC आणि इंडस्ट्रियल ऑटोमेशन"],
+        "hi": ["सेंसर्स और ट्रांसड्यूसर्स", "इलेक्ट्रॉनिक मेज़रमेंट्स", "कंट्रोल सिस्टम्स", "प्रोसेस कंट्रोल", "PLC और इंडस्ट्रियल ऑटोमेशन"]
+      },
+      "job_roles": {
+        "en": ["Instrumentation Engineer", "Control Systems / Automation Engineer", "PLC / SCADA Engineer", "Maintenance Engineer in process plants"],
+        "mr": ["इन्स्ट्रुमेंटेशन इंजिनिअर", "कंट्रोल सिस्टिम्स / ऑटोमेशन इंजिनिअर", "PLC / SCADA इंजिनिअर", "प्रोसेस प्लांटमधील मेंटेनन्स इंजिनिअर"],
+        "hi": ["इंस्ट्रूमेंटेशन इंजीनियर", "कंट्रोल सिस्टम्स / ऑटोमेशन इंजीनियर", "PLC / SCADA इंजीनियर", "प्रोसेस प्लांट में मेंटेनेंस इंजीनियर"]
+      },
+      "skills": {
+        "en": ["Understanding of sensors and electronics", "PLC programming", "Calibration and testing", "Willingness to work in plants and factories"],
+        "mr": ["सेन्सर्स आणि इलेक्ट्रॉनिक्सची समज", "PLC प्रोग्रामिंग", "कॅलिब्रेशन आणि टेस्टिंग", "प्लांट आणि कारखान्यांमध्ये काम करण्याची तयारी"],
+        "hi": ["सेंसर और इलेक्ट्रॉनिक्स की समझ", "PLC प्रोग्रामिंग", "कैलिब्रेशन और टेस्टिंग", "प्लांट और कारखानों में काम करने की तैयारी"]
+      },
+      "higher_study": {
+        "en": ["M.Tech / M.E. via GATE (Instrumentation or Control)", "MS in Control or Automation Engineering abroad", "MBA (via CAT or MAH-MBA CET)"],
+        "mr": ["GATE द्वारे M.Tech / M.E. (इन्स्ट्रुमेंटेशन किंवा कंट्रोल)", "परदेशात कंट्रोल किंवा ऑटोमेशन इंजिनिअरिंगमध्ये MS", "MBA (CAT किंवा MAH-MBA CET द्वारे)"],
+        "hi": ["GATE के ज़रिए M.Tech / M.E. (इंस्ट्रूमेंटेशन या कंट्रोल)", "विदेश में कंट्रोल या ऑटोमेशन इंजीनियरिंग में MS", "MBA (CAT या MAH-MBA CET के ज़रिए)"]
+      },
+      "government_jobs": {
+        "en": ["PSU jobs (oil, gas, power) through GATE score", "ISRO / DRDO / BARC engineer posts", "Indian Railways engineering posts"],
+        "mr": ["GATE स्कोअरद्वारे PSU नोकऱ्या (तेल, गॅस, वीज)", "ISRO / DRDO / BARC मध्ये इंजिनिअर पदे", "भारतीय रेल्वेतील इंजिनिअरिंग पदे"],
+        "hi": ["GATE स्कोर से PSU में नौकरियाँ (तेल, गैस, बिजली)", "ISRO / DRDO / BARC में इंजीनियर पद", "भारतीय रेलवे में इंजीनियरिंग पद"]
+      },
+      "salary_lpa": {"min": 2.5, "typical": 3.5, "max": 9.0},
+      "difficulty": 4,
+      "maths_intensity": 4,
+      "coding_intensity": 2,
+      "lab_field_work": 4,
+      "future_demand": 3,
+      "demand_note": {
+        "en": "Industrial automation keeps this field relevant, though it is a smaller branch with jobs concentrated in process and manufacturing industries.",
+        "mr": "इंडस्ट्रियल ऑटोमेशनमुळे ही शाखा उपयुक्त राहते, पण ही लहान शाखा असून नोकऱ्या मुख्यतः प्रोसेस आणि उत्पादन उद्योगांत असतात.",
+        "hi": "इंडस्ट्रियल ऑटोमेशन के कारण यह शाखा प्रासंगिक बनी रहती है, लेकिन यह छोटी शाखा है और नौकरियाँ ज़्यादातर प्रोसेस और निर्माण उद्योगों में होती हैं।"
+      }
+    },
+    {
+      "id": "mechanical",
+      "family": "mechanical",
+      "cap_keywords": ["Mechanical Engineering", "Mechanical & Automation Engineering"],
+      "name": {
+        "en": "Mechanical Engineering",
+        "mr": "मेकॅनिकल इंजिनिअरिंग",
+        "hi": "मैकेनिकल इंजीनियरिंग"
+      },
+      "summary": {
+        "en": "One of the broadest branches, covering the design, manufacturing and working of machines, engines and thermal systems. Suits students who like physics, machines and seeing how things are made.",
+        "mr": "सर्वात व्यापक शाखांपैकी एक, ज्यात मशीन्स, इंजिन्स आणि थर्मल सिस्टिम्सचे डिझाइन, उत्पादन आणि कार्य शिकवले जाते. फिजिक्स, मशीन्स आणि वस्तू कशा बनतात हे पाहायला आवडणाऱ्यांसाठी योग्य.",
+        "hi": "सबसे व्यापक शाखाओं में से एक, जिसमें मशीन, इंजन और थर्मल सिस्टम का डिज़ाइन, निर्माण और कार्य सिखाया जाता है। फिज़िक्स, मशीनें और चीज़ें कैसे बनती हैं, यह देखना पसंद करने वालों के लिए उपयुक्त।"
+      },
+      "core_subjects": {
+        "en": ["Engineering Mechanics", "Thermodynamics", "Strength of Materials", "Theory of Machines", "Manufacturing Processes", "Machine Design"],
+        "mr": ["इंजिनिअरिंग मेकॅनिक्स", "थर्मोडायनॅमिक्स", "स्ट्रेंथ ऑफ मटेरियल्स", "थिअरी ऑफ मशीन्स", "मॅन्युफॅक्चरिंग प्रोसेसेस", "मशीन डिझाइन"],
+        "hi": ["इंजीनियरिंग मैकेनिक्स", "थर्मोडायनामिक्स", "स्ट्रेंथ ऑफ मटेरियल्स", "थ्योरी ऑफ मशीन्स", "मैन्युफैक्चरिंग प्रोसेसेस", "मशीन डिज़ाइन"]
+      },
+      "job_roles": {
+        "en": ["Design Engineer (CAD)", "Production / Manufacturing Engineer", "Quality Engineer", "Maintenance Engineer", "HVAC / Thermal Engineer"],
+        "mr": ["डिझाइन इंजिनिअर (CAD)", "प्रोडक्शन / मॅन्युफॅक्चरिंग इंजिनिअर", "क्वालिटी इंजिनिअर", "मेंटेनन्स इंजिनिअर", "HVAC / थर्मल इंजिनिअर"],
+        "hi": ["डिज़ाइन इंजीनियर (CAD)", "प्रोडक्शन / मैन्युफैक्चरिंग इंजीनियर", "क्वालिटी इंजीनियर", "मेंटेनेंस इंजीनियर", "HVAC / थर्मल इंजीनियर"]
+      },
+      "skills": {
+        "en": ["CAD software such as AutoCAD, SolidWorks or CATIA", "Strong physics and mechanics basics", "Hands-on workshop skills", "Problem solving on the shop floor"],
+        "mr": ["AutoCAD, SolidWorks किंवा CATIA सारखे CAD सॉफ्टवेअर", "फिजिक्स आणि मेकॅनिक्सचा पक्का पाया", "वर्कशॉपमधील प्रत्यक्ष काम", "शॉप फ्लोअरवरील प्रॉब्लेम सॉल्व्हिंग"],
+        "hi": ["AutoCAD, SolidWorks या CATIA जैसे CAD सॉफ्टवेयर", "फिज़िक्स और मैकेनिक्स की मज़बूत नींव", "वर्कशॉप में व्यावहारिक काम", "शॉप फ्लोर पर समस्या-समाधान"]
+      },
+      "higher_study": {
+        "en": ["M.Tech / M.E. via GATE (Design, Thermal, Manufacturing)", "MS in Mechanical Engineering abroad", "MBA, often in operations (via CAT or MAH-MBA CET)"],
+        "mr": ["GATE द्वारे M.Tech / M.E. (डिझाइन, थर्मल, मॅन्युफॅक्चरिंग)", "परदेशात मेकॅनिकल इंजिनिअरिंगमध्ये MS", "MBA, बहुतेक ऑपरेशन्समध्ये (CAT किंवा MAH-MBA CET द्वारे)"],
+        "hi": ["GATE के ज़रिए M.Tech / M.E. (डिज़ाइन, थर्मल, मैन्युफैक्चरिंग)", "विदेश में मैकेनिकल इंजीनियरिंग में MS", "MBA, अक्सर ऑपरेशंस में (CAT या MAH-MBA CET के ज़रिए)"]
+      },
+      "government_jobs": {
+        "en": ["PSU jobs through GATE score", "MPSC Maharashtra Engineering Services", "Indian Railways engineering posts", "ISRO / DRDO and defence production units"],
+        "mr": ["GATE स्कोअरद्वारे PSU मधील नोकऱ्या", "MPSC महाराष्ट्र अभियांत्रिकी सेवा", "भारतीय रेल्वेतील इंजिनिअरिंग पदे", "ISRO / DRDO आणि संरक्षण उत्पादन संस्था"],
+        "hi": ["GATE स्कोर से PSU में नौकरियाँ", "MPSC महाराष्ट्र इंजीनियरिंग सेवाएँ", "भारतीय रेलवे में इंजीनियरिंग पद", "ISRO / DRDO और रक्षा उत्पादन इकाइयाँ"]
+      },
+      "salary_lpa": {"min": 2.4, "typical": 3.5, "max": 9.0},
+      "difficulty": 4,
+      "maths_intensity": 4,
+      "coding_intensity": 2,
+      "lab_field_work": 4,
+      "future_demand": 3,
+      "demand_note": {
+        "en": "Manufacturing keeps steady demand for mechanical engineers, and skills in CAD, automation or EVs can improve job options.",
+        "mr": "उत्पादन क्षेत्रामुळे मेकॅनिकल इंजिनिअर्सना स्थिर मागणी असते, आणि CAD, ऑटोमेशन किंवा EV मधील कौशल्यांमुळे नोकरीच्या संधी वाढू शकतात.",
+        "hi": "निर्माण क्षेत्र के कारण मैकेनिकल इंजीनियरों की माँग स्थिर रहती है, और CAD, ऑटोमेशन या EV में कौशल से नौकरी के विकल्प बेहतर हो सकते हैं।"
+      }
+    },
+    {
+      "id": "automobile",
+      "family": "mechanical",
+      "cap_keywords": ["Automobile Engineering", "Automobile"],
+      "name": {
+        "en": "Automobile Engineering",
+        "mr": "ऑटोमोबाईल इंजिनिअरिंग",
+        "hi": "ऑटोमोबाइल इंजीनियरिंग"
+      },
+      "summary": {
+        "en": "A specialised branch of mechanical engineering focused on the design, manufacturing and servicing of vehicles, including newer electric vehicles. Suits students who are passionate about cars, bikes and engines.",
+        "mr": "मेकॅनिकल इंजिनिअरिंगची खास शाखा, ज्यात वाहनांचे डिझाइन, उत्पादन आणि सर्व्हिसिंग, तसेच नवीन इलेक्ट्रिक वाहने यांचा अभ्यास होतो. कार, बाईक आणि इंजिन्सची आवड असणाऱ्यांसाठी योग्य.",
+        "hi": "मैकेनिकल इंजीनियरिंग की एक विशेष शाखा, जिसमें वाहनों का डिज़ाइन, निर्माण और सर्विसिंग, साथ ही नए इलेक्ट्रिक वाहनों का अध्ययन होता है। कार, बाइक और इंजन का शौक रखने वालों के लिए उपयुक्त।"
+      },
+      "core_subjects": {
+        "en": ["Automotive Engines", "Vehicle Dynamics", "Automotive Transmission and Chassis", "Automotive Electrical and Electronics", "Electric and Hybrid Vehicles"],
+        "mr": ["ऑटोमोटिव्ह इंजिन्स", "व्हेईकल डायनॅमिक्स", "ऑटोमोटिव्ह ट्रान्समिशन आणि चेसिस", "ऑटोमोटिव्ह इलेक्ट्रिकल आणि इलेक्ट्रॉनिक्स", "इलेक्ट्रिक आणि हायब्रिड वाहने"],
+        "hi": ["ऑटोमोटिव इंजन", "व्हीकल डायनेमिक्स", "ऑटोमोटिव ट्रांसमिशन और चेसिस", "ऑटोमोटिव इलेक्ट्रिकल और इलेक्ट्रॉनिक्स", "इलेक्ट्रिक और हाइब्रिड वाहन"]
+      },
+      "job_roles": {
+        "en": ["Automotive Design Engineer", "Production Engineer in vehicle plants", "Vehicle Testing / Quality Engineer", "Service / After-sales Engineer"],
+        "mr": ["ऑटोमोटिव्ह डिझाइन इंजिनिअर", "वाहन प्लांटमधील प्रोडक्शन इंजिनिअर", "व्हेईकल टेस्टिंग / क्वालिटी इंजिनिअर", "सर्व्हिस / आफ्टर-सेल्स इंजिनिअर"],
+        "hi": ["ऑटोमोटिव डिज़ाइन इंजीनियर", "वाहन प्लांट में प्रोडक्शन इंजीनियर", "व्हीकल टेस्टिंग / क्वालिटी इंजीनियर", "सर्विस / आफ्टर-सेल्स इंजीनियर"]
+      },
+      "skills": {
+        "en": ["Knowledge of vehicle systems", "CAD software", "Hands-on diagnosis and repair", "Basics of EV batteries and electronics"],
+        "mr": ["वाहनांच्या सिस्टिम्सचे ज्ञान", "CAD सॉफ्टवेअर", "प्रत्यक्ष तपासणी आणि दुरुस्ती", "EV बॅटरी आणि इलेक्ट्रॉनिक्सचे मूलभूत ज्ञान"],
+        "hi": ["वाहन सिस्टम का ज्ञान", "CAD सॉफ्टवेयर", "व्यावहारिक जाँच और मरम्मत", "EV बैटरी और इलेक्ट्रॉनिक्स की बुनियादी जानकारी"]
+      },
+      "higher_study": {
+        "en": ["M.Tech / M.E. via GATE (Automobile or Mechanical)", "MS in Automotive Engineering abroad", "MBA (via CAT or MAH-MBA CET)"],
+        "mr": ["GATE द्वारे M.Tech / M.E. (ऑटोमोबाईल किंवा मेकॅनिकल)", "परदेशात ऑटोमोटिव्ह इंजिनिअरिंगमध्ये MS", "MBA (CAT किंवा MAH-MBA CET द्वारे)"],
+        "hi": ["GATE के ज़रिए M.Tech / M.E. (ऑटोमोबाइल या मैकेनिकल)", "विदेश में ऑटोमोटिव इंजीनियरिंग में MS", "MBA (CAT या MAH-MBA CET के ज़रिए)"]
+      },
+      "government_jobs": {
+        "en": ["PSU jobs through GATE (Mechanical paper)", "State transport and RTO technical posts", "Defence vehicle and ordnance factories"],
+        "mr": ["GATE (मेकॅनिकल पेपर) द्वारे PSU मधील नोकऱ्या", "राज्य परिवहन आणि RTO मधील तांत्रिक पदे", "संरक्षण वाहन आणि ऑर्डनन्स फॅक्टरीज"],
+        "hi": ["GATE (मैकेनिकल पेपर) के ज़रिए PSU में नौकरियाँ", "राज्य परिवहन और RTO में तकनीकी पद", "रक्षा वाहन और ऑर्डनेंस फैक्ट्रियाँ"]
+      },
+      "salary_lpa": {"min": 2.4, "typical": 3.4, "max": 8.0},
+      "difficulty": 3,
+      "maths_intensity": 3,
+      "coding_intensity": 2,
+      "lab_field_work": 5,
+      "future_demand": 3,
+      "demand_note": {
+        "en": "The shift to electric vehicles is creating new opportunities, but this is a narrower branch than mechanical and is offered at fewer colleges.",
+        "mr": "इलेक्ट्रिक वाहनांकडे होणाऱ्या बदलामुळे नवीन संधी तयार होत आहेत, पण ही शाखा मेकॅनिकलपेक्षा मर्यादित आहे आणि कमी कॉलेजांमध्ये उपलब्ध आहे.",
+        "hi": "इलेक्ट्रिक वाहनों की ओर बदलाव से नए अवसर बन रहे हैं, लेकिन यह शाखा मैकेनिकल से सीमित है और कम कॉलेजों में उपलब्ध है।"
+      }
+    },
+    {
+      "id": "civil",
+      "family": "civil",
+      "cap_keywords": ["Civil Engineering", "Civil and Environmental Engineering"],
+      "name": {
+        "en": "Civil Engineering",
+        "mr": "सिव्हिल इंजिनिअरिंग",
+        "hi": "सिविल इंजीनियरिंग"
+      },
+      "summary": {
+        "en": "Covers planning, design and construction of buildings, roads, bridges, dams and water systems. Suits students who like drawing, structures and working outdoors on real sites.",
+        "mr": "इमारती, रस्ते, पूल, धरणे आणि पाणीपुरवठा यंत्रणांचे नियोजन, डिझाइन आणि बांधकाम शिकवणारी शाखा. ड्रॉइंग, स्ट्रक्चर्स आणि प्रत्यक्ष साईटवर बाहेर काम करायला आवडणाऱ्यांसाठी योग्य.",
+        "hi": "इमारतों, सड़कों, पुलों, बाँधों और जल प्रणालियों की योजना, डिज़ाइन और निर्माण सिखाने वाली शाखा। ड्रॉइंग, स्ट्रक्चर और असली साइट पर बाहर काम करना पसंद करने वालों के लिए उपयुक्त।"
+      },
+      "core_subjects": {
+        "en": ["Surveying", "Structural Analysis", "Concrete and Steel Structures", "Geotechnical Engineering", "Transportation Engineering", "Environmental and Water Resources Engineering"],
+        "mr": ["सर्व्हेइंग", "स्ट्रक्चरल ॲनालिसिस", "काँक्रीट आणि स्टील स्ट्रक्चर्स", "जिओटेक्निकल इंजिनिअरिंग", "ट्रान्सपोर्टेशन इंजिनिअरिंग", "एन्व्हायर्नमेंटल आणि वॉटर रिसोर्सेस इंजिनिअरिंग"],
+        "hi": ["सर्वेइंग", "स्ट्रक्चरल एनालिसिस", "कंक्रीट और स्टील स्ट्रक्चर्स", "जियोटेक्निकल इंजीनियरिंग", "ट्रांसपोर्टेशन इंजीनियरिंग", "एनवायरनमेंटल और वॉटर रिसोर्सेज़ इंजीनियरिंग"]
+      },
+      "job_roles": {
+        "en": ["Site Engineer", "Structural Design Engineer", "Quantity Surveyor / Estimation Engineer", "Project Planning Engineer", "Highway / Infrastructure Engineer"],
+        "mr": ["साईट इंजिनिअर", "स्ट्रक्चरल डिझाइन इंजिनिअर", "क्वांटिटी सर्व्हेयर / एस्टिमेशन इंजिनिअर", "प्रोजेक्ट प्लॅनिंग इंजिनिअर", "हायवे / इन्फ्रास्ट्रक्चर इंजिनिअर"],
+        "hi": ["साइट इंजीनियर", "स्ट्रक्चरल डिज़ाइन इंजीनियर", "क्वांटिटी सर्वेयर / एस्टिमेशन इंजीनियर", "प्रोजेक्ट प्लानिंग इंजीनियर", "हाईवे / इंफ्रास्ट्रक्चर इंजीनियर"]
+      },
+      "skills": {
+        "en": ["Drawing and software such as AutoCAD or STAAD Pro", "Estimation and costing", "Site supervision and leadership", "Comfort with outdoor fieldwork"],
+        "mr": ["ड्रॉइंग आणि AutoCAD किंवा STAAD Pro सारखे सॉफ्टवेअर", "एस्टिमेशन आणि कॉस्टिंग", "साईट सुपरव्हिजन आणि नेतृत्व", "बाहेर फील्डवर काम करण्याची तयारी"],
+        "hi": ["ड्रॉइंग और AutoCAD या STAAD Pro जैसे सॉफ्टवेयर", "एस्टिमेशन और कॉस्टिंग", "साइट सुपरविज़न और नेतृत्व", "बाहर फील्ड में काम करने की तैयारी"]
+      },
+      "higher_study": {
+        "en": ["M.Tech / M.E. via GATE (Structures, Geotechnical, Transportation)", "MS in Civil or Construction Management abroad", "MBA or PG in Construction Management"],
+        "mr": ["GATE द्वारे M.Tech / M.E. (स्ट्रक्चर्स, जिओटेक्निकल, ट्रान्सपोर्टेशन)", "परदेशात सिव्हिल किंवा कन्स्ट्रक्शन मॅनेजमेंटमध्ये MS", "MBA किंवा कन्स्ट्रक्शन मॅनेजमेंटमध्ये PG"],
+        "hi": ["GATE के ज़रिए M.Tech / M.E. (स्ट्रक्चर्स, जियोटेक्निकल, ट्रांसपोर्टेशन)", "विदेश में सिविल या कंस्ट्रक्शन मैनेजमेंट में MS", "MBA या कंस्ट्रक्शन मैनेजमेंट में PG"]
+      },
+      "government_jobs": {
+        "en": ["MPSC Maharashtra Engineering Services (e.g. PWD, Water Resources)", "Municipal corporation engineer posts", "PSU jobs through GATE score", "Indian Railways engineering posts"],
+        "mr": ["MPSC महाराष्ट्र अभियांत्रिकी सेवा (उदा. सार्वजनिक बांधकाम, जलसंपदा)", "महानगरपालिकांमधील इंजिनिअर पदे", "GATE स्कोअरद्वारे PSU मधील नोकऱ्या", "भारतीय रेल्वेतील इंजिनिअरिंग पदे"],
+        "hi": ["MPSC महाराष्ट्र इंजीनियरिंग सेवाएँ (जैसे PWD, जल संसाधन)", "नगर निगमों में इंजीनियर पद", "GATE स्कोर से PSU में नौकरियाँ", "भारतीय रेलवे में इंजीनियरिंग पद"]
+      },
+      "salary_lpa": {"min": 2.2, "typical": 3.2, "max": 8.0},
+      "difficulty": 3,
+      "maths_intensity": 3,
+      "coding_intensity": 1,
+      "lab_field_work": 5,
+      "future_demand": 3,
+      "demand_note": {
+        "en": "Infrastructure work keeps demand steady and government jobs are a major option, though private starting salaries are often modest.",
+        "mr": "पायाभूत सुविधांच्या कामांमुळे मागणी स्थिर असते आणि सरकारी नोकरी हा मोठा पर्याय आहे, पण खाजगी क्षेत्रात सुरुवातीचा पगार बहुतेक वेळा कमी असतो.",
+        "hi": "इंफ्रास्ट्रक्चर के काम से माँग स्थिर रहती है और सरकारी नौकरी एक बड़ा विकल्प है, लेकिन निजी क्षेत्र में शुरुआती वेतन अक्सर कम होता है।"
+      }
+    },
+    {
+      "id": "chemical",
+      "family": "chemical",
+      "cap_keywords": ["Chemical Engineering"],
+      "name": {
+        "en": "Chemical Engineering",
+        "mr": "केमिकल इंजिनिअरिंग",
+        "hi": "केमिकल इंजीनियरिंग"
+      },
+      "summary": {
+        "en": "Applies chemistry, physics and maths to design and run large-scale processes that make fuels, medicines, plastics, food and other products. Suits students who enjoy chemistry and how industries work.",
+        "mr": "इंधन, औषधे, प्लास्टिक, अन्नपदार्थ आणि इतर उत्पादने बनवणाऱ्या मोठ्या प्रक्रियांचे डिझाइन आणि संचालन करण्यासाठी केमिस्ट्री, फिजिक्स आणि गणिताचा वापर. केमिस्ट्री आणि उद्योग कसे चालतात यात रस असणाऱ्यांसाठी योग्य.",
+        "hi": "ईंधन, दवाइयाँ, प्लास्टिक, खाद्य पदार्थ और अन्य उत्पाद बनाने वाली बड़ी प्रक्रियाओं के डिज़ाइन और संचालन में केमिस्ट्री, फिज़िक्स और गणित का उपयोग। केमिस्ट्री और उद्योग कैसे चलते हैं, इसमें रुचि रखने वालों के लिए उपयुक्त।"
+      },
+      "core_subjects": {
+        "en": ["Chemical Process Calculations", "Fluid Mechanics", "Heat and Mass Transfer", "Chemical Reaction Engineering", "Chemical Engineering Thermodynamics", "Process Control"],
+        "mr": ["केमिकल प्रोसेस कॅल्क्युलेशन्स", "फ्लुइड मेकॅनिक्स", "हीट आणि मास ट्रान्सफर", "केमिकल रिॲक्शन इंजिनिअरिंग", "केमिकल इंजिनिअरिंग थर्मोडायनॅमिक्स", "प्रोसेस कंट्रोल"],
+        "hi": ["केमिकल प्रोसेस कैलकुलेशंस", "फ्लूइड मैकेनिक्स", "हीट और मास ट्रांसफर", "केमिकल रिएक्शन इंजीनियरिंग", "केमिकल इंजीनियरिंग थर्मोडायनामिक्स", "प्रोसेस कंट्रोल"]
+      },
+      "job_roles": {
+        "en": ["Process Engineer", "Production Engineer in chemical or pharma plants", "Quality Control / Assurance Engineer", "Safety and Environment Engineer", "Process Design Engineer"],
+        "mr": ["प्रोसेस इंजिनिअर", "केमिकल किंवा फार्मा प्लांटमधील प्रोडक्शन इंजिनिअर", "क्वालिटी कंट्रोल / ॲश्युरन्स इंजिनिअर", "सेफ्टी आणि एन्व्हायर्नमेंट इंजिनिअर", "प्रोसेस डिझाइन इंजिनिअर"],
+        "hi": ["प्रोसेस इंजीनियर", "केमिकल या फार्मा प्लांट में प्रोडक्शन इंजीनियर", "क्वालिटी कंट्रोल / एश्योरेंस इंजीनियर", "सेफ्टी और एनवायरनमेंट इंजीनियर", "प्रोसेस डिज़ाइन इंजीनियर"]
+      },
+      "skills": {
+        "en": ["Strong chemistry and maths basics", "Process simulation software such as Aspen or DWSIM", "Plant safety awareness", "Willingness to work in plants, sometimes in shifts"],
+        "mr": ["केमिस्ट्री आणि गणिताचा पक्का पाया", "Aspen किंवा DWSIM सारखे प्रोसेस सिम्युलेशन सॉफ्टवेअर", "प्लांट सेफ्टीची जाणीव", "प्लांटमध्ये, कधी कधी शिफ्टमध्ये काम करण्याची तयारी"],
+        "hi": ["केमिस्ट्री और गणित की मज़बूत नींव", "Aspen या DWSIM जैसे प्रोसेस सिमुलेशन सॉफ्टवेयर", "प्लांट सेफ्टी की जानकारी", "प्लांट में, कभी-कभी शिफ्ट में काम करने की तैयारी"]
+      },
+      "higher_study": {
+        "en": ["M.Tech / M.E. via GATE (Chemical Engineering)", "MS in Chemical Engineering abroad", "MBA (via CAT or MAH-MBA CET)"],
+        "mr": ["GATE द्वारे M.Tech / M.E. (केमिकल इंजिनिअरिंग)", "परदेशात केमिकल इंजिनिअरिंगमध्ये MS", "MBA (CAT किंवा MAH-MBA CET द्वारे)"],
+        "hi": ["GATE के ज़रिए M.Tech / M.E. (केमिकल इंजीनियरिंग)", "विदेश में केमिकल इंजीनियरिंग में MS", "MBA (CAT या MAH-MBA CET के ज़रिए)"]
+      },
+      "government_jobs": {
+        "en": ["Oil, gas and fertiliser PSU jobs through GATE score", "BARC and other research organisation posts", "Pollution control board technical posts"],
+        "mr": ["GATE स्कोअरद्वारे तेल, गॅस आणि खत क्षेत्रातील PSU नोकऱ्या", "BARC आणि इतर संशोधन संस्थांमधील पदे", "प्रदूषण नियंत्रण मंडळातील तांत्रिक पदे"],
+        "hi": ["GATE स्कोर से तेल, गैस और उर्वरक क्षेत्र के PSU में नौकरियाँ", "BARC और अन्य अनुसंधान संस्थानों में पद", "प्रदूषण नियंत्रण बोर्ड में तकनीकी पद"]
+      },
+      "salary_lpa": {"min": 2.5, "typical": 4.0, "max": 10.0},
+      "difficulty": 4,
+      "maths_intensity": 4,
+      "coding_intensity": 1,
+      "lab_field_work": 4,
+      "future_demand": 3,
+      "demand_note": {
+        "en": "Chemical, pharma and energy industries offer steady core jobs, though they are often located in industrial areas away from big cities.",
+        "mr": "केमिकल, फार्मा आणि ऊर्जा उद्योगांत स्थिर कोअर नोकऱ्या मिळतात, पण त्या बहुतेक वेळा मोठ्या शहरांपासून दूर औद्योगिक भागात असतात.",
+        "hi": "केमिकल, फार्मा और ऊर्जा उद्योगों में स्थिर कोर नौकरियाँ मिलती हैं, लेकिन वे अक्सर बड़े शहरों से दूर औद्योगिक क्षेत्रों में होती हैं।"
+      }
+    }
+  ]
+}

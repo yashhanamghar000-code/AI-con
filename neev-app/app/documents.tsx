@@ -3,6 +3,7 @@ import React from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { Theme } from '@/constants/Theme';
 import { withAccess } from '@/components/RequireAccess';
+import { DocumentChecker } from '@/components/Tools';
 import { useLanguage, type StringKey } from '@/lib/i18n';
 import { useStudent } from '@/lib/StudentContext';
 
@@ -37,6 +38,7 @@ function MobileDocumentsScreen() {
           </Pressable>
         );
       })}
+      <DocumentChecker />
     </ScrollView>
   );
 }

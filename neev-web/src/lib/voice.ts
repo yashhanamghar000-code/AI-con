@@ -137,3 +137,56 @@ export function useVoiceInput(lang: Lang, onText: (text: string) => void, onErro
 
   return { state, toggle };
 }
+
+/* ---------------------------------------------------------------- read aloud (browser TTS) */
+
+export function ttsSupported(): boolean {
+  return typeof window !== 'undefined' && 'speechSynthesis' in window && typeof SpeechSynthesisUtterance !== 'undefined';
+}
+
+function pickVoice(lang: Lang): SpeechSynthesisVoice | null {
+  const voices = window.speechSynthesis.getVoices();
+  const want = speechLocale(lang).toLowerCase();
+  const base = want.split('-')[0];
+  return (
+    voices.find((v) => v.lang.toLowerCase() === want) ||
+    voices.find((v) => v.lang.toLowerCase().startsWith(base)) ||
+    // Marathi voices are rare; a Hindi voice reads Devanagari far better than an English one.
+    (lang === 'mr' ? voices.find((v) => v.lang.toLowerCase().startsWith('hi')) : undefined) ||
+    null
+  );
+}
+
+/** Speaks text in the student's language. Returns false when the browser cannot read aloud. */
+export function speak(text: string, lang: Lang, onEnd?: () => void): boolean {
+  if (!ttsSupported() || !text.trim()) return false;
+  const synth = window.speechSynthesis;
+  synth.cancel();
+  // Long utterances get cut off in some browsers: speak sentence-sized chunks.
+  const chunks = text
+    .replace(/\s+/g, ' ')
+    .split(/(?<=[.!?।])\s+/)
+    .reduce<string[]>((acc, s) => {
+      const last = acc[acc.length - 1];
+      if (last && last.length + s.length < 220) acc[acc.length - 1] = `${last} ${s}`;
+      else acc.push(s);
+      return acc;
+    }, []);
+  const voice = pickVoice(lang);
+  chunks.forEach((c, i) => {
+    const u = new SpeechSynthesisUtterance(c);
+    u.lang = voice?.lang || speechLocale(lang);
+    if (voice) u.voice = voice;
+    u.rate = 0.98;
+    if (i === chunks.length - 1 && onEnd) {
+      u.onend = onEnd;
+      u.onerror = onEnd;
+    }
+    synth.speak(u);
+  });
+  return true;
+}
+
+export function stopSpeaking() {
+  if (ttsSupported()) window.speechSynthesis.cancel();
+}

@@ -73,6 +73,7 @@ from neev_backend.api.routes import (
     onboarding_router,
     stream_router,
     subscription_router,
+    career_router,
 )
 from neev_backend.api.dependencies import require_subscription
 
@@ -127,8 +128,21 @@ async def lifespan(_app: FastAPI):
     if settings.is_production and get_cache_service().backend != "redis":
         logger.warning("Production is running WITHOUT Redis: rate limits, token revocation and PDF "
                        "reports are per-process. Set REDIS_URL.")
-    if os.environ.get("WARM_ON_STARTUP", "").lower() in {"1", "true", "yes"}:
-        _ = container.chat_service.orchestrator
+    if settings.WARM_ON_STARTUP:
+        # Background thread: the server accepts requests (and health checks) immediately while the
+        # pipeline, ML model and data load; the first student no longer waits ~10 s for a cold start.
+        import threading
+
+        def _warm():
+            try:
+                container.chat_service.warm_up()
+                if settings.WHISPER_PRELOAD:
+                    from neev_backend.services.chat import speech_service
+                    speech_service.preload()
+            except Exception as e:  # pragma: no cover - warm-up is best-effort
+                logger.warning("Startup warm-up failed: %s", e)
+
+        threading.Thread(target=_warm, name="warmup", daemon=True).start()
     yield
     logger.info("Neev API shutting down: draining in-flight chat jobs.")
     try:
@@ -166,6 +180,7 @@ app.add_middleware(
     # Only the multipart upload routes get a larger budget (+64 KB for multipart framing).
     path_limits={
         "/api/chat/upload-pdf": settings.PDF_UPLOAD_MAX_BYTES + 65_536,
+        "/api/documents/check": settings.PDF_UPLOAD_MAX_BYTES + 65_536,
         "/api/chat/transcribe": settings.AUDIO_UPLOAD_MAX_BYTES + 65_536,
     },
 )
@@ -196,6 +211,7 @@ app.include_router(college_router)
 app.include_router(admin_router)
 app.include_router(journey_router)
 app.include_router(subscription_router)
+app.include_router(career_router)
 
 
 # ---------------------------------------------------------------------------
