@@ -73,5 +73,22 @@ class Container:
         )
         self.career_service = CareerService(self.db_manager)
 
+        from neev_backend.services.admission.admission_service import AdmissionService
+        from neev_backend.services.alerts.push_service import PushService
+        from neev_backend.services.growth.counsellor_service import CounsellorService
+        from neev_backend.services.growth.family_service import FamilyService
+        from neev_backend.services.growth.referral_service import ReferralService
+        from neev_backend.services.growth.whatsapp_service import WhatsAppService
+        from neev_backend.services.journey.journey_service import JourneyService
+
+        self.admission_service = AdmissionService(self.db_manager, self.cutoff_service, self.profile_repo,
+                                                  self.user_repo, self.context_builder)
+        self.push_service = PushService(self.db_manager)
+        self.journey_service_factory = lambda: JourneyService(self.db_manager, push=self.push_service)
+        self.family_service = FamilyService(self.db_manager)
+        self.referral_service = ReferralService(self.db_manager, self.subscription_service)
+        self.counsellor_service = CounsellorService(self.db_manager, self.journey_service_factory)
+        self.whatsapp_service = WhatsAppService(self.db_manager, self.chat_service, self.subscription_service)
+
 # Global default container instance
 container = Container()

@@ -1,4 +1,4 @@
-import { useRouter } from 'expo-router';
+import { useLocalSearchParams, useRouter } from 'expo-router';
 import React, { useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { ConnectionBanner } from '@/components/ConnectionBanner';
@@ -15,6 +15,9 @@ export default function MobileAuthScreen() {
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const params = useLocalSearchParams<{ next?: string; ref?: string }>();
+  const toFamily = params.next === '/family';
+  const [refCode, setRefCode] = useState(String(params.ref || '').toUpperCase());
   const [err, setErr] = useState('');
   const [busy, setBusy] = useState(false);
 
@@ -22,9 +25,17 @@ export default function MobileAuthScreen() {
     setErr('');
     setBusy(true);
     try {
-      const res = mode === 'signup' ? await api.register({ name, email, password }) : await api.login({ email, password });
+      const res =
+        mode === 'signup'
+          ? await api.register({ name, email, password, ...(refCode.trim() ? { referral_code: refCode.trim() } : {}) })
+          : await api.login({ email, password });
       await session.set(res.token, res.user, res.refresh_token, res.subscription ?? null);
       if (!res.subscription) await api.subscriptionStatus().catch(() => null);
+      if (toFamily) {
+        // Parents only need a login: the child's plan covers the parent view.
+        router.replace('/family' as never);
+        return;
+      }
       if (!session.hasAccess) {
         // No active plan: the paywall is the only next step (workspace routes are locked).
         router.replace('/subscribe');
@@ -57,6 +68,17 @@ export default function MobileAuthScreen() {
 
       {mode === 'signup' && (
         <TextInput style={styles.input} value={name} onChangeText={setName} placeholder={t('auth.name')} placeholderTextColor={Theme.muted} />
+      )}
+      {mode === 'signup' && (
+        <TextInput
+          style={styles.input}
+          value={refCode}
+          onChangeText={(v) => setRefCode(v.toUpperCase())}
+          placeholder={t('ref.field')}
+          placeholderTextColor={Theme.muted}
+          autoCapitalize="characters"
+          maxLength={24}
+        />
       )}
       <TextInput
         style={styles.input}

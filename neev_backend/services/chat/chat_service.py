@@ -41,14 +41,25 @@ def _is_self_contained(query: str) -> bool:
 
 def _format_evidence_as_answer(
     res: Dict[str, Any],
-    student_context: Optional[Dict[str, Any]] = None
+    student_context: Optional[Dict[str, Any]] = None,
+    language: str = "en",
 ) -> str:
-    """Convert raw evidence text into a clean, readable structured Markdown answer."""
-    matched = res.get("matched_college") or "Institute Record"
+    """Convert raw evidence text into a clean, readable structured Markdown answer.
+
+    ``language`` (mr | hi) renders every fixed line in that language and each evidence row through
+    ``i18n.localize_evidence_line``; rows that match no known template (quoted source text) stay as-is.
+    The evidence itself (LLM prompt, ``raw_evidence``) is never changed.
+    """
+    lang = i18n.normalize_language(language)
+
+    def tr(key: str, **kw) -> str:
+        return i18n.t(key, lang, **kw)
+
+    matched = i18n.localize_label(res.get("matched_college"), lang) or tr("ev_institute_record")
     code = res.get("institute_code")
     raw_ev = (res.get("evidence") or "").strip()
 
-    header = f"### {matched}" + (f" (Code: `{code}`)" if code else "")
+    header = f"### {matched}" + (tr("code_paren", code=code) if code else "")
     lines: List[str] = [header, ""]
 
     # Attach verified FRA fee & NIRF placement snapshot if available for this institute code
@@ -65,11 +76,11 @@ def _format_evidence_as_answer(
                 naac = fee_d.get("naac_grade")
                 meta_parts = []
                 if ann_fee:
-                    meta_parts.append(f"**FRA Fee:** Rs. {ann_fee:,.0f}/yr")
+                    meta_parts.append(tr("ev_fra_fee", fee=f"{ann_fee:,.0f}"))
                 if med_pkg:
-                    meta_parts.append(f"**Median CTC:** Rs. {med_pkg/100000:.2f} LPA")
+                    meta_parts.append(tr("ev_median_ctc", pkg=f"{med_pkg/100000:.2f}"))
                 if naac:
-                    meta_parts.append(f"**NAAC:** {naac}")
+                    meta_parts.append(tr("ev_naac", grade=naac))
                 if meta_parts:
                     lines.append(" | ".join(meta_parts))
                     lines.append("")
@@ -89,36 +100,38 @@ def _format_evidence_as_answer(
             ev_id, body = m.group(1), m.group(2)
             if ev_id not in citations:
                 citations.append(ev_id)
-            parsed_facts.append(f"- {body}")
         else:
-            parsed_facts.append(f"- {line}")
+            body = line
+        if lang != "en":
+            body = i18n.localize_evidence_line(body, lang) or body
+        parsed_facts.append(f"- {body}")
 
     if parsed_facts:
-        lines.append("**Verified Facts & Cutoffs**")
+        lines.append(f"**{tr('ev_facts')}**")
         lines.extend(parsed_facts[:12])
         if len(parsed_facts) > 12:
-            lines.append(f"- *...and {len(parsed_facts) - 12} additional verified records.*")
+            lines.append(tr("ev_more", n=len(parsed_facts) - 12))
         lines.append("")
 
     if student_context:
         pct = student_context.get("percentile") or student_context.get("percentage")
         cat = student_context.get("category")
         if pct or cat:
-            lines.append("**Your Applied Profile**")
+            lines.append(f"**{tr('ev_profile')}**")
             parts = []
             if pct is not None:
-                parts.append(f"Score: {float(pct):.2f}%")
+                parts.append(tr("ev_score", pct=f"{float(pct):.2f}"))
             if cat:
-                parts.append(f"Category: {cat}")
+                parts.append(tr("ev_category", cat=cat))
             lines.append(f"- {' | '.join(parts)}")
             lines.append("")
 
     if citations:
-        lines.append("**Official Source References**")
-        lines.append(f"- Evidence IDs: `{'`, `'.join(citations[:5])}`")
+        lines.append(f"**{tr('ev_sources')}**")
+        lines.append(tr("ev_ids", ids="`, `".join(citations[:5])))
         lines.append("")
 
-    lines.append("*Decision-support only based on official Maharashtra CET Cell CAP & FRA records.*")
+    lines.append(tr("ev_footer"))
     return "\n".join(lines)
 
 
@@ -175,16 +188,17 @@ def _build_structured_answer(
         # localise it. A real institute name is kept as-is (names are never translated).
         if matched and lang != "en" and str(matched).startswith("Multiple Colleges"):
             matched = None
+        matched = i18n.localize_label(matched, lang)
         title = matched or i18n.t("shortlist_title", lang, n=len(shortlist))
         summary = i18n.t(
             "shortlist_summary", lang, n=len(shortlist),
-            loc=i18n.t("in_loc", lang, loc=loc) if loc else "",
+            loc=i18n.t("in_loc", lang, loc=i18n.term(loc, lang)) if loc else "",
             pct=i18n.t("for_pct", lang, pct=f"{float(pct):.2f}") if pct is not None else "",
             cat=f" ({cat})" if cat else "",
             reach=tier_summary["reach"], target=tier_summary["target"], safety=tier_summary["safety"],
         )
     elif r.get("matched_college"):
-        title = r["matched_college"]
+        title = i18n.localize_label(r["matched_college"], lang)
         summary = display_text.splitlines()[0].lstrip("# ").strip() if display_text else title
     else:
         title = i18n.t("guidance_title", lang)
@@ -479,7 +493,7 @@ class ChatService:
         status_val = "answered"
         matched_college = None
         evidence = ""
-        display_text = "I am ready to help you analyze college cutoffs, admissions rules, and career streams."
+        display_text = i18n.t("chat_ready", lang)
         total_matches = 0
         candidates = []
         intent = "info"
@@ -500,27 +514,27 @@ class ChatService:
                 llm_answer = res.get("answer")
 
                 if status_val == "llm_error" and evidence:
-                    display_text = message + "\n\n" + _format_evidence_as_answer(res, student_context=student_context)
+                    display_text = message + "\n\n" + _format_evidence_as_answer(res, student_context=student_context,
+                                                                                language=lang)
                 elif message and not llm_answer:
                     display_text = message
                 elif llm_answer and res.get("answer_source") == "llm":
-                    display_text = self._guard_llm_answer(llm_answer, res, clean_query, student_context)
+                    display_text = self._guard_llm_answer(llm_answer, res, clean_query, student_context, lang)
                 elif llm_answer:
                     display_text = llm_answer
                 elif evidence:
-                    display_text = _format_evidence_as_answer(res, student_context=student_context)
+                    display_text = _format_evidence_as_answer(res, student_context=student_context, language=lang)
                 else:
-                    display_text = "I could not locate specific historical records matching those exact parameters. Please try refining your college name, category, or branch."
+                    display_text = i18n.t("chat_no_records", lang)
             except (FuturesTimeout, TimeoutError):
                 res = None
                 status_val = "timeout"
-                display_text = ("This question is taking longer than expected to analyse. "
-                                "Please try again in a moment or narrow it down (college, branch, category).")
+                display_text = i18n.t("chat_timeout", lang)
                 logger.error("Chat pipeline timed out after %ss", settings.CHAT_TIMEOUT_SECONDS)
             except Exception:
                 res = None
                 status_val = "error"
-                display_text = "Something went wrong while analysing your question. Please try again."
+                display_text = i18n.t("chat_error", lang)
                 logger.exception("Chat pipeline failed")
         else:
             status_val = "unavailable"
@@ -557,7 +571,7 @@ class ChatService:
                                                                 pdf_profile_applied)
             evidence = f"{evidence}\n{pdf['evidence']}".strip()
 
-        out = guardrails.check_output(display_text, evidence=evidence, question=clean_query)
+        out = guardrails.check_output(display_text, evidence=evidence, question=clean_query, language=lang)
         display_text = out.text
         if verdict.notices:
             display_text = "\n\n".join([*verdict.notices, display_text])
@@ -574,7 +588,10 @@ class ChatService:
             if not shortlist_data:
                 structured_answer["title"] = i18n.t("pdf_title", lang)
                 structured_answer["follow_ups"] = i18n.follow_ups("pdf", lang)
-        if lang != "en" and i18n.t("translation_note", lang) and not (isinstance(res, dict) and res.get("answer_source") == "llm"):
+        # Everything the pipeline generates is localised; the note is only shown when quoted source text
+        # (college-profile passages, lines from an uploaded PDF, free-text data) is still in English.
+        if (lang != "en" and not (isinstance(res, dict) and res.get("answer_source") == "llm")
+                and i18n.needs_translation_note(structured_answer.get("sections"))):
             structured_answer["translation_note"] = i18n.t("translation_note", lang)
         if out.flags or verdict.pii_types:
             structured_answer["guardrails"] = {"output": out.flags, "input_pii_redacted": verdict.pii_types}
@@ -669,7 +686,7 @@ class ChatService:
         name = pdf["filename"]
         lines: List[str] = [f"### {i18n.t('pdf_heading', lang, name=name)}"]
         if pdf.get("summary"):
-            lines.append(f"- {pdf['summary']}")
+            lines.append(f"- {i18n.localize_pdf_summary(pdf['summary'], lang)}")
         facts, fact_pages = pdf["facts"], pdf["fact_pages"]
         fact_rows = []
         for key in ("exam", "percentile", "category", "merit_number"):
@@ -701,7 +718,7 @@ class ChatService:
 
     # ------------------------------------------------------------ guardrails
     def _guard_llm_answer(self, llm_answer: str, res: Dict[str, Any], question: str,
-                          student_context: Optional[Dict[str, Any]]) -> str:
+                          student_context: Optional[Dict[str, Any]], lang: str = "en") -> str:
         """Reject LLM answers that leak the prompt or cite figures absent from the evidence."""
         known = set()
         for key in ("percentile", "percentage"):
@@ -714,7 +731,7 @@ class ChatService:
             return llm_answer
         res["guardrail_fallback"] = check.flags
         if res.get("evidence"):
-            return _format_evidence_as_answer(res, student_context=student_context)
+            return _format_evidence_as_answer(res, student_context=student_context, language=lang)
         return guardrails.PROMPT_LEAK_RESPONSE
 
     def _guardrail_reply(self, verdict, effective_uid: str, is_authenticated: bool, lang: str = "en") -> Dict[str, Any]:
@@ -735,7 +752,8 @@ class ChatService:
             "format_version": "2.0", "language": lang, "intent": "guardrail", "status": f"guardrail_{category}",
             "title": i18n.t("guidance_title", lang), "summary": verdict.response.splitlines()[0],
             "profile_applied": {}, "tier_summary": None,
-            "sections": [{"heading": "Overview", "items": [l.lstrip("-• ").strip() for l in verdict.response.splitlines() if l.strip()]}],
+            "sections": [{"heading": i18n.heading("Overview", lang),
+                          "items": [l.lstrip("-• ").strip() for l in verdict.response.splitlines() if l.strip()]}],
             "citations": [], "disclaimer": "", "follow_ups": [] if category == "crisis" else follow_ups,
             "guardrails": {"input": category, "input_pii_redacted": verdict.pii_types},
         }

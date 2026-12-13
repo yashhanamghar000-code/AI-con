@@ -1,3 +1,4 @@
+import { Link } from 'react-router-dom';
 import { SiteNav } from '@/components/site/SiteNav';
 import { FinalCTA, Footer } from '@/components/site/Sections';
 import { Reveal } from '@/components/ui/atoms';
@@ -20,6 +21,11 @@ export default function Parents() {
             <Reveal><p className="font-mono text-mono-m uppercase text-volt">Neev for Parents</p></Reveal>
             <Reveal delay={0.05}><h1 className="mt-4 max-w-[900px] font-display text-m-display font-extrabold sm:text-display-l">Understand CAP counselling <span className="font-serif font-normal italic text-volt">together.</span></h1></Reveal>
             <Reveal delay={0.1}><p className="mt-6 max-w-[620px] text-body-xl text-muted-dark">Plain-language guidance, verified cutoffs and a shared shortlist — so families can decide together.</p></Reveal>
+            <Reveal delay={0.15}>
+              <Link to="/family" className="mt-8 inline-flex items-center gap-2 rounded-pill bg-volt px-6 py-3 text-label-l font-bold text-ink">
+                Have a code from your child? See their progress <Icon name="arrow-right" size={18} />
+              </Link>
+            </Reveal>
           </div>
         </section>
         <section className="px-4 py-20 sm:px-8 lg:px-16">

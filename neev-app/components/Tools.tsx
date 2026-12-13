@@ -17,6 +17,7 @@ import {
   type PracticeTest,
 } from '@/lib/api';
 import { useLanguage, type StringKey } from '@/lib/i18n';
+import { FamilyInviteCard, PushCard, ReferralCard, WhatsAppCard } from '@/components/Admission';
 
 const errText = (e: unknown) => (e instanceof ApiError || e instanceof Error ? e.message : 'Something went wrong.');
 
@@ -58,6 +59,12 @@ export function ReportButton() {
 
 /* ================================================================ hub */
 
+const ADMISSION_CARDS: { route: string; icon: React.ComponentProps<typeof Ionicons>['name']; title: StringKey; sub: StringKey }[] = [
+  { route: '/tools/option-form', icon: 'layers-outline', title: 'tools.optionForm', sub: 'tools.optionFormSub' },
+  { route: '/tools/allotment', icon: 'checkmark-done-outline', title: 'tools.allotment', sub: 'tools.allotmentSub' },
+  { route: '/notifications', icon: 'notifications-outline', title: 'tools.notifications', sub: 'tools.notificationsSub' },
+];
+
 const CARDS: { route: string; icon: React.ComponentProps<typeof Ionicons>['name']; title: StringKey; sub: StringKey }[] = [
   { route: '/tools/aptitude', icon: 'compass-outline', title: 'tools.aptitude', sub: 'tools.aptitudeSub' },
   { route: '/tools/branches', icon: 'git-compare-outline', title: 'tools.branches', sub: 'tools.branchesSub' },
@@ -67,29 +74,45 @@ const CARDS: { route: string; icon: React.ComponentProps<typeof Ionicons>['name'
 
 export function ToolsHub() {
   const { t } = useLanguage();
-  const router = useRouter();
   return (
     <ScrollView style={s.screen} contentContainerStyle={s.container}>
+      <Text style={s.h1}>{t('tools.admission')}</Text>
+      {ADMISSION_CARDS.map((c) => (
+        <ToolRow key={c.route} c={c} />
+      ))}
+      <PushCard />
       <Text style={s.h1}>{t('tools.title')}</Text>
       <Text style={s.sub}>{t('tools.sub')}</Text>
       {CARDS.map((c) => (
-        <Pressable key={c.route} style={s.row} onPress={() => router.push(c.route as never)} accessibilityRole="button">
-          <View style={s.rowIcon}>
-            <Ionicons name={c.icon} size={20} color={Theme.ink} />
-          </View>
-          <View style={{ flex: 1 }}>
-            <Text style={s.rowTitle}>{t(c.title)}</Text>
-            <Text style={s.rowSub}>{t(c.sub)}</Text>
-          </View>
-          <Ionicons name="chevron-forward" size={16} color={Theme.muted} />
-        </Pressable>
+        <ToolRow key={c.route} c={c} />
       ))}
       <View style={s.card}>
         <Text style={s.rowTitle}>{t('tools.report')}</Text>
         <Text style={s.rowSub}>{t('tools.reportSub')}</Text>
         <ReportButton />
       </View>
+      <Text style={s.h1}>{t('tools.share')}</Text>
+      <FamilyInviteCard />
+      <ReferralCard />
+      <WhatsAppCard />
     </ScrollView>
+  );
+}
+
+function ToolRow({ c }: { c: { route: string; icon: React.ComponentProps<typeof Ionicons>['name']; title: StringKey; sub: StringKey } }) {
+  const { t } = useLanguage();
+  const router = useRouter();
+  return (
+    <Pressable style={s.row} onPress={() => router.push(c.route as never)} accessibilityRole="button">
+      <View style={s.rowIcon}>
+        <Ionicons name={c.icon} size={20} color={Theme.ink} />
+      </View>
+      <View style={{ flex: 1 }}>
+        <Text style={s.rowTitle}>{t(c.title)}</Text>
+        <Text style={s.rowSub}>{t(c.sub)}</Text>
+      </View>
+      <Ionicons name="chevron-forward" size={16} color={Theme.muted} />
+    </Pressable>
   );
 }
 

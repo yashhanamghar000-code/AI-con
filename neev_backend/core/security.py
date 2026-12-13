@@ -6,7 +6,7 @@ Authentication & authorization dependencies (RBAC).
 * ``require_user``       – 401 unless a valid, non-revoked access token is sent.
 * ``require_roles(...)`` – 403 unless the principal has one of the roles.
 * ``require_subscription`` – 401 without a valid token, 402 (``SUBSCRIPTION_REQUIRED``) without an
-  active subscription. Guards every product endpoint; admins are exempt.
+  active subscription. Guards every product endpoint; staff (admins, counsellors) are exempt.
 * ``ensure_owner``       – tenant guard: the path user id must be the caller's
   own (admins may access any tenant for support purposes).
 """
@@ -20,6 +20,7 @@ from neev_backend.core.exceptions import AuthenticationError, AuthorizationError
 from neev_backend.core.logging_config import user_id_var
 
 GUEST_ID = "guest"
+STAFF_ROLES = ("admin", "counselor")
 
 
 @dataclass
@@ -33,6 +34,11 @@ class Principal:
     @property
     def is_admin(self) -> bool:
         return self.role == "admin"
+
+    @property
+    def is_staff(self) -> bool:
+        """Counsellors and admins: they work in the product for students and need no plan of their own."""
+        return self.role in STAFF_ROLES
 
 
 def _provider():
@@ -84,7 +90,7 @@ def require_roles(*roles: str) -> Callable[..., Principal]:
 
 def require_subscription(principal: Principal = Depends(require_user)) -> Principal:
     from neev_backend.config.settings import settings
-    if not settings.SUBSCRIPTION_REQUIRED or principal.is_admin:
+    if not settings.SUBSCRIPTION_REQUIRED or principal.is_staff:
         return principal
     from neev_backend.container import container
     if not container.subscription_service.is_active(principal.user_id):

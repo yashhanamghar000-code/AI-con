@@ -74,6 +74,8 @@ from neev_backend.api.routes import (
     stream_router,
     subscription_router,
     career_router,
+    admission_router,
+    growth_router,
 )
 from neev_backend.api.dependencies import require_subscription
 
@@ -143,7 +145,28 @@ async def lifespan(_app: FastAPI):
                 logger.warning("Startup warm-up failed: %s", e)
 
         threading.Thread(target=_warm, name="warmup", daemon=True).start()
+    alerts_stop = None
+    if settings.ALERTS_ENABLED:
+        # CAP deadline reminders (in-app + push). Deduplicated per event/date, so several
+        # workers or restarts never send the same reminder twice.
+        import threading
+        alerts_stop = threading.Event()
+
+        def _alerts():
+            delay = 30  # first run shortly after start-up, then every ALERTS_INTERVAL_HOURS
+            while not alerts_stop.wait(delay):
+                delay = max(1.0, settings.ALERTS_INTERVAL_HOURS) * 3600
+                try:
+                    n = container.journey_service_factory().send_deadline_reminders()
+                    if n:
+                        logger.info("Sent %s CAP deadline reminders", n)
+                except Exception as e:  # pragma: no cover - best-effort
+                    logger.warning("Deadline reminders failed: %s", e)
+
+        threading.Thread(target=_alerts, name="cap-alerts", daemon=True).start()
     yield
+    if alerts_stop is not None:
+        alerts_stop.set()
     logger.info("Neev API shutting down: draining in-flight chat jobs.")
     try:
         from neev_backend.services.chat.chat_service import _CHAT_EXECUTOR
@@ -212,6 +235,8 @@ app.include_router(admin_router)
 app.include_router(journey_router)
 app.include_router(subscription_router)
 app.include_router(career_router)
+app.include_router(admission_router)
+app.include_router(growth_router)
 
 
 # ---------------------------------------------------------------------------

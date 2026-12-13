@@ -19,6 +19,7 @@ class RegisterRequest(BaseModel):
     email: str = Field(..., max_length=254)
     password: str = Field(..., min_length=1, max_length=128)
     consent: bool = Field(True, description="Consent to the Privacy Policy & Terms (DPDP Act).")
+    referral_code: Optional[str] = Field(None, max_length=24, description="Code of the friend who invited you.")
 
     @field_validator("email")
     @classmethod

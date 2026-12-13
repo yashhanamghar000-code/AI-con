@@ -8,6 +8,7 @@ import { ProgressBar } from '@/components/ui/atoms';
 import {
   api,
   ApiError,
+  session,
   type AptitudeQuestions,
   type AptitudeResult,
   type Branch,
@@ -18,6 +19,7 @@ import {
   type PracticeTest,
 } from '@/lib/api';
 import { cn } from '@/lib/cn';
+import { FamilyInviteCard, ReferralCard, WhatsAppCard } from '@/components/app/AdmissionWidgets';
 import { useLanguage, type StringKey } from '@/lib/i18n';
 
 const errText = (e: unknown) => (e instanceof ApiError || e instanceof Error ? e.message : 'Something went wrong.');
@@ -68,6 +70,12 @@ export function ReportButton({ variant = 'dark' as 'dark' | 'outline' | 'primary
   );
 }
 
+const ADMISSION_CARDS: { to: string; icon: IconName; title: StringKey; sub: StringKey }[] = [
+  { to: '/app/tools/option-form', icon: 'layers', title: 'tools.optionForm', sub: 'tools.optionFormSub' },
+  { to: '/app/tools/allotment', icon: 'check', title: 'tools.allotment', sub: 'tools.allotmentSub' },
+  { to: '/app/notifications', icon: 'bell', title: 'tools.notifications', sub: 'tools.notificationsSub' },
+];
+
 const TOOL_CARDS: { to: string; icon: IconName; title: StringKey; sub: StringKey }[] = [
   { to: '/app/tools/aptitude', icon: 'target', title: 'tools.aptitude', sub: 'tools.aptitudeSub' },
   { to: '/app/tools/branches', icon: 'compare', title: 'tools.branches', sub: 'tools.branchesSub' },
@@ -75,29 +83,40 @@ const TOOL_CARDS: { to: string; icon: IconName; title: StringKey; sub: StringKey
   { to: '/app/journey/documents#check', icon: 'file-check', title: 'tools.docCheck', sub: 'tools.docCheckSub' },
 ];
 
+function ToolLinks({ cards }: { cards: { to: string; icon: IconName; title: StringKey; sub: StringKey }[] }) {
+  const { t } = useLanguage();
+  return (
+    <div className="grid gap-3 md:grid-cols-2">
+      {cards.map((c, i) => (
+        <motion.div key={c.to} initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: i * 0.04 }}>
+          <Link to={c.to} className="flex items-center gap-3 rounded-18 border border-line bg-white p-4 transition-colors hover:border-ink">
+            <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-12 bg-volt text-ink">
+              <Icon name={c.icon} />
+            </span>
+            <span className="flex-1">
+              <span className="block text-label-strong text-ink">{t(c.title)}</span>
+              <span className="block text-body-xs text-muted">{t(c.sub)}</span>
+            </span>
+            <Icon name="chevron-right" className="text-muted" />
+          </Link>
+        </motion.div>
+      ))}
+    </div>
+  );
+}
+
 export function Tools() {
   const { t } = useLanguage();
+  const staff = ['counselor', 'admin'].includes(String(session.user?.role || ''));
   return (
     <>
       <TopBar title={t('tools.title')} />
       <Page>
+        <h2 className="text-h5 text-ink">{t('tools.admission')}</h2>
+        <ToolLinks cards={staff ? [...ADMISSION_CARDS, { to: '/app/counsellor', icon: 'users', title: 'tools.counsellor', sub: 'tools.counsellorSub' }] : ADMISSION_CARDS} />
+        <h2 className="text-h5 text-ink">{t('tools.title')}</h2>
         <p className="text-body-s text-muted">{t('tools.sub')}</p>
-        <div className="grid gap-3 md:grid-cols-2">
-          {TOOL_CARDS.map((c, i) => (
-            <motion.div key={c.to} initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: i * 0.04 }}>
-              <Link to={c.to} className="flex items-center gap-3 rounded-18 border border-line bg-white p-4 transition-colors hover:border-ink">
-                <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-12 bg-volt text-ink">
-                  <Icon name={c.icon} />
-                </span>
-                <span className="flex-1">
-                  <span className="block text-label-strong text-ink">{t(c.title)}</span>
-                  <span className="block text-body-xs text-muted">{t(c.sub)}</span>
-                </span>
-                <Icon name="chevron-right" className="text-muted" />
-              </Link>
-            </motion.div>
-          ))}
-        </div>
+        <ToolLinks cards={TOOL_CARDS} />
         <Card className="flex flex-col gap-3">
           <div className="flex items-center gap-3">
             <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-12 bg-iris-light text-iris">
@@ -110,6 +129,12 @@ export function Tools() {
           </div>
           <ReportButton />
         </Card>
+        <h2 className="text-h5 text-ink">{t('tools.share')}</h2>
+        <div className="grid gap-3 md:grid-cols-2">
+          <FamilyInviteCard />
+          <ReferralCard />
+          <WhatsAppCard />
+        </div>
       </Page>
     </>
   );

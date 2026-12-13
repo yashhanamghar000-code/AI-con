@@ -240,6 +240,68 @@ MIGRATIONS = [
             "CREATE INDEX IF NOT EXISTS idx_assessment_user ON assessment_attempts (user_id, kind, created_at)",
         ],
     ),
+    (
+        7,
+        "admission tools, family links, referrals, counsellor notes, push tokens, WhatsApp links",
+        [
+            """CREATE TABLE IF NOT EXISTS option_forms (
+                user_id TEXT PRIMARY KEY, choices TEXT NOT NULL, updated_at TEXT NOT NULL)""",
+            """CREATE TABLE IF NOT EXISTS cap_allotments (
+                id TEXT PRIMARY KEY, user_id TEXT NOT NULL, cap_round INTEGER NOT NULL, payload TEXT NOT NULL, advice TEXT NOT NULL, created_at TEXT NOT NULL)""",
+            "CREATE INDEX IF NOT EXISTS idx_cap_allotments_user ON cap_allotments (user_id, created_at)",
+            """CREATE TABLE IF NOT EXISTS push_tokens (
+                token TEXT PRIMARY KEY, user_id TEXT NOT NULL, platform TEXT NOT NULL, language TEXT, created_at TEXT NOT NULL)""",
+            "CREATE INDEX IF NOT EXISTS idx_push_tokens_user ON push_tokens (user_id)",
+            """CREATE TABLE IF NOT EXISTS family_invites (
+                code TEXT PRIMARY KEY, student_id TEXT NOT NULL, expires_at TEXT NOT NULL, used_by TEXT, created_at TEXT NOT NULL)""",
+            """CREATE TABLE IF NOT EXISTS family_links (
+                parent_id TEXT NOT NULL, student_id TEXT NOT NULL, created_at TEXT NOT NULL, PRIMARY KEY (parent_id, student_id))""",
+            "CREATE INDEX IF NOT EXISTS idx_family_links_student ON family_links (student_id)",
+            """CREATE TABLE IF NOT EXISTS referral_codes (
+                user_id TEXT PRIMARY KEY, code TEXT UNIQUE NOT NULL, created_at TEXT NOT NULL)""",
+            """CREATE TABLE IF NOT EXISTS referrals (
+                referred_id TEXT PRIMARY KEY, referrer_id TEXT NOT NULL, status TEXT NOT NULL, created_at TEXT NOT NULL, rewarded_at TEXT)""",
+            "CREATE INDEX IF NOT EXISTS idx_referrals_referrer ON referrals (referrer_id)",
+            """CREATE TABLE IF NOT EXISTS counsellor_notes (
+                id TEXT PRIMARY KEY, student_id TEXT NOT NULL, author_id TEXT NOT NULL, note TEXT NOT NULL, shared INTEGER NOT NULL DEFAULT 1, created_at TEXT NOT NULL)""",
+            "CREATE INDEX IF NOT EXISTS idx_counsellor_notes_student ON counsellor_notes (student_id, created_at)",
+            """CREATE TABLE IF NOT EXISTS whatsapp_links (
+                phone TEXT PRIMARY KEY, user_id TEXT NOT NULL, language TEXT, linked_at TEXT NOT NULL)""",
+            """CREATE TABLE IF NOT EXISTS whatsapp_link_codes (
+                code TEXT PRIMARY KEY, user_id TEXT NOT NULL, expires_at TEXT NOT NULL)""",
+            """CREATE TABLE IF NOT EXISTS whatsapp_seen (
+                message_id TEXT PRIMARY KEY, seen_at TEXT NOT NULL)""",
+        ],
+        [
+            """CREATE TABLE IF NOT EXISTS option_forms (
+                user_id VARCHAR(64) PRIMARY KEY, choices TEXT NOT NULL, updated_at VARCHAR(40) NOT NULL)""",
+            """CREATE TABLE IF NOT EXISTS cap_allotments (
+                id VARCHAR(64) PRIMARY KEY, user_id VARCHAR(64) NOT NULL, cap_round INTEGER NOT NULL, payload TEXT NOT NULL, advice TEXT NOT NULL, created_at VARCHAR(40) NOT NULL)""",
+            "CREATE INDEX IF NOT EXISTS idx_cap_allotments_user ON cap_allotments (user_id, created_at)",
+            """CREATE TABLE IF NOT EXISTS push_tokens (
+                token VARCHAR(255) PRIMARY KEY, user_id VARCHAR(64) NOT NULL, platform VARCHAR(48) NOT NULL, language VARCHAR(48), created_at VARCHAR(40) NOT NULL)""",
+            "CREATE INDEX IF NOT EXISTS idx_push_tokens_user ON push_tokens (user_id)",
+            """CREATE TABLE IF NOT EXISTS family_invites (
+                code VARCHAR(48) PRIMARY KEY, student_id VARCHAR(64) NOT NULL, expires_at VARCHAR(40) NOT NULL, used_by VARCHAR(64), created_at VARCHAR(40) NOT NULL)""",
+            """CREATE TABLE IF NOT EXISTS family_links (
+                parent_id VARCHAR(64) NOT NULL, student_id VARCHAR(64) NOT NULL, created_at VARCHAR(40) NOT NULL, PRIMARY KEY (parent_id, student_id))""",
+            "CREATE INDEX IF NOT EXISTS idx_family_links_student ON family_links (student_id)",
+            """CREATE TABLE IF NOT EXISTS referral_codes (
+                user_id VARCHAR(64) PRIMARY KEY, code VARCHAR(48) UNIQUE NOT NULL, created_at VARCHAR(40) NOT NULL)""",
+            """CREATE TABLE IF NOT EXISTS referrals (
+                referred_id VARCHAR(64) PRIMARY KEY, referrer_id VARCHAR(64) NOT NULL, status VARCHAR(48) NOT NULL, created_at VARCHAR(40) NOT NULL, rewarded_at VARCHAR(40))""",
+            "CREATE INDEX IF NOT EXISTS idx_referrals_referrer ON referrals (referrer_id)",
+            """CREATE TABLE IF NOT EXISTS counsellor_notes (
+                id VARCHAR(64) PRIMARY KEY, student_id VARCHAR(64) NOT NULL, author_id VARCHAR(64) NOT NULL, note TEXT NOT NULL, shared INTEGER NOT NULL DEFAULT 1, created_at VARCHAR(40) NOT NULL)""",
+            "CREATE INDEX IF NOT EXISTS idx_counsellor_notes_student ON counsellor_notes (student_id, created_at)",
+            """CREATE TABLE IF NOT EXISTS whatsapp_links (
+                phone VARCHAR(48) PRIMARY KEY, user_id VARCHAR(64) NOT NULL, language VARCHAR(48), linked_at VARCHAR(40) NOT NULL)""",
+            """CREATE TABLE IF NOT EXISTS whatsapp_link_codes (
+                code VARCHAR(48) PRIMARY KEY, user_id VARCHAR(64) NOT NULL, expires_at VARCHAR(40) NOT NULL)""",
+            """CREATE TABLE IF NOT EXISTS whatsapp_seen (
+                message_id VARCHAR(255) PRIMARY KEY, seen_at VARCHAR(40) NOT NULL)""",
+        ],
+    ),
 ]
 
 _USER_COLUMNS = "id, name, email, password_hash, created_at, role, token_version, last_login_at, consent_at"
@@ -461,6 +523,17 @@ class DatabaseManager:
                 ("conversation_sessions", "user_id"),
                 ("uploaded_documents", "user_id"),
                 ("assessment_attempts", "user_id"),
+                ("option_forms", "user_id"),
+                ("cap_allotments", "user_id"),
+                ("push_tokens", "user_id"),
+                ("family_invites", "student_id"),
+                ("family_links", "student_id"),
+                ("family_links", "parent_id"),
+                ("referral_codes", "user_id"),
+                ("referrals", "referred_id"),
+                ("counsellor_notes", "student_id"),
+                ("whatsapp_links", "user_id"),
+                ("whatsapp_link_codes", "user_id"),
                 ("users", "id"),
             ):
                 try:
@@ -739,6 +812,13 @@ class DatabaseManager:
                 row["result"] = {}
         return rows
 
+    def _safe_rows(self, sql: str, *params: Any) -> list:
+        try:
+            return self._fetchall(sql.format(ph=self.ph), tuple(params))
+        except Exception as e:  # table missing on a not-yet-migrated database
+            logger.debug("export skip: %s", e)
+            return []
+
     def export_user_data(self, user_id: str) -> Dict[str, Any]:
         """Everything stored about a user (DPDP data-portability request)."""
         user = self.get_user_by_id(user_id) or {}
@@ -753,6 +833,12 @@ class DatabaseManager:
             "subscriptions": self.list_subscriptions(user_id),
             "uploaded_documents": self.list_documents(user_id),
             "assessments": self.list_assessments(user_id, limit=1000),
+            "option_form": self._safe_rows("SELECT choices, updated_at FROM option_forms WHERE user_id = {ph}", user_id),
+            "cap_allotments": self._safe_rows("SELECT cap_round, payload, advice, created_at FROM cap_allotments WHERE user_id = {ph}", user_id),
+            "family_links": self._safe_rows("SELECT parent_id, student_id, created_at FROM family_links WHERE parent_id = {ph} OR student_id = {ph}", user_id, user_id),
+            "referrals": self._safe_rows("SELECT referred_id, referrer_id, status, created_at FROM referrals WHERE referrer_id = {ph} OR referred_id = {ph}", user_id, user_id),
+            "counsellor_notes": self._safe_rows("SELECT note, created_at FROM counsellor_notes WHERE student_id = {ph} AND shared = 1", user_id),
+            "whatsapp": self._safe_rows("SELECT phone, linked_at FROM whatsapp_links WHERE user_id = {ph}", user_id),
             "exported_at": _utcnow(),
         }
 

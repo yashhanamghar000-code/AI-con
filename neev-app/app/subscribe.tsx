@@ -195,6 +195,11 @@ export default function SubscribeScreen() {
       )}
       {!!msg && <Text style={styles.err}>{msg}</Text>}
 
+      {!!session.token && !subscribed && (
+        <Pressable style={styles.ghostBtn} onPress={() => router.push('/family' as never)}>
+          <Text style={styles.ghostText}>{t('fam.parentTitle')} →</Text>
+        </Pressable>
+      )}
       <View style={styles.footerRow}>
         {!!session.user?.email && <Text style={styles.note}>{t('pay.signedInAs', { email: session.user.email })}</Text>}
         <Pressable

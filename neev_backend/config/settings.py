@@ -219,6 +219,23 @@ class Settings:
         # Requests slower than this are logged as WARNING "slow_request" and counted in /api/admin/performance.
         self.SLOW_REQUEST_SECONDS: float = float(_env("SLOW_REQUEST_SECONDS", "3") or 3)
 
+        # --- Alerts (CAP round reminders, push to the mobile app via the Expo push service) ---
+        self.PUSH_ENABLED: bool = _env_bool("PUSH_ENABLED", False)
+        self.ALERTS_ENABLED: bool = _env_bool("ALERTS_ENABLED", self.ENVIRONMENT != "test")
+        self.ALERTS_INTERVAL_HOURS: int = _env_int("ALERTS_INTERVAL_HOURS", 6)
+
+        # --- Growth: referrals, family (parent) view ---
+        self.REFERRAL_REWARD_DAYS: int = _env_int("REFERRAL_REWARD_DAYS", 15)
+        self.FAMILY_INVITE_HOURS: int = _env_int("FAMILY_INVITE_HOURS", 72)
+
+        # --- WhatsApp bot (Meta WhatsApp Cloud API); off unless all three are set ---
+        self.WHATSAPP_VERIFY_TOKEN: str = _env("WHATSAPP_VERIFY_TOKEN", "") or ""
+        self.WHATSAPP_ACCESS_TOKEN: str = _env("WHATSAPP_ACCESS_TOKEN", "") or ""
+        self.WHATSAPP_APP_SECRET: str = _env("WHATSAPP_APP_SECRET", "") or ""
+        self.WHATSAPP_PHONE_NUMBER_ID: str = _env("WHATSAPP_PHONE_NUMBER_ID", "") or ""
+        self.WHATSAPP_DISPLAY_NUMBER: str = _env("WHATSAPP_DISPLAY_NUMBER", "") or ""  # shown in the app, e.g. +91 98xxxxxx
+        self.WHATSAPP_GRAPH_VERSION: str = _env("WHATSAPP_GRAPH_VERSION", "v21.0") or "v21.0"
+
         # --- Subscriptions / payments --------------------------------------------
         # Every product endpoint needs an authenticated user with an active subscription (402 otherwise).
         self.SUBSCRIPTION_REQUIRED: bool = _env_bool("SUBSCRIPTION_REQUIRED", True)

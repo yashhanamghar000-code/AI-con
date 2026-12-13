@@ -17,6 +17,8 @@ import { CollegeDetails, Compare } from '@/pages/app/Details';
 import { Documents, Journey } from '@/pages/app/Journey';
 import Profile from '@/pages/app/Profile';
 import { Aptitude, Branches, Practice, Tools } from '@/pages/app/Tools';
+import { AllotmentPage, CounsellorPage, NotificationsPage, OptionFormPage } from '@/pages/app/Admission';
+import Family from '@/pages/Family';
 import { Link } from 'react-router-dom';
 import { Button } from '@/components/ui/Button';
 
@@ -53,6 +55,7 @@ export default function App() {
             <Route path="/login" element={<Auth mode="login" />} />
             <Route path="/signup" element={<Auth mode="signup" />} />
             <Route path="/pricing" element={<Pricing />} />
+            <Route path="/family" element={<Family />} />
             <Route path="/subscribe" element={<Pricing />} />
             {/* Workspace: auth + active subscription required (deep links included) */}
             <Route path="/onboarding" element={<RequireAccess><Onboarding /></RequireAccess>} />
@@ -69,6 +72,10 @@ export default function App() {
               <Route path="tools/aptitude" element={<Aptitude />} />
               <Route path="tools/branches" element={<Branches />} />
               <Route path="tools/practice" element={<Practice />} />
+              <Route path="tools/option-form" element={<OptionFormPage />} />
+              <Route path="tools/allotment" element={<AllotmentPage />} />
+              <Route path="notifications" element={<NotificationsPage />} />
+              <Route path="counsellor" element={<CounsellorPage />} />
             </Route>
             <Route path="*" element={<NotFound />} />
           </Routes>

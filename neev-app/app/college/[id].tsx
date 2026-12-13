@@ -3,6 +3,7 @@ import React, { useEffect, useState } from 'react';
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { Theme, tierColors } from '@/constants/Theme';
 import { api, mapRawTier } from '@/lib/api';
+import { AddToFormButton, ChanceBadge, CollegeExtrasCard } from '@/components/Admission';
 import { withAccess } from '@/components/RequireAccess';
 import { useLanguage } from '@/lib/i18n';
 import { useStudent } from '@/lib/StudentContext';
@@ -136,11 +137,16 @@ function MobileCollegeDetailScreen() {
                 <View style={[styles.badge, { backgroundColor: tc.bg }]}>
                   <Text style={[styles.badgeText, { color: tc.fg }]}>{tierLabel(tier)}</Text>
                 </View>
+                <ChanceBadge chance={(b.prediction as { chance_percent?: number | null } | undefined)?.chance_percent} compact />
+                <AddToFormButton
+                  c={{ institute_code: String(detail.institute_code), institute_name: String(detail.institute_name || ''), branch: String(b.branch), choice_code: b.choice_code ? String(b.choice_code) : null, district: detail.district ? String(detail.district) : null }}
+                />
               </View>
             </View>
           );
         })}
       </View>
+      <CollegeExtrasCard code={String(detail.institute_code)} district={detail.district ? String(detail.district) : undefined} />
     </ScrollView>
   );
 }

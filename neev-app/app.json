@@ -40,6 +40,12 @@
           "microphonePermission": "Allow Neev AI to use the microphone so you can ask admission questions by voice.",
           "recordAudioAndroid": true
         }
+      ],
+      [
+        "expo-notifications",
+        {
+          "color": "#14261C"
+        }
       ]
     ],
     "experiments": {

@@ -121,7 +121,7 @@ class SubscriptionService:
         sub = self.active_subscription(user_id)
         body: Dict[str, Any] = {
             "required": settings.SUBSCRIPTION_REQUIRED,
-            "active": sub is not None or role == "admin" or not settings.SUBSCRIPTION_REQUIRED,
+            "active": sub is not None or role in ("admin", "counselor") or not settings.SUBSCRIPTION_REQUIRED,
             "subscription": None,
             "payment_provider": self.provider,
         }
@@ -194,6 +194,11 @@ class SubscriptionService:
 
         self._grant(user_id, order["plan_id"], payment_ref)
         self.db.record_audit_event("subscription_activated", user_id, detail=f"{order['plan_id']}:{payment_ref}")
+        try:  # a first purchase by a referred user rewards both sides once
+            from neev_backend.container import container
+            container.referral_service.reward_on_purchase(user_id)
+        except Exception as e:
+            logger.warning("referral reward skipped: %s", e)
         return self.status(user_id)
 
     # ---------------------------------------------------------------- admin

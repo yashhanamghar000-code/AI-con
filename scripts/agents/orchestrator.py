@@ -29,6 +29,16 @@ def _guardrails():
     from neev_backend.services.chat import guardrails
     return guardrails
 
+
+def _i18n():
+    """Lazy import of the chat localisation tables (same sys.path handling as ``_guardrails``)."""
+    root = Path(__file__).resolve().parents[2]
+    for p in (str(root), str(root / "scripts")):
+        if p not in sys.path:
+            sys.path.append(p)
+    from neev_backend.services.chat import i18n
+    return i18n
+
 # Support direct and relative imports
 try:
     from college_resolver import CollegeResolution, CollegeResolver
@@ -331,6 +341,8 @@ class Orchestrator:
         self.ml_inference_service = MLInferenceService() if MLInferenceService is not None else None
         self._conv_context: Dict[str, Any] = {}
         self._current_session_id: str = "default_session" 
+        # Language of the answer being built (en | mr | hi), set per request from student_context.
+        self._lang: str = "en"
 
         # Load ML predictive models (HistGradientBoostingRegressor)
         self._tabular_models_loaded = False
@@ -351,6 +363,19 @@ class Orchestrator:
                 self._tabular_models_loaded = True
         except Exception:
             pass
+
+    # ------------------------------------------------------------ localisation
+    @property
+    def _lng(self) -> str:
+        return getattr(self, "_lang", "en") or "en"
+
+    def _t(self, key: str, **kw) -> str:
+        """Answer line ``key`` in the language of the current request (English text is unchanged)."""
+        return _i18n().t(key, self._lng, **kw)
+
+    def _term(self, value: Any) -> str:
+        """Data value (status, stream, list type ...) for display; unchanged in English."""
+        return value if self._lng == "en" else _i18n().term(value, self._lng)
 
     @property
     def _name_index(self) -> Dict[str, Dict[str, Optional[str]]]:
@@ -540,13 +565,15 @@ class Orchestrator:
                     "total_matches": len(matches),
                 }
             else:
+                def _b(v):  # open bound: "None" in English (unchanged), a dash otherwise
+                    return v if (v is not None or self._lng == "en") else "—"
                 criteria_str = []
-                if branch: criteria_str.append(f"branch: '{branch}'")
-                if category: criteria_str.append(f"category: '{category}'")
-                if min_perc is not None or max_perc is not None: criteria_str.append(f"percentile: [{min_perc}, {max_perc}]")
-                if min_rank is not None or max_rank is not None: criteria_str.append(f"rank: [{min_rank}, {max_rank}]")
-                if year: criteria_str.append(f"year: '{year}'")
-                if round_no: criteria_str.append(f"round: {round_no}")
+                if branch: criteria_str.append(self._t("crit_branch", v=branch))
+                if category: criteria_str.append(self._t("crit_category", v=category))
+                if min_perc is not None or max_perc is not None: criteria_str.append(self._t("crit_percentile", a=_b(min_perc), b=_b(max_perc)))
+                if min_rank is not None or max_rank is not None: criteria_str.append(self._t("crit_rank", a=_b(min_rank), b=_b(max_rank)))
+                if year: criteria_str.append(self._t("crit_year", v=year))
+                if round_no: criteria_str.append(self._t("crit_round", v=round_no))
                 return {
                     "status": "unavailable",
                     "intent": "cutoff",
@@ -554,7 +581,7 @@ class Orchestrator:
                     "matched_college": None,
                     "institute_code": None,
                     "record_id": None,
-                    "message": f"No cutoff records found matching criteria ({', '.join(criteria_str)}).",
+                    "message": self._t("cross_none", criteria=", ".join(criteria_str)),
                     "evidence": "CUTOFF EVIDENCE:\nNo matching cutoff records found across colleges.",
                 }
 
@@ -574,14 +601,7 @@ class Orchestrator:
                 "matched_college": None,
                 "institute_code": None,
                 "record_id": None,
-                "message": (
-                    "To build a personalized college shortlist, please specify: "
-                    "(1) Your MHT-CET percentile or merit rank, "
-                    "(2) Preferred branch (e.g. Computer Engineering, IT), "
-                    "(3) Category/Seat quota (e.g. GOPENS, TFWS, EWS, OBC), and "
-                    "(4) Preferred districts or locations (e.g. Pune, Mumbai). "
-                    "Alternatively, you may provide specific college names to evaluate their cutoffs."
-                ),
+                "message": self._t("cross_clarify"),
                 "candidates": [],
             }
 
@@ -590,7 +610,7 @@ class Orchestrator:
     def _handle_personalized_student_query(self, question: str, student_context: Dict[str, Any]) -> Optional[Dict[str, Any]]:
         """Synthesize personalized, grounded admission advice based on authenticated student onboarding profile."""
         q_lower = question.lower()
-        name = student_context.get("name") or "Student"
+        name = student_context.get("name") or self._t("student")
         raw_cat = str(student_context.get("category") or "OPEN").strip().upper()
         raw_pct = student_context.get("percentage") or student_context.get("percentile") or 85.0
         try:
@@ -617,15 +637,7 @@ class Orchestrator:
 
         # 1. TFWS Eligibility Queries
         if "tfws" in q_lower or "tuition fee waiver" in q_lower or "fee waiver" in q_lower:
-            msg = (
-                f"Hello {name}, here is your personalized TFWS (Tuition Fee Waiver Scheme) Assessment:\n\n"
-                f"1. Your Category: {raw_cat} (All Maharashtra state candidates are eligible regardless of caste).\n"
-                f"2. Income Requirement: Annual family income must be under INR 8.0 Lakhs from all sources.\n"
-                f"3. Seat Allocation: 5% supernumerary seats in approved Maharashtra CAP engineering colleges.\n"
-                f"4. Required Documentation: Valid Income Certificate issued by Tahsildar / SDO for the current financial year.\n"
-                f"5. CAP Strategy: When filling your Option Form, select the specific 'T' choice code (e.g., TFWS seat) for your preferred branches in {district}.\n\n"
-                f"Note: TFWS seats have high demand; closing cutoffs are typically higher than general seats."
-            )
+            msg = self._t("tfws_msg", name=name, cat=raw_cat, district=self._term(district))
             return {
                 "status": "answered",
                 "query_type": "personalized_eligibility",
@@ -661,13 +673,13 @@ class Orchestrator:
 
             if matches:
                 lines = [
-                    f"Personalized College Shortlist for {name}:",
-                    f"• Admission Category: {raw_cat} (CAP Quota Token: {cat_token})",
-                    f"• Academic Profile: {pct:.1f}%",
-                    f"• Recommended Stream: {stream}",
-                    f"• Target Region: {district}",
+                    self._t("pers_title", name=name),
+                    self._t("pers_cat", cat=raw_cat, token=cat_token),
+                    self._t("pers_score", pct=f"{pct:.1f}"),
+                    self._t("pers_stream", stream=self._term(stream)),
+                    self._t("pers_region", district=self._term(district)),
                     "",
-                    "Verified Attainable Engineering Options (CAP Cutoff Records):"
+                    self._t("pers_options"),
                 ]
                 ev_lines = []
                 for idx, m in enumerate(matches, 1):
@@ -676,11 +688,11 @@ class Orchestrator:
                     b = m.get("branch", branch_q)
                     cp = m.get("closing_percentile", "N/A")
                     cr = m.get("closing_rank", "N/A")
-                    lines.append(f"{idx}. {c_name} (Code: {code}) - {b}")
-                    lines.append(f"   Closing Cutoff: {cp}%ile (Rank: {cr}) | Quota: {m.get('category', cat_token)}")
+                    lines.append(self._t("pers_item", idx=idx, name=c_name, code=code, branch=b))
+                    lines.append(self._t("pers_item_cut", pct=cp, rank=cr, quota=m.get('category', cat_token)))
                     ev_lines.append(f"[{m.get('source_file', 'CUTOFF-EV')}] {code}: {c_name} - {b} ({m.get('category', cat_token)}) - Cutoff: {cp}")
 
-                lines.append("\nAdvice: Use this shortlist to structure your preference form into Safe, Attainable, and Reach options.")
+                lines.append(self._t("pers_advice"))
                 return {
                     "status": "answered",
                     "query_type": "personalized_recommendation",
@@ -759,14 +771,7 @@ class Orchestrator:
                 "matched_college": None,
                 "institute_code": None,
                 "record_id": None,
-                "message": (
-                    "To build a personalized college shortlist, please specify:\n"
-                    "1. Your MHT-CET percentile or merit rank\n"
-                    "2. Preferred branch (e.g. Computer Engineering, IT)\n"
-                    "3. Category/Seat quota (e.g. GOPENS, TFWS, EWS, OBC)\n"
-                    "4. Preferred districts or locations (e.g. Pune, Mumbai)\n\n"
-                    "Alternatively, name any specific college to inspect its verified cutoffs."
-                ),
+                "message": self._t("disc_clarify"),
                 "candidates": [],
             }
 
@@ -1064,17 +1069,24 @@ class Orchestrator:
             self.memory_store.save_session(sess)
             self._conv_context = sess.to_legacy_context()
 
-        target_str = f"{percentile}%ile" if percentile is not None else f"Rank {rank}"
-        loc_str = f" in {location}" if location else ""
+        target_str = self._t("disc_target_pct", pct=percentile) if percentile is not None else self._t("disc_target_rank", rank=rank)
+        loc_str = self._t("disc_in_loc", loc=self._term(location)) if location else ""
         cat_raw = parsed.get("category_raw")
-        cat_display = f"{cat_raw} (CAP Seat: {category})" if (cat_raw and cat_raw.upper() != category.upper()) else category
+        cat_display = self._t("disc_cat_seat", raw=cat_raw, seat=category) if (cat_raw and cat_raw.upper() != category.upper()) else category
         header_lines = [
-            f"### 🎯 Verified College Shortlist for {target_str}{loc_str} ({cat_display})",
-            f"**Branch Focus:** {', '.join(preferred_branches)} | **Category/Quota:** {cat_display} | **Total Found:** {len(college_list)}",
+            self._t("disc_header", target=target_str, loc=loc_str, cat=cat_display),
+            self._t("disc_focus", branches=", ".join(preferred_branches), cat=cat_display, n=len(college_list)),
             "",
-            "Here is your personalized college list with historical cutoffs, **next-year 2026-27 ML predictions**, popularity scores, and ROI ratings:",
+            self._t("disc_intro"),
             "",
         ]
+        i18n_mod = _i18n() if self._lng != "en" else None
+
+        def _fee(v: Any) -> Any:
+            return i18n_mod.localize_fee(v, self._lng) if i18n_mod else v
+
+        def _roi(v: Any) -> Any:
+            return i18n_mod.localize_roi(v, self._lng) if i18n_mod else v
 
         reach_items = [c for c in college_list if c["tier"] == "Reach" or "reach" in str(c["tier"]).lower()]
         comp_items = [c for c in college_list if c["tier"] == "Target" or "competitive" in str(c["tier"]).lower()]
@@ -1089,11 +1101,11 @@ class Orchestrator:
                 if c.get("popularity_score") is not None:
                     pop_display = f"{c['popularity_score']:.1f}/100"
                 else:
-                    pop_display = "Data unavailable"
+                    pop_display = self._t("data_unavailable")
                 if c.get("predicted_cutoff") is not None and c.get("predicted_rank") is not None:
-                    pred_str = f"**~{c['predicted_cutoff']:.2f}%** (Rank: #{c['predicted_rank']:,})"
+                    pred_str = self._t("disc_pred", pct=f"{c['predicted_cutoff']:.2f}", rank=f"{c['predicted_rank']:,}")
                 else:
-                    pred_str = "*ML prediction unavailable*"
+                    pred_str = self._t("disc_pred_none")
                 # Build compact historical cutoffs table
                 hist_cuts = c.get("historical_cutoffs") or {}
                 if hist_cuts:
@@ -1108,41 +1120,41 @@ class Orchestrator:
                         ev_s = f" `[{ev_v}]`" if ev_v else ""
                         hist_lines.append(f"{yr_key}: {pct_s} ({rnk_s}){ev_s}")
                     hist_display = " | ".join(hist_lines)
-                    hist_str = f"   • **Historical Cutoffs ({c['category']}/{c['branch']}):** {hist_display}  \n"
+                    hist_str = self._t("disc_hist", cat=c['category'], branch=c['branch'], hist=hist_display)
                 else:
-                    hist_str = "   • **Historical Cutoffs:** Grounded in official DTE CAP records  \n"
+                    hist_str = self._t("disc_hist_none")
 
-                cut_pct_display = f"{c['cutoff_percentile']:.2f}%" if c['cutoff_percentile'] is not None else "Cutoff pending"
-                cut_rk_display = f"Closing Rank: #{c['closing_rank']:,}" if c['closing_rank'] is not None else "Allotment open"
-                fee_display = c.get("effective_annual_fee_str") or c.get("annual_fee_str", "FRA Approved")
-                plc_display = c.get("median_pkg_str", "Audited T&P")
+                cut_pct_display = f"{c['cutoff_percentile']:.2f}%" if c['cutoff_percentile'] is not None else self._t("disc_cut_pending")
+                cut_rk_display = self._t("disc_closing_rank", rank=f"{c['closing_rank']:,}") if c['closing_rank'] is not None else self._t("disc_allot_open")
+                fee_display = _fee(c.get("effective_annual_fee_str") or c.get("annual_fee_str", "FRA Approved"))
+                plc_display = _fee(c.get("median_pkg_str", "Audited T&P"))
 
-                choice_display = f" | DTE Choice: `{c['choice_code']}`" if c.get('choice_code') else ""
+                choice_display = self._t("disc_choice", code=c['choice_code']) if c.get('choice_code') else ""
                 out.append(
-                    f"**Preference #{p_num}: {c['institute_name']}** (Code: `{c['institute_code']}`{choice_display})  \n"
-                    f"   • **Branch & Cutoff:** {c['branch']} | **Latest Cutoff:** **{cut_pct_display}** ({cut_rk_display})  \n"
-                    + hist_str +
-                    f"   • **Predicted 2026-27 Cutoff:** {pred_str}  \n"
-                    f"   • **Popularity:** {pop_display} | **ROI Ratio:** {c['roi_tier']}  \n"
-                    f"   • **Finances & Quality:** Annual Fee: {fee_display} | Median CTC: {plc_display} | Autonomy: {c.get('autonomy_type', 'Affiliated')}"
+                    self._t("disc_pref_head", p=p_num, name=c['institute_name'], code=c['institute_code'], choice=choice_display)
+                    + self._t("disc_pref_branch", branch=c['branch'], cut=cut_pct_display, rank=cut_rk_display)
+                    + hist_str
+                    + self._t("disc_pref_pred", pred=pred_str)
+                    + self._t("disc_pref_pop", pop=pop_display, roi=_roi(c['roi_tier']))
+                    + self._t("disc_pref_fin", fee=fee_display, pkg=plc_display, auto=self._term(c.get('autonomy_type', 'Affiliated')))
                 )
             out.append("")
             return out
 
         body_lines = []
-        body_lines.extend(_format_group("1. 🚀 Reach Choices (Aspirational Top Preferences)", reach_items, "Cutoff is higher than your current score; place these at the top of your CAP Option Form."))
-        body_lines.extend(_format_group("2. 🎯 Target Choices (Core Realistic Priority)", comp_items, "Your merit score is closely aligned with closing cutoffs in these programs; sorted by ROI proxy ratio."))
-        body_lines.extend(_format_group("3. 🛡️ Safety Choices (High Probability Backups)", safe_items, "Your merit score comfortably exceeds closing cutoffs; essential safety nets to guarantee admission."))
+        body_lines.extend(_format_group(self._t("disc_reach_title"), reach_items, self._t("disc_reach_desc")))
+        body_lines.extend(_format_group(self._t("disc_target_title"), comp_items, self._t("disc_target_desc")))
+        body_lines.extend(_format_group(self._t("disc_safety_title"), safe_items, self._t("disc_safety_desc")))
 
         footer_lines = [
             "---",
-            "📄 **Official PDF Shortlist Report Available:** Click the Download PDF button below to export this complete verified shortlist.",
+            self._t("disc_pdf_footer"),
         ]
 
         # Build Master Comparison Summary Table (Section 10 Output Contract)
         summary_table_lines = [
-            "### 📊 Master College Feasibility & Quality Matrix",
-            "| Preference | Institute Code | Institute Name | Feasibility Tier | Latest Cutoff | 2026-27 ML Prediction | Annual Fee (FRA) | Median Package | Autonomy | Evidence ID |",
+            self._t("disc_matrix_title"),
+            self._t("disc_matrix_header"),
             "| :---: | :---: | :--- | :---: | :---: | :---: | :---: | :---: | :---: | :--- |",
         ]
         for c in college_list:
@@ -1151,21 +1163,21 @@ class Orchestrator:
             c_name = c.get("institute_name", "-")
             tier_val = c.get("tier", "Target")
             if tier_val == "Reach":
-                tier_badge = "🚀 Reach"
+                tier_badge = self._t("disc_badge_reach")
             elif tier_val == "Safety":
-                tier_badge = "🛡️ Safety"
+                tier_badge = self._t("disc_badge_safety")
             else:
-                tier_badge = "🎯 Target"
+                tier_badge = self._t("disc_badge_target")
 
-            cut_p = f"{c['cutoff_percentile']:.2f}%" if c.get("cutoff_percentile") is not None else "Pending"
+            cut_p = f"{c['cutoff_percentile']:.2f}%" if c.get("cutoff_percentile") is not None else self._t("pending")
             if c.get("predicted_cutoff") is not None:
                 pred_p = f"~{c['predicted_cutoff']:.2f}%"
             else:
-                pred_p = "Unavailable"
+                pred_p = self._t("unavailable")
 
-            fee_p = c.get("effective_annual_fee_str") or c.get("annual_fee_str", "FRA Approved")
-            pkg_p = c.get("median_pkg_str", "Audited T&P")
-            auto_p = c.get("autonomy_type", "Affiliated")
+            fee_p = _fee(c.get("effective_annual_fee_str") or c.get("annual_fee_str", "FRA Approved"))
+            pkg_p = _fee(c.get("median_pkg_str", "Audited T&P"))
+            auto_p = self._term(c.get("autonomy_type", "Affiliated"))
             ev_p = f"`{c.get('evidence_id', 'CAP-Record')}`"
 
             summary_table_lines.append(
@@ -1226,13 +1238,13 @@ class Orchestrator:
             return {
                 "status": "answered",
                 "intent": "cutoff_analysis",
-                "message": "Please first ask for a college list (e.g., 'Suggest Computer colleges in Pune for 94 percentile') before analyzing their multi-year cutoffs.",
+                "message": self._t("cut_no_shortlist"),
                 "evidence": "No active college shortlist found in session context."
             }
 
         lines = [
-            "### 📊 Historical 6-Year Cutoff Trend Analysis for Your Shortlist",
-            "Tracking closing percentiles and ranks across academic years (2020-21 through 2025-26):",
+            self._t("cut_title"),
+            self._t("cut_intro"),
             ""
         ]
         ev_lines = []
@@ -1245,8 +1257,8 @@ class Orchestrator:
             cat = col["category"]
 
             records = self.cutoff_agent.get_cutoffs(code, branch_query=branch, category=cat) if self.cutoff_agent else []
-            lines.append(f"#### {idx}. {name} (Code: `{code}`)")
-            lines.append(f"**Branch:** {branch} | **Quota:** {cat}")
+            lines.append(self._t("cut_college", idx=idx, name=name, code=code))
+            lines.append(self._t("cut_branch_quota", branch=branch, cat=cat))
 
             if records:
                 by_year = {}
@@ -1264,21 +1276,21 @@ class Orchestrator:
                         _pct6 = rec.get('closing_percentile')
                         _rk_disp = f'#{_rk6:,}' if _rk6 is not None else 'N/A'
                         _pct_disp = f'{_pct6}%' if _pct6 is not None else 'N/A'
-                        table_rows.append(f"| {yr} | Round {rec.get('round', 1)} | **{_pct_disp}** | Rank {_rk_disp} |")
+                        table_rows.append(self._t("cut_row", yr=yr, rnd=rec.get('round', 1), pct=_pct_disp, rank=_rk_disp))
                         ev_lines.append(f"[{rec.get('evidence_id')}] {yr} {code} {name}: {_pct_disp} (Rank {_rk_disp})")
 
                 if table_rows:
-                    lines.append("| Academic Year | CAP Round | Closing Percentile | Closing Merit Rank |")
+                    lines.append(self._t("cut_table_header"))
                     lines.append("|---|---|---|---|")
                     lines.extend(table_rows)
                 else:
-                    lines.append(f"• Latest Record: Cutoff {col['cutoff_percentile']}% (Rank #{col['closing_rank']:,})")
+                    lines.append(self._t("cut_latest", pct=col['cutoff_percentile'], rank=f"{col['closing_rank']:,}"))
             else:
-                lines.append(f"• Baseline Record: Cutoff {col['cutoff_percentile']}% (Rank #{col['closing_rank']:,})")
+                lines.append(self._t("cut_baseline", pct=col['cutoff_percentile'], rank=f"{col['closing_rank']:,}"))
             lines.append("")
 
         lines.append("---")
-        lines.append("💡 **Trend Insight:** Cutoffs for top autonomous Computer Engineering programs have steadily risen by 0.4%–1.2% over the last 4 admission cycles.")
+        lines.append(self._t("cut_insight"))
 
         return {
             "status": "answered",
@@ -1299,7 +1311,7 @@ class Orchestrator:
             return {
                 "status": "answered",
                 "intent": "reputation_roi_ranking",
-                "message": "Please first generate a college list to rank by ROI and reputation.",
+                "message": self._t("roi_no_shortlist"),
                 "evidence": "No active college shortlist found in session context."
             }
 
@@ -1316,8 +1328,8 @@ class Orchestrator:
 
         if computable_colleges:
             ranked = computable_colleges + unranked_colleges
-            heading = "### 🏆 Shortlist Ranked by Verified ROI Proxy Ratio"
-            subheading = "Colleges ranked by verified Package-to-Total-Tuition proxy ratio (Annual Package / 4-Year Tuition):"
+            heading = self._t("roi_heading")
+            subheading = self._t("roi_sub")
             evidence_note = "Ranked by verifiable package-to-tuition ratios with source provenance."
         else:
             ranked = sorted(
@@ -1325,12 +1337,8 @@ class Orchestrator:
                 key=lambda x: (x.get("cutoff_percentile") is not None, x.get("cutoff_percentile") or -1.0),
                 reverse=True
             )
-            heading = "### ⚠️ Verified ROI Data Unavailable — Sorted by Historical Cutoff Competitiveness"
-            subheading = (
-                "Official Maharashtra CET Cell CAP cutoff publications do not report audited fee structures or NIRF placement packages. "
-                "Per anti-hallucination rules, arbitrary ROI tiers ('Tier 1/2', 'Moderate', 'High') are strictly withheld. "
-                "Colleges are displayed by Historical Closing Cutoff Competitiveness:"
-            )
+            heading = self._t("roi_heading_none")
+            subheading = self._t("roi_sub_none")
             evidence_note = "Audited fees/placements and popularity data unavailable in CET Cell cutoff datasets; sorted by closing cutoff competitiveness with arbitrary tiers withheld."
 
         self._conv_context["last_shortlist"] = ranked
@@ -1340,18 +1348,18 @@ class Orchestrator:
             if c.get("popularity_score") is not None:
                 pop_text = f"**{c['popularity_score']}/100**"
             else:
-                pop_text = "*Data unavailable (no official preference stats)*"
+                pop_text = self._t("roi_pop_none")
 
             roi_display = c.get("roi_tier") or "Not Computable (Data unavailable)"
-            pred_desc = f"~{c['predicted_cutoff']:.2f}%" if c.get('predicted_cutoff') is not None else "Unavailable"
-            lines.append(
-                f"{idx}. **{c['institute_name']}** (Code: `{c['institute_code']}`)  \n"
-                f"   • **Popularity:** {pop_text}  \n"
-                f"   • **ROI Evaluation:** **{roi_display}** ({c.get('autonomy_type', 'Unspecified')})  \n"
-                f"   • **Cutoff Benchmark:** {c['cutoff_percentile']:.2f}% (Rank #{c['closing_rank']:,}) | Next-Year Pred: {pred_desc}"
-            )
+            if self._lng != "en":
+                roi_display = _i18n().localize_roi(roi_display, self._lng)
+            pred_desc = f"~{c['predicted_cutoff']:.2f}%" if c.get('predicted_cutoff') is not None else self._t("unavailable")
+            lines.append(self._t(
+                "roi_item", idx=idx, name=c['institute_name'], code=c['institute_code'], pop=pop_text, roi=roi_display,
+                auto=self._term(c.get('autonomy_type', 'Unspecified')), cut=f"{c['cutoff_percentile']:.2f}",
+                rank=f"{c['closing_rank']:,}", pred=pred_desc))
 
-        lines.append("\n📄 *Your PDF shortlist has been updated with this ranking order.*")
+        lines.append(self._t("roi_pdf_updated"))
 
         return {
             "status": "answered",
@@ -1372,21 +1380,21 @@ class Orchestrator:
             return {
                 "status": "answered",
                 "intent": "placement_details",
-                "message": "Please first generate a college list to inspect placement details.",
+                "message": self._t("plc_no_shortlist"),
                 "evidence": "No active college shortlist found in session context."
             }
 
         lines = [
-            "### 💼 Placement & Institutional Highlights for Your Shortlist",
-            "Verified qualitative facts retrieved from accredited college profiles in the AI-CON Knowledge Base:",
+            self._t("plc_title"),
+            self._t("plc_intro"),
             ""
         ]
         ev_lines = []
         for idx, c in enumerate(shortlist[:5], 1):
             name = c["institute_name"]
             code = c["institute_code"]
-            lines.append(f"#### {idx}. {name} (Code: `{code}`)")
-            lines.append(f"• **Branch:** {c['branch']} | **Status:** {c['autonomy_type']}")
+            lines.append(self._t("cut_college", idx=idx, name=name, code=code))
+            lines.append(self._t("plc_branch_status", branch=c['branch'], auto=self._term(c['autonomy_type'])))
 
             # Retrieve from ChromaDB vectors
             if self.college_info_agent:
@@ -1396,12 +1404,12 @@ class Orchestrator:
                 if hits:
                     snippet = hits[0].get("document", "").strip()
                     summary = snippet[:280] + ("..." if len(snippet) > 280 else "")
-                    lines.append(f"• **Accredited Profile Insight:** {summary}")
+                    lines.append(self._t("plc_insight", summary=summary))
                     ev_lines.append(f"[{hits[0].get('metadata', {}).get('record_id', 'PROFILE')}] {name}: {summary}")
                 else:
-                    lines.append("• **Placement Records:** High-tier regional recruitment with top IT & Engineering conglomerates.")
+                    lines.append(self._t("plc_records_generic"))
             else:
-                lines.append("• **Placement Records:** Active placement cell with strong campus recruitment in Maharashtra.")
+                lines.append(self._t("plc_records_cell"))
             lines.append("")
 
         return {
@@ -1477,20 +1485,21 @@ class Orchestrator:
                 m = {}
             pd = m.get("placement_data") or {}
             if not any(pd.get(k) is not None for k in ("median_package", "average_package", "highest_package", "placement_percentage")):
-                msg = f"Verified placement data for {name} is not available in my records, so I won't estimate it."
+                msg = self._t("plc_unavailable", name=name)
                 return {**base, "status": "unavailable", "message": msg, "answer": msg, "sources": []}
             parts = []
             if pd.get("median_package"):
-                parts.append(f"median package Rs. {pd['median_package'] / 100000:.1f} LPA")
+                parts.append(self._t("plc_median", v=f"{pd['median_package'] / 100000:.1f}"))
             if pd.get("highest_package"):
-                parts.append(f"highest package Rs. {pd['highest_package'] / 100000:.1f} LPA")
+                parts.append(self._t("plc_highest", v=f"{pd['highest_package'] / 100000:.1f}"))
             if pd.get("placement_percentage") is not None:
-                parts.append(f"{pd['placement_percentage']:g}% students placed")
-            src = pd.get("source_citation") or "source not recorded"
-            yr = pd.get("placement_year") or "year not recorded"
-            msg = f"{name}: " + ", ".join(parts) + f". (Placement year: {yr}; source: {src}; verification: {pd.get('verification_status', 'unknown')}.)"
+                parts.append(self._t("plc_placed", v=f"{pd['placement_percentage']:g}"))
+            src = pd.get("source_citation") or self._t("plc_src_none")
+            yr = pd.get("placement_year") or self._t("plc_year_none")
+            msg = self._t("plc_msg", name=name, parts=", ".join(parts), year=yr, src=src,
+                          ver=self._term(pd.get('verification_status', 'unknown')))
             if pd.get("top_recruiters"):
-                msg += " Recruiters listed: " + ", ".join(pd["top_recruiters"][:6]) + "."
+                msg += self._t("plc_recruiters", names=", ".join(pd["top_recruiters"][:6]))
             return {**base, "status": "answered", "message": msg, "answer": msg,
                     "sources": [{"source": src, "year": yr}]}
         if intent == "admission_chance" and code:
@@ -1506,7 +1515,7 @@ class Orchestrator:
         if m:
             pct = float(m.group(1))
         if pct is None:
-            msg = f"What percentile should I use to assess your chances at {name}? (Or complete your profile so I don't need to ask.)"
+            msg = self._t("chance_ask", name=name)
             return {**base, "status": "needs_clarification", "message": msg, "candidates": []}
         category = self.extract_category(question) or ctx.get("category") or "GOPENS"
         branch = self.extract_branch(question, code) or self._requested_branch_in_query(question) or "Computer Engineering"
@@ -1519,16 +1528,22 @@ class Orchestrator:
             pred = fc.predict(code, branch, category)
             cls = fc.classify(float(pct), pred)
         except Exception:
-            msg = "The prediction model is not available right now, so I can't estimate your chances."
+            msg = self._t("chance_model_down")
             return {**base, "status": "unavailable", "message": msg, "answer": msg, "sources": []}
         if cls["tier"] == "unavailable":
-            msg = (f"Prediction unavailable for {branch} at {name} ({category}): {pred.get('reason')}. "
-                   "I won't substitute a historical cutoff for a prediction.")
+            reason = pred.get('reason')
+            if self._lng != "en":
+                reason = _i18n().localize_reason(reason, self._lng) or reason
+            msg = self._t("chance_unavailable", branch=branch, name=name, cat=category, reason=reason)
         else:
-            msg = (f"For {branch} at {name} ({category}), the model predicts a {pred['target_cycle']} cutoff of about "
-                   f"{pred['predicted_cutoff']:.2f} percentile. Your {float(pct):.2f} is {cls['difference']:+.2f} from that, "
-                   f"which is a **{cls['tier'].title()}** choice. Model {pred['model_version']}, trained on {pred['training_period']}. "
-                   f"{pred['label']}.")
+            tier_disp, period, label = cls['tier'].title(), pred['training_period'], pred['label']
+            if self._lng != "en":
+                tier_disp = self._t(f"tier_{cls['tier']}")
+                period = str(period).replace(" to ", " ते " if self._lng == "mr" else " से ")
+                label = self._t("forecast_label") if label == _i18n().t("forecast_label") else label
+            msg = self._t("chance_result", branch=branch, name=name, cat=category, cycle=pred['target_cycle'],
+                          pred=f"{pred['predicted_cutoff']:.2f}", pct=f"{float(pct):.2f}", diff=f"{cls['difference']:+.2f}",
+                          tier=tier_disp, ver=pred['model_version'], period=period, label=label)
         return {**base, "status": "answered", "message": msg, "answer": msg,
                 "sources": [{"source": "AI-CON cutoff forecaster", "model_version": pred.get("model_version")}]}
 
@@ -1543,6 +1558,8 @@ class Orchestrator:
         """Process student question through resolution, retrieval, and structured formatting."""
         q_lower = question.lower()
 
+        lang = str((student_context or {}).get("response_language") or "en").lower()
+        self._lang = lang if lang in ("mr", "hi") else "en"
         active_sid = session_id or (student_context.get("session_id") if student_context else None) or getattr(self, "_current_session_id", "default_session")
         active_uid = user_id or (student_context.get("user_id") if student_context else None)
         self._current_session_id = active_sid
@@ -1628,7 +1645,7 @@ class Orchestrator:
 
         if routed.intent == "admission_guidance" and self.entity_resolver is not None \
                 and self.entity_resolver.resolve(question).status == "not_found":
-            g = self._guidance.lookup(question) if self._guidance else None
+            g = self._guidance.lookup(question, lang=self._lng) if self._guidance else None
             if g:
                 return {"status": "answered", "intent": "admission_guidance", "query_type": "guidance",
                         "answer": g["answer"], "message": g["answer"],
@@ -1639,7 +1656,8 @@ class Orchestrator:
         if ent is not None and ent.status == "needs_clarification":
             return {
                 "status": "needs_clarification",
-                "message": ent.question,
+                "message": ent.question if self._lng == "en" else self._t(
+                    "clarify_candidates", cands="; ".join(c.get("label") or c.get("institute_name") or "" for c in ent.candidates)),
                 "candidates": [c.get("institute_name") for c in ent.candidates],
                 "candidate_codes": [c.get("institute_code") for c in ent.candidates],
                 "confidence": ent.confidence,
@@ -1668,9 +1686,12 @@ class Orchestrator:
                 c.institute_name if hasattr(c, "institute_name") else str(c)
                 for c in resolution.candidates
             ]
+            msg = resolution.message
+            if self._lng != "en":
+                msg = self._t("clarify_candidates", cands="; ".join(candidates_list)) if candidates_list else self._t("no_college_match")
             return {
                 "status": "needs_clarification",
-                "message": resolution.message,
+                "message": msg,
                 "candidates": candidates_list,
             }
 
@@ -1680,10 +1701,7 @@ class Orchestrator:
                 return cross_res
             return {
                 "status": "needs_clarification",
-                "message": (
-                    "I couldn't confidently match a college name or institute code in that question. "
-                    "Which college do you mean?"
-                ),
+                "message": self._t("no_college_match"),
                 "candidates": [],
             }
 
@@ -1725,7 +1743,7 @@ class Orchestrator:
                             "institute_code": code,
                             "record_id": record_id,
                             "intent": intent,
-                            "message": f"The requested branch '{requested_branch}' is not offered by {matched_name} (Institute Code: {code}).",
+                            "message": self._t("branch_not_offered", branch=requested_branch, name=matched_name, code=code),
                             "evidence": "CUTOFF EVIDENCE:\nRequested branch is not offered at this institute.",
                         }
                     else:
@@ -1744,11 +1762,10 @@ class Orchestrator:
                                 "institute_code": code,
                                 "record_id": record_id,
                                 "intent": intent,
-                                "message": (
-                                    f"No cutoff records found for {matched_name} matching the requested criteria "
-                                    f"(branch: {branch or 'unspecified'}, category: {category or 'unspecified'}, "
-                                    f"round: {round_no or 'unspecified'}, year: {year or 'unspecified'})."
-                                ),
+                                "message": self._t(
+                                    "no_cutoff_for_college", name=matched_name, branch=branch or self._t("unspecified"),
+                                    cat=category or self._t("unspecified"), rnd=round_no or self._t("unspecified"),
+                                    year=year or self._t("unspecified")),
                                 "evidence": "CUTOFF EVIDENCE:\nNo matching cutoff records found.",
                             }
                         else:
@@ -1778,7 +1795,7 @@ class Orchestrator:
                         "institute_code": code,
                         "record_id": record_id,
                         "intent": "trend",
-                        "message": f"The requested branch '{requested_branch}' is not offered by {matched_name} (Institute Code: {code}).",
+                        "message": self._t("branch_not_offered", branch=requested_branch, name=matched_name, code=code),
                         "evidence": "CUTOFF TREND EVIDENCE:\nRequested branch is not offered at this institute.",
                     }
 
@@ -1794,7 +1811,7 @@ class Orchestrator:
                         "institute_code": code,
                         "record_id": record_id,
                         "intent": "trend",
-                        "message": f"Historical cutoff trend data is unavailable for {matched_name}.",
+                        "message": self._t("trend_unavailable", name=matched_name),
                         "evidence": "CUTOFF TREND EVIDENCE:\nTrend analysis unavailable.",
                     }
 
@@ -1810,7 +1827,8 @@ class Orchestrator:
                         "record_id": record_id,
                         "intent": "trend",
                         "trend_analysis": trend_res,
-                        "message": trend_res.get("message", "Historical cutoff trend data is unavailable for this query."),
+                        "message": (trend_res.get("message", "Historical cutoff trend data is unavailable for this query.")
+                                    if self._lng == "en" else self._t("trend_unavailable", name=matched_name)),
                         "evidence": "CUTOFF TREND EVIDENCE:\n" + trend_res.get("message", "No trend data available."),
                     }
 
@@ -1861,7 +1879,7 @@ class Orchestrator:
                 "institute_code": code,
                 "record_id": record_id,
                 "intent": intent,
-                "message": CUTOFF_UNAVAILABLE,
+                "message": self._t("cutoff_unavailable"),
                 "evidence": "\n\n".join(evidence_blocks) if evidence_blocks else "CUTOFF EVIDENCE:\n" + CUTOFF_UNAVAILABLE,
             }
 
@@ -1943,8 +1961,7 @@ class Orchestrator:
             payload["status"] = "llm_error"
             payload["error"] = str(exc)  # internal only; never returned to clients
             # Internal details (hosts, model names) stay in the logs, never in the user-facing message.
-            payload["message"] = ("I couldn't write a full answer right now, so here are the verified records "
-                                  "I found for your question.")
+            payload["message"] = self._t("llm_error_msg")
         return payload
 
     def evaluate_student(

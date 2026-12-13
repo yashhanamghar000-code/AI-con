@@ -14,6 +14,7 @@ export type Prediction = {
   difference?: number | null;
   tier_reason?: string | null;
   label?: string | null;
+  chance_percent?: number | null;
 };
 export type DocStatus = 'done' | 'pending' | 'conditional' | 'notNeeded';
 
@@ -21,6 +22,7 @@ export type UserRecord = {
   id: string;
   name: string;
   email: string;
+  role?: 'student' | 'parent' | 'counselor' | 'admin' | string;
 };
 
 export type StudentProfile = {
@@ -74,7 +76,11 @@ export type CollegeItem = {
   popularity_score?: number | null;
   roi_tier?: string | null;
   roi_ratio?: number | null;
+  chance_percent?: number | null;
+  chance_band?: ChanceBand;
 };
+
+export type ChanceBand = 'safe' | 'target' | 'dream' | 'unknown';
 
 export type StructuredAnswer = {
   format_version: string;
@@ -492,6 +498,8 @@ export function normalizeCollegeItem(r: Record<string, unknown>, userPct: number
     popularity_score: n(['popularity_score']),
     roi_tier: s(['roi_tier']) || null,
     roi_ratio: n(['roi_ratio']),
+    chance_percent: n(['chance_percent']),
+    chance_band: (['safe', 'target', 'dream'].includes(String(r.chance_band)) ? r.chance_band : 'unknown') as ChanceBand,
   };
 }
 
@@ -606,6 +614,104 @@ export type JourneyFeed = {
   source_policy: string;
 };
 
+/* ---------------------------------------------------------- admission + growth */
+export type Check = { id: string; status: 'ok' | 'warn' | 'fail'; message: string };
+export type OptionChoice = {
+  institute_code: string;
+  institute_name?: string;
+  branch: string;
+  choice_code?: string | null;
+  district?: string | null;
+  category?: string | null;
+  preference_no?: number;
+  predicted_cutoff?: number | null;
+  closing_percentile?: number | null;
+  chance?: number | null;
+  band?: ChanceBand;
+};
+export type OptionAudit = {
+  overall: 'ok' | 'warn' | 'fail';
+  checks: Check[];
+  bands: Record<ChanceBand, number>;
+  choices: OptionChoice[];
+  disclaimer: string;
+};
+export type OptionForm = { choices: OptionChoice[]; updated_at?: string | null; audit: OptionAudit | null; saved?: boolean };
+export type AllotmentInput = {
+  cap_round: number;
+  allotted: boolean;
+  institute_name?: string;
+  institute_code?: string;
+  branch?: string;
+  choice_code?: string;
+  preference_no?: number | null;
+  last_round?: boolean;
+  language?: string;
+};
+export type AllotmentAdvice = {
+  decision: 'AUTO_FREEZE' | 'FREEZE' | 'FLOAT' | 'SLIDE' | 'NOT_ALLOTTED';
+  title: string;
+  explanation: string;
+  steps: string[];
+  preference_no?: number | null;
+  higher_choices: { preference_no: number; institute_name?: string; branch: string; chance?: number | null }[];
+  disclaimer: string;
+};
+export type AllotmentRecord = { id: string; cap_round: number; allotment: AllotmentInput; decision?: string; created_at: string };
+export type CollegeExtras = {
+  institute_code: string;
+  website: string | null;
+  phone: string | null;
+  email: string | null;
+  taluka: string | null;
+  district: string | null;
+  hostel_documents: { title: string; url: string }[];
+  home_district: string | null;
+  distance_km: number | null;
+};
+export type AppNotification = { id: number; event_id: string; kind: string; message: string; created_at: string; read_at: string | null };
+export type StudentSummary = {
+  student_id: string;
+  name: string;
+  email?: string;
+  joined_at?: string;
+  last_login_at?: string | null;
+  plan: { active: boolean; expires_at?: string | null; plan_name?: string | null };
+  profile: { percentile: number | null; category: string | null; branches: string[]; locations: string[]; district?: string | null };
+  option_form: { count: number; updated_at: string | null; top: { institute_name?: string; branch?: string }[] };
+  aptitude: { taken_at: string | null; top_branches: { name: string; fit?: number }[] };
+  practice: { score: number; max_score: number; taken_at: string; percent?: number }[];
+  allotments: { cap_round: number; institute_name?: string; branch?: string; decision?: string; created_at: string }[];
+  checklist: { done: number; total: number };
+  documents: { filename: string; doc_type?: string; created_at: string }[];
+  notes?: CounsellorNote[];
+  counsellor_notes?: CounsellorNote[];
+  recent_chat?: { role: string; content: string; created_at?: string }[];
+};
+export type CounsellorNote = { id: string; note: string; shared: boolean; created_at: string; author?: string | null };
+export type StaffStudent = {
+  student_id: string;
+  name: string;
+  email: string;
+  joined_at: string;
+  last_login_at?: string | null;
+  percentile?: number | null;
+  category?: string | null;
+  plan_active: boolean;
+};
+export type Insights = {
+  days: number;
+  popular_questions: { question: string; count: number }[];
+  questions_asked: number;
+  signups_by_day: { date: string; count: number }[];
+  signups: number;
+  active_subscriptions: number;
+  total_users: number;
+  payments?: { orders: number; amount_paise: number; by_plan: Record<string, { orders: number; amount_paise: number }>; includes_test_payments: boolean };
+};
+export type ReferralSummary = { code: string; link: string; invited: number; rewarded: number; reward_days: number };
+export type WhatsAppStatus = { enabled: boolean; linked: boolean; phone: string | null; linked_at: string | null; display_number: string | null };
+
 export const api = {
   baseUrl: API_BASE,
 
@@ -620,7 +726,7 @@ export const api = {
     return req(`/api/journey/checklist/${encodeURIComponent(key)}`, { method: 'PUT', body: JSON.stringify({ done }) });
   },
 
-  async register(body: { name: string; email: string; password: string; consent?: boolean }) {
+  async register(body: { name: string; email: string; password: string; consent?: boolean; referral_code?: string }) {
     return req<AuthResult>('/api/auth/register', {
       method: 'POST',
       body: JSON.stringify({ consent: true, ...body }),
@@ -925,5 +1031,93 @@ export const api = {
   /** The student's own college-list report, in their language. */
   async downloadReport(language: string) {
     return api.downloadPdf(`/api/reports/college-list?language=${encodeURIComponent(language)}`, 'Neev_College_Report.pdf');
+  },
+  /* admission tools */
+  optionForm(language: string) {
+    return req<OptionForm>(`/api/admission/option-form?language=${encodeURIComponent(language)}`);
+  },
+  saveOptionForm(choices: OptionChoice[], language: string) {
+    return req<OptionForm>('/api/admission/option-form', { method: 'PUT', body: JSON.stringify({ choices, language }) });
+  },
+  buildOptionForm(language: string) {
+    return req<OptionForm>(`/api/admission/option-form/build?language=${encodeURIComponent(language)}`, { method: 'POST', timeoutMs: 60000 });
+  },
+  async checkOptionForm(choices: OptionChoice[], language: string) {
+    return (await req<{ audit: OptionAudit }>('/api/admission/option-form/check', { method: 'POST', body: JSON.stringify({ choices, language }), timeoutMs: 45000 })).audit;
+  },
+  async addToOptionForm(c: OptionChoice, language: string): Promise<'added' | 'already'> {
+    const form = await api.optionForm(language);
+    const same = (x: OptionChoice) => x.institute_code === c.institute_code && x.branch.toLowerCase() === c.branch.toLowerCase();
+    if (form.choices.some(same)) return 'already';
+    await api.saveOptionForm([...form.choices, c], language);
+    return 'added';
+  },
+  downloadOptionFormCsv() {
+    return api.downloadPdf('/api/admission/option-form/export.csv', 'Neev_Option_Form.csv');
+  },
+  async recordAllotment(body: AllotmentInput) {
+    return req<{ id: string; allotment: AllotmentInput; advice: AllotmentAdvice }>('/api/admission/allotment', { method: 'POST', body: JSON.stringify(body) });
+  },
+  allotments() {
+    return req<{ history: AllotmentRecord[]; prefill: Partial<AllotmentInput> | null }>('/api/admission/allotment');
+  },
+  async collegeExtras(code: string, district?: string) {
+    const q = district ? `?district=${encodeURIComponent(district)}` : '';
+    return (await req<{ extras: CollegeExtras }>(`/api/admission/colleges/${encodeURIComponent(code)}/extras${q}`)).extras;
+  },
+  async notifications() {
+    return (await req<{ notifications: AppNotification[] }>('/api/journey/notifications')).notifications || [];
+  },
+  markNotificationRead(id: number) {
+    return req(`/api/journey/notifications/${id}/read`, { method: 'POST' });
+  },
+
+  /* family, referrals, WhatsApp */
+  familyInvite() {
+    return req<{ code: string; expires_at: string; link: string }>('/api/family/invite', { method: 'POST' });
+  },
+  async familyParents() {
+    return (await req<{ parents: { parent_id: string; name: string; email: string; linked_at: string }[] }>('/api/family/parents')).parents;
+  },
+  familyUnlink(parentId: string) {
+    return req(`/api/family/parents/${encodeURIComponent(parentId)}`, { method: 'DELETE' });
+  },
+  familyLink(code: string) {
+    return req<{ student_id: string; name?: string }>('/api/family/link', { method: 'POST', body: JSON.stringify({ code }) });
+  },
+  async familyChildren() {
+    return (await req<{ children: { student_id: string; name: string; linked_at: string }[] }>('/api/family/children')).children;
+  },
+  async familyChild(id: string) {
+    return (await req<{ student: StudentSummary }>(`/api/family/children/${encodeURIComponent(id)}`)).student;
+  },
+  familyReport(id: string, language: string) {
+    return api.downloadPdf(`/api/family/children/${encodeURIComponent(id)}/report?language=${encodeURIComponent(language)}`, 'Neev_College_Report.pdf');
+  },
+  referrals() {
+    return req<ReferralSummary>('/api/referrals/me');
+  },
+  whatsappStatus() {
+    return req<WhatsAppStatus>('/api/whatsapp/status');
+  },
+  whatsappLinkCode() {
+    return req<{ code: string; expires_at: string; message: string; display_number: string | null }>('/api/whatsapp/link-code', { method: 'POST' });
+  },
+  whatsappUnlink() {
+    return req('/api/whatsapp/link', { method: 'DELETE' });
+  },
+
+  /* counsellor / admin */
+  staffStudents(q: string, offset = 0) {
+    return req<{ students: StaffStudent[]; total: number }>(`/api/counsellor/students?q=${encodeURIComponent(q)}&offset=${offset}`);
+  },
+  async staffStudent(id: string) {
+    return (await req<{ student: StudentSummary }>(`/api/counsellor/students/${encodeURIComponent(id)}`)).student;
+  },
+  staffAddNote(id: string, note: string, shared: boolean) {
+    return req(`/api/counsellor/students/${encodeURIComponent(id)}/notes`, { method: 'POST', body: JSON.stringify({ note, shared }) });
+  },
+  staffInsights(days = 30) {
+    return req<Insights>(`/api/counsellor/insights?days=${days}`);
   },
 };

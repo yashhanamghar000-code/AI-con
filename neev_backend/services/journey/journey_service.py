@@ -90,9 +90,17 @@ def _content_hash(ev: Dict[str, Any]) -> str:
 
 
 class JourneyService:
-    def __init__(self, db):
+    def __init__(self, db, push=None):
         self.db = db
         self.ph = db.ph
+        self._push = push
+
+    @property
+    def push(self):
+        if self._push is None:
+            from neev_backend.services.alerts.push_service import PushService
+            self._push = PushService(self.db)
+        return self._push
 
     # ------------------------------------------------------------------ events
     def upsert_event(self, *, cycle_year: str, title: str, source_url: str, event_type: Optional[str] = None,
@@ -125,6 +133,9 @@ class JourneyService:
                 (ev["event_id"], cycle_year, etype, ev["title"], ev["description"], source_url, scheduled_start,
                  scheduled_end, actual_date, status, ev["content_hash"], 1, now, now, now))
             self._snapshot(ev["event_id"], 1, ev, now)
+            when = scheduled_start or scheduled_end or actual_date
+            if not when or when >= now[:10]:  # announce upcoming events, not back-filled history
+                self._notify_all(ev["event_id"], "event_new", f"New: {ev['title']}", f"{ev['event_id']}:new")
             return {"event_id": ev["event_id"], "change": "created", "revision": 1}
         if existing["content_hash"] == ev["content_hash"]:  # unchanged -> just refresh the verification time
             self.db._execute(f"UPDATE journey_events SET last_verified_at = {ph} WHERE event_id = {ph}",
@@ -239,19 +250,46 @@ class JourneyService:
     # ------------------------------------------------------------ notifications
     def _notify_followers(self, event_id: str, revision: int, message: str) -> None:
         """One row per (user, event, revision). The UNIQUE dedupe_key makes re-runs and retries idempotent."""
-        users = self.db._fetchall("SELECT DISTINCT user_id FROM student_profiles", ())
-        for u in users:
-            self.notify(u["user_id"], event_id, "event_revised", message, f"{u['user_id']}:{event_id}:r{revision}")
+        self._notify_all(event_id, "event_revised", message, f"{event_id}:r{revision}")
 
-    def notify(self, user_id: str, event_id: str, kind: str, message: str, dedupe_key: str) -> bool:
+    def _notify_all(self, event_id: str, kind: str, message: str, dedupe_suffix: str) -> int:
+        users = self.db._fetchall("SELECT DISTINCT user_id FROM student_profiles", ())
+        fresh = [u["user_id"] for u in users
+                 if self.notify(u["user_id"], event_id, kind, message, f"{u['user_id']}:{dedupe_suffix}", push=False)]
+        if fresh:
+            self.push.send(fresh, "Neev AI · CAP update", message, {"event_id": event_id, "kind": kind})
+        return len(fresh)
+
+    def notify(self, user_id: str, event_id: str, kind: str, message: str, dedupe_key: str, push: bool = True) -> bool:
         try:
             self.db._execute(
                 f"INSERT INTO journey_notifications (user_id, event_id, kind, message, dedupe_key, created_at) "
                 f"VALUES ({self.ph}, {self.ph}, {self.ph}, {self.ph}, {self.ph}, {self.ph})",
                 (user_id, event_id, kind, message[:300], dedupe_key, _now()))
-            return True
         except Exception:  # unique violation => already notified
             return False
+        if push:
+            self.push.send([user_id], "Neev AI", message, {"event_id": event_id, "kind": kind})
+        return True
+
+    def send_deadline_reminders(self, today: Optional[str] = None, days_ahead: int = 2) -> int:
+        """Remind everyone about CAP events starting or closing within `days_ahead` days (once per event and date)."""
+        from datetime import date, timedelta
+        start = date.fromisoformat(today) if today else datetime.now(timezone.utc).date()
+        end = (start + timedelta(days=days_ahead)).isoformat()
+        first = start.isoformat()
+        ph = self.ph
+        rows = self.db._fetchall(
+            f"SELECT event_id, title, scheduled_start, scheduled_end FROM journey_events WHERE status NOT IN ('cancelled', 'completed') "
+            f"AND ((scheduled_end >= {ph} AND scheduled_end <= {ph}) OR (scheduled_start >= {ph} AND scheduled_start <= {ph}))",
+            (first, end, first, end))
+        sent = 0
+        for r in rows:
+            closing = r.get("scheduled_end") and first <= r["scheduled_end"] <= end
+            when = r["scheduled_end"] if closing else r["scheduled_start"]
+            prefix = "Closes" if closing else "Starts"
+            sent += self._notify_all(r["event_id"], "deadline", f"{prefix} {when}: {r['title']}", f"{r['event_id']}:remind:{when}")
+        return sent
 
     def notifications(self, user_id: str, unread_only: bool = False) -> List[Dict[str, Any]]:
         extra = " AND read_at IS NULL" if unread_only else ""

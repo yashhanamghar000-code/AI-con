@@ -4,6 +4,7 @@ import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Theme, tierColors, type Tier } from '@/constants/Theme';
+import { ChanceBadge } from '@/components/Admission';
 import { api, normalizeCollegeItem, type CollegeItem } from '@/lib/api';
 import { ConnectionBanner } from '@/components/ConnectionBanner';
 import { useLanguage } from '@/lib/i18n';
@@ -130,6 +131,7 @@ export default function MobileCollegesScreen() {
                     <View style={[styles.badge, { backgroundColor: tc.bg }]}>
                       <Text style={[styles.badgeText, { color: tc.fg }]}>{tierLabel(c.tier)}</Text>
                     </View>
+                    <ChanceBadge chance={c.chance_percent} band={c.chance_band} compact />
                     <Text style={styles.codeBadge}>{c.institute_code}</Text>
                     {c.choice_code && <Text style={styles.choiceBadge}>CAP {c.choice_code}</Text>}
                   </View>

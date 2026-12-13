@@ -70,6 +70,10 @@ function RootStack() {
       <Stack.Screen name="tools/aptitude" options={{ title: t('apt.title') }} />
       <Stack.Screen name="tools/branches" options={{ title: t('br.title') }} />
       <Stack.Screen name="tools/practice" options={{ title: t('pr.title') }} />
+      <Stack.Screen name="tools/option-form" options={{ title: t('of.title') }} />
+      <Stack.Screen name="tools/allotment" options={{ title: t('al.title') }} />
+      <Stack.Screen name="notifications" options={{ title: t('nt.title') }} />
+      <Stack.Screen name="family" options={{ title: t('fam.title') }} />
     </Stack>
   );
 }

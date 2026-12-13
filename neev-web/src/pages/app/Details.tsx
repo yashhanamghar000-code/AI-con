@@ -4,6 +4,7 @@ import { Page, TopBar } from '@/components/app/Shell';
 import { Button } from '@/components/ui/Button';
 import { Icon } from '@/components/ui/Icon';
 import { IconButton, TierBadge } from '@/components/ui/atoms';
+import { AddToFormButton, ChanceBadge, CollegeExtrasCard } from '@/components/app/AdmissionWidgets';
 import { useStudent } from '@/lib/StudentContext';
 import { api, mapRawTier, type Tier } from '@/lib/api';
 
@@ -207,6 +208,8 @@ export function CollegeDetails() {
           </section>
         </div>
 
+        <CollegeExtrasCard code={detail.institute_code} district={detail.district} />
+
         {/* All Branches */}
         <section className="overflow-hidden rounded-lg border border-line bg-white">
           <div className="border-b border-paper-2 px-5 py-4">
@@ -244,7 +247,11 @@ export function CollegeDetails() {
                     </p>
                     <p className="text-body-xs italic text-muted">AI-CON Model Prediction — Not an Official CAP Cutoff</p>
                   </div>
-                  <TierBadge tier={tier} />
+                  <div className="flex flex-col items-end gap-2">
+                    <TierBadge tier={tier} />
+                    <ChanceBadge chance={b.prediction?.chance_percent} />
+                    <AddToFormButton c={{ institute_code: detail.institute_code, institute_name: detail.institute_name, branch: b.branch, choice_code: b.choice_code || null, district: detail.district || null }} />
+                  </div>
                 </div>
               );
             })}
@@ -336,6 +343,7 @@ export function Compare() {
                         ? `${c.closing_percentile.toFixed(2)}% (#${c.closing_rank ?? 'N/A'})`
                         : 'Unavailable',
                   ],
+                  ['Your chance', (c: Record<string, unknown>) => (typeof c.chance_percent === 'number' ? `${c.chance_percent}%` : '—')],
                   ['Autonomy', (c: Record<string, unknown>) => String(c.autonomy_type || 'Affiliated')],
                   ['NAAC', (c: Record<string, unknown>) => String(c.naac_grade || 'Unpublished')],
                   ['Annual FRA Fee', (c: Record<string, unknown>) => fmtMoney(c.annual_fee as number | null)],

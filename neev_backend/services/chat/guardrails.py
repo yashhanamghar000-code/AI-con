@@ -527,7 +527,7 @@ def ungrounded_figures(answer: str, evidence: str, extra_allowed: Optional[set] 
 
 
 def check_output(text: str, *, evidence: str = "", question: str = "", llm_generated: bool = False,
-                 known_figures: Optional[set] = None) -> OutputVerdict:
+                 known_figures: Optional[set] = None, language: str = "en") -> OutputVerdict:
     out = text or ""
     flags: List[str] = []
     low = out.lower()
@@ -560,7 +560,11 @@ def check_output(text: str, *, evidence: str = "", question: str = "", llm_gener
         flags.append("pii_redacted")
 
     if len(out) > MAX_OUTPUT_CHARS:
-        out = out[:MAX_OUTPUT_CHARS].rstrip() + "\n\n*…answer truncated.*"
+        note = "*…answer truncated.*"
+        if language in ("mr", "hi"):
+            from neev_backend.services.chat import i18n
+            note = i18n.t("answer_truncated", language)
+        out = out[:MAX_OUTPUT_CHARS].rstrip() + "\n\n" + note
         flags.append("truncated")
 
     for f in sorted(set(flags)):

@@ -76,6 +76,10 @@ class CutoffService:
                                    "tier_reason": cls["tier_reason"]})
         item["predicted_cutoff"] = pred.get("predicted_cutoff")
         item["tier"] = cls["tier"]
+        from neev_backend.services.admission.chance import chance_band, chance_percent
+        item["chance_percent"] = chance_percent(percentile, pred)
+        item["chance_band"] = chance_band(item["chance_percent"])
+        item["prediction"]["chance_percent"] = item["chance_percent"]
         return item
 
     @staticmethod

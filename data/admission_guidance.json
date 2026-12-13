@@ -3,11 +3,24 @@
     "source": "Maharashtra State CET Cell (cetcell.mahacet.org) — CAP information booklet and notices",
     "source_url": "https://cetcell.mahacet.org/",
     "note": "General process guidance only. This file contains NO dates, fees or seat numbers; those change every year and must be verified on the official portal.",
-    "last_reviewed": "2026-12-09"
+    "last_reviewed": "2026-12-09",
+    "footer_i18n": {
+      "mr": "तारखा, शुल्क आणि जागांचा तपशील दरवर्षी बदलतो; ते मी इथे देत नाही. चालू वेळापत्रकासाठी अधिकृत पोर्टल पाहा: {url}",
+      "hi": "तारीख़ें, फ़ीस और सीट मैट्रिक्स हर साल बदलते हैं; मैं उन्हें यहाँ नहीं बताता। मौजूदा शेड्यूल के लिए आधिकारिक पोर्टल देखें: {url}"
+    }
   },
   "topics": {
     "cap_process": {
-      "keywords": ["cap process", "cap round", "centralized admission", "centralised admission", "how does cap", "admission process", "counselling process", "counseling process"],
+      "keywords": [
+        "cap process",
+        "cap round",
+        "centralized admission",
+        "centralised admission",
+        "how does cap",
+        "admission process",
+        "counselling process",
+        "counseling process"
+      ],
       "title": "Centralised Admission Process (CAP) — overview",
       "steps": [
         "Appear for MHT-CET (and JEE Main if you want All-India seats) and obtain your percentile.",
@@ -17,10 +30,42 @@
         "Fill the Option Form: list institute + branch choice codes in order of preference.",
         "Check the seat allotment for each CAP round and respond as the allotment letter instructs (freeze, float, slide, or betterment where the rules offer it).",
         "Report to the allotted college within the notified window to confirm admission; later rounds consider the remaining seats."
-      ]
+      ],
+      "i18n": {
+        "mr": {
+          "title": "केंद्रीभूत प्रवेश प्रक्रिया (CAP) — आढावा",
+          "steps": [
+            "MHT-CET (आणि अखिल भारतीय जागांसाठी हवे असल्यास JEE Main) परीक्षा द्या आणि तुमचे पर्सेंटाइल मिळवा.",
+            "अधिकृत प्रवेश पोर्टलवर नोंदणी करा आणि अर्ज भरा.",
+            "कागदपत्रे अपलोड करा आणि सुविधा केंद्रावर (जाहीर केल्याप्रमाणे ई-छाननी किंवा प्रत्यक्ष) त्यांची पडताळणी करून घ्या.",
+            "तात्पुरती आणि अंतिम गुणवत्ता यादी तपासा आणि तक्रार कालावधीत चुका दुरुस्त करून घ्या.",
+            "ऑप्शन फॉर्म भरा: संस्था + शाखेचे चॉइस कोड पसंतीक्रमाने लिहा.",
+            "प्रत्येक CAP फेरीचे जागा वाटप तपासा आणि वाटप पत्रातील सूचनेनुसार प्रतिसाद द्या (नियमांनुसार फ्रीझ, फ्लोट, स्लाइड किंवा बेटरमेंट).",
+            "प्रवेश निश्चित करण्यासाठी जाहीर मुदतीत वाटप झालेल्या कॉलेजमध्ये हजर व्हा; पुढील फेऱ्यांमध्ये उरलेल्या जागांचा विचार होतो."
+          ]
+        },
+        "hi": {
+          "title": "केंद्रीकृत प्रवेश प्रक्रिया (CAP) — सारांश",
+          "steps": [
+            "MHT-CET (और अखिल भारतीय सीटों के लिए चाहें तो JEE Main) परीक्षा दें और अपना पर्सेंटाइल प्राप्त करें।",
+            "आधिकारिक प्रवेश पोर्टल पर रजिस्टर करें और आवेदन फ़ॉर्म भरें।",
+            "दस्तावेज़ अपलोड करें और सुविधा केंद्र पर (घोषणा के अनुसार ई-जाँच या प्रत्यक्ष) उनका सत्यापन कराएँ।",
+            "अस्थायी और अंतिम मेरिट सूची देखें और शिकायत अवधि में गलतियाँ ठीक कराएँ।",
+            "ऑप्शन फ़ॉर्म भरें: संस्थान + ब्रांच के चॉइस कोड पसंद के क्रम में लिखें।",
+            "हर CAP राउंड का सीट आवंटन देखें और आवंटन पत्र के निर्देश के अनुसार जवाब दें (नियमों के अनुसार फ्रीज़, फ्लोट, स्लाइड या बेटरमेंट)।",
+            "एडमिशन पक्का करने के लिए घोषित समय में आवंटित कॉलेज में रिपोर्ट करें; अगले राउंड में बची हुई सीटों पर विचार होता है।"
+          ]
+        }
+      }
     },
     "documents": {
-      "keywords": ["document", "documents required", "certificate", "what papers", "checklist"],
+      "keywords": [
+        "document",
+        "documents required",
+        "certificate",
+        "what papers",
+        "checklist"
+      ],
       "title": "Documents commonly required",
       "steps": [
         "MHT-CET / JEE Main scorecard and admit card",
@@ -30,10 +75,42 @@
         "Income certificate (for TFWS or fee-waiver schemes, as applicable)",
         "Aadhaar and passport-size photographs"
       ],
-      "caveat": "The exact list and the accepted formats are published in the official information booklet for the year; verify against it."
+      "caveat": "The exact list and the accepted formats are published in the official information booklet for the year; verify against it.",
+      "i18n": {
+        "mr": {
+          "title": "सामान्यतः लागणारी कागदपत्रे",
+          "steps": [
+            "MHT-CET / JEE Main गुणपत्रक आणि प्रवेशपत्र",
+            "इयत्ता 10 वी आणि 12 वीची गुणपत्रके आणि उत्तीर्ण प्रमाणपत्रे",
+            "शाळा सोडल्याचा दाखला / बदली प्रमाणपत्र आणि अधिवास (डोमिसाइल) / राष्ट्रीयत्व प्रमाणपत्र",
+            "जात प्रमाणपत्र आणि जात वैधता प्रमाणपत्र, नॉन-क्रिमीलेयर प्रमाणपत्र (राखीव प्रवर्गांसाठी, लागू असल्यास)",
+            "उत्पन्नाचा दाखला (TFWS किंवा शुल्क माफी योजनांसाठी, लागू असल्यास)",
+            "आधार कार्ड आणि पासपोर्ट आकाराचे फोटो"
+          ],
+          "caveat": "नेमकी यादी आणि स्वीकार्य स्वरूप त्या वर्षाच्या अधिकृत माहिती पुस्तिकेत प्रसिद्ध होतात; त्यानुसार खात्री करा."
+        },
+        "hi": {
+          "title": "आम तौर पर ज़रूरी दस्तावेज़",
+          "steps": [
+            "MHT-CET / JEE Main स्कोरकार्ड और एडमिट कार्ड",
+            "कक्षा 10 और कक्षा 12 की मार्कशीट और उत्तीर्ण प्रमाणपत्र",
+            "स्कूल लीविंग / ट्रांसफ़र सर्टिफ़िकेट और डोमिसाइल (अधिवास) / राष्ट्रीयता प्रमाणपत्र",
+            "जाति प्रमाणपत्र और जाति वैधता प्रमाणपत्र, नॉन-क्रीमी लेयर प्रमाणपत्र (आरक्षित कैटेगरी के लिए, लागू होने पर)",
+            "आय प्रमाणपत्र (TFWS या फ़ीस माफ़ी योजनाओं के लिए, लागू होने पर)",
+            "आधार कार्ड और पासपोर्ट साइज़ फ़ोटो"
+          ],
+          "caveat": "सही सूची और स्वीकार्य फ़ॉर्मेट उस साल की आधिकारिक सूचना पुस्तिका में प्रकाशित होते हैं; उसी से मिलान करें।"
+        }
+      }
     },
     "option_form": {
-      "keywords": ["option form", "choice code", "preference list", "how many options", "fill options"],
+      "keywords": [
+        "option form",
+        "choice code",
+        "preference list",
+        "how many options",
+        "fill options"
+      ],
       "title": "Filling the Option Form",
       "steps": [
         "Each choice is a unique choice code (institute + branch). Use the code, not the name.",
@@ -41,17 +118,68 @@
         "List aspirational (Reach), realistic (Target) and safer (Safety) choices, with the options you really want at the top.",
         "Do not add a choice you would not be willing to take; allotment can be binding depending on the round rules.",
         "You can usually revise the list before the round closes; the last saved list is used."
-      ]
+      ],
+      "i18n": {
+        "mr": {
+          "title": "ऑप्शन फॉर्म भरणे",
+          "steps": [
+            "प्रत्येक पर्यायाचा एक स्वतंत्र चॉइस कोड असतो (संस्था + शाखा). नाव नव्हे, कोड वापरा.",
+            "क्रम महत्त्वाचा आहे: तुम्ही पात्र असाल आणि जागा उपलब्ध असेल असा यादीतील पहिला पर्याय तुम्हाला मिळतो.",
+            "महत्त्वाकांक्षी (रीच), वास्तववादी (टार्गेट) आणि सुरक्षित (सेफ) पर्याय लिहा; जे पर्याय खरोखर हवे आहेत ते सर्वात वर ठेवा.",
+            "जो पर्याय घ्यायची तयारी नाही तो जोडू नका; फेरीच्या नियमांनुसार वाटप बंधनकारक असू शकते.",
+            "फेरी बंद होण्याआधी सहसा यादी बदलता येते; शेवटची जतन केलेली यादी वापरली जाते."
+          ]
+        },
+        "hi": {
+          "title": "ऑप्शन फ़ॉर्म भरना",
+          "steps": [
+            "हर विकल्प का एक अलग चॉइस कोड होता है (संस्थान + ब्रांच)। नाम नहीं, कोड इस्तेमाल करें।",
+            "क्रम मायने रखता है: आपकी सूची का वह पहला विकल्प मिलता है जिसके लिए आप पात्र हैं और सीट उपलब्ध है।",
+            "महत्वाकांक्षी (रीच), यथार्थवादी (टारगेट) और सुरक्षित (सेफ) विकल्प लिखें; जो विकल्प सच में चाहिए उन्हें सबसे ऊपर रखें।",
+            "जो विकल्प लेने को तैयार नहीं हैं उसे न जोड़ें; राउंड के नियमों के अनुसार आवंटन बाध्यकारी हो सकता है।",
+            "राउंड बंद होने से पहले आम तौर पर सूची बदली जा सकती है; आख़िरी सेव की गई सूची इस्तेमाल होती है।"
+          ]
+        }
+      }
     },
     "seat_types": {
-      "keywords": ["home university", "other than home", "state level", "tfws", "minority seat", "all india seat", "seat type", "ews"],
+      "keywords": [
+        "home university",
+        "other than home",
+        "state level",
+        "tfws",
+        "minority seat",
+        "all india seat",
+        "seat type",
+        "ews"
+      ],
       "title": "Seat types",
       "steps": [
         "Home University (HU) seats are for candidates whose qualifying school is in that university's region; Other-than-Home-University (OHU) and State Level (SL) seats are open to others.",
         "TFWS is a tuition fee waiver scheme with an income criterion; it has its own merit list.",
         "Minority and All-India seat quotas have separate rules and lists."
       ],
-      "caveat": "Eligibility conditions are defined in the official rules for the year; confirm them on the portal."
+      "caveat": "Eligibility conditions are defined in the official rules for the year; confirm them on the portal.",
+      "i18n": {
+        "mr": {
+          "title": "जागांचे प्रकार",
+          "steps": [
+            "होम युनिव्हर्सिटी (HU) जागा अशा उमेदवारांसाठी असतात ज्यांची पात्रता शाळा/कॉलेज त्या विद्यापीठाच्या क्षेत्रात आहे; होम युनिव्हर्सिटीबाहेरील (OHU) आणि राज्यस्तरीय (SL) जागा इतरांसाठी खुल्या असतात.",
+            "TFWS ही उत्पन्नाच्या अटीसह शिक्षण शुल्क माफी योजना आहे; तिची स्वतंत्र गुणवत्ता यादी असते.",
+            "अल्पसंख्याक आणि अखिल भारतीय जागांच्या कोट्याचे नियम आणि याद्या स्वतंत्र असतात."
+          ],
+          "caveat": "पात्रतेच्या अटी त्या वर्षाच्या अधिकृत नियमांमध्ये दिलेल्या असतात; पोर्टलवर खात्री करा."
+        },
+        "hi": {
+          "title": "सीटों के प्रकार",
+          "steps": [
+            "होम यूनिवर्सिटी (HU) सीटें उन उम्मीदवारों के लिए हैं जिनका योग्यता स्कूल/कॉलेज उस यूनिवर्सिटी के क्षेत्र में है; होम यूनिवर्सिटी के बाहर (OHU) और राज्य स्तर (SL) की सीटें दूसरों के लिए खुली हैं।",
+            "TFWS आय की शर्त वाली ट्यूशन फ़ीस माफ़ी योजना है; इसकी अपनी मेरिट सूची होती है।",
+            "अल्पसंख्यक और अखिल भारतीय सीट कोटे के नियम और सूचियाँ अलग होती हैं।"
+          ],
+          "caveat": "पात्रता की शर्तें उस साल के आधिकारिक नियमों में दी जाती हैं; पोर्टल पर पुष्टि करें।"
+        }
+      }
     }
   }
 }

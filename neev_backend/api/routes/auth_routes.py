@@ -44,6 +44,12 @@ def register_user(req: RegisterRequest, request: Request, auth_service=Depends(g
     user, tokens = auth_service.register_with_tokens(
         name=req.name, email=req.email, password=req.password, consent=req.consent, ip=get_client_ip(request)
     )
+    if req.referral_code:
+        from neev_backend.container import container
+        try:
+            container.referral_service.record_signup(user["id"], req.referral_code)
+        except Exception:  # an unknown code never blocks sign-up
+            pass
     metrics.inc("neev_auth_events_total", {"event": "register"})
     return _auth_payload("Account created successfully.", user, tokens)
 

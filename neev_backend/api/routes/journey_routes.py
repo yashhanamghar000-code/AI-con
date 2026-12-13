@@ -13,7 +13,7 @@ router = APIRouter(prefix="/api/journey", tags=["Journey"], dependencies=[Depend
 
 
 def _svc() -> JourneyService:
-    return JourneyService(container.db_manager)
+    return container.journey_service_factory()
 
 
 class ChecklistUpdate(BaseModel):

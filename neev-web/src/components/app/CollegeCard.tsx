@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { Button } from '@/components/ui/Button';
 import { Icon } from '@/components/ui/Icon';
 import { TierBadge } from '@/components/ui/atoms';
+import { ChanceBadge } from '@/components/app/AdmissionWidgets';
 import { useStudent } from '@/lib/StudentContext';
 import type { CollegeItem } from '@/lib/api';
 import { cn } from '@/lib/cn';
@@ -44,6 +45,7 @@ export function CollegeCard({
     >
       <div className="flex items-center gap-2">
         <TierBadge tier={c.tier} />
+        <ChanceBadge chance={c.chance_percent} band={c.chance_band} compact />
         <span className="rounded-md border border-line px-2 py-0.5 font-mono text-mono-s text-muted">
           {c.institute_code}
         </span>

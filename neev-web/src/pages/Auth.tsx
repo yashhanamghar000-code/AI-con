@@ -22,6 +22,16 @@ export default function Auth({ mode }: { mode: 'login' | 'signup' }) {
   const { t } = useLanguage();
   const { refreshProfile } = useStudent();
   const [f, setF] = useState({ name: '', email: '', password: '' });
+  // Referral code from an invite link (?ref=NEEV…), remembered in case the visitor browses first.
+  const [refCode, setRefCode] = useState(() => {
+    const fromUrl = (params.get('ref') || '').trim().toUpperCase().slice(0, 24);
+    try {
+      if (fromUrl) localStorage.setItem('neev_ref_code', fromUrl);
+      return fromUrl || localStorage.getItem('neev_ref_code') || '';
+    } catch {
+      return fromUrl;
+    }
+  });
   const [err, setErr] = useState('');
   const [busy, setBusy] = useState(false);
   const signup = mode === 'signup';
@@ -29,16 +39,19 @@ export default function Auth({ mode }: { mode: 'login' | 'signup' }) {
   async function submit(e: React.FormEvent) {
     e.preventDefault(); setErr(''); setBusy(true);
     try {
-      const res = signup ? await api.register(f) : await api.login({ email: f.email, password: f.password });
+      const res = signup
+        ? await api.register({ ...f, ...(refCode.trim() ? { referral_code: refCode.trim() } : {}) })
+        : await api.login({ email: f.email, password: f.password });
+      if (signup) try { localStorage.removeItem('neev_ref_code'); } catch { /* private mode */ }
       session.set(res.token, res.user, res.refresh_token, res.subscription ?? null);
       if (!res.subscription) await api.subscriptionStatus().catch(() => null);
       const next = safeNext(params.get('next'), signup ? '/onboarding' : '/app');
-      if (!session.hasAccess) {
+      if (!session.hasAccess && !next.startsWith('/family')) {
         // Workspace is locked until a plan is active: the paywall is the next step.
         nav(`/pricing?next=${encodeURIComponent(next)}`, { replace: true });
         return;
       }
-      await refreshProfile();
+      if (session.hasAccess) await refreshProfile();
       nav(next, { replace: true });
     } catch (x) { setErr(x instanceof Error ? x.message : t('auth.failed')); }
     finally { setBusy(false); }
@@ -71,6 +84,9 @@ export default function Auth({ mode }: { mode: 'login' | 'signup' }) {
           {signup && <Field label={t('auth.name')} required value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} autoComplete="name" />}
           <Field label={t('auth.email')} type="email" required value={f.email} onChange={(e) => setF({ ...f, email: e.target.value })} autoComplete="email" />
           <Field label={t('auth.password')} type="password" required minLength={signup ? 8 : 1} value={f.password} onChange={(e) => setF({ ...f, password: e.target.value })} autoComplete={signup ? 'new-password' : 'current-password'} />
+          {signup && (
+            <Field label={t('ref.field')} value={refCode} maxLength={24} autoComplete="off" onChange={(e) => setRefCode(e.target.value.toUpperCase())} />
+          )}
           {signup && (
             <p className="text-body-s text-muted">
               At least 8 characters with letters and numbers. By creating an account you agree to Neev&apos;s

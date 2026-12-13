@@ -14,7 +14,11 @@ Chat localisation (English / मराठी / हिंदी).
 from __future__ import annotations
 
 import re
-from typing import Dict, List
+from typing import Dict, Iterable, List
+
+from neev_backend.services.chat.i18n_answers import (  # noqa: F401  (re-exported helpers)
+    LINES as _LINES, localize_category_meaning, localize_evidence_line, localize_fee, localize_label,
+    localize_pdf_summary, localize_reason, localize_roi, term)
 
 SUPPORTED = ("en", "mr", "hi")
 _DEVANAGARI_DIGITS = str.maketrans("०१२३४५६७८९", "0123456789")
@@ -60,6 +64,8 @@ _TERMS: Dict[str, str] = {
     "वसतिगृह": "hostel", "हॉस्टल": "hostel", "फेरी": "round", "राउंड": "round", "शाखा": "branch",
     "ब्रांच": "branch", "इंजिनिअरिंग": "engineering", "इंजीनियरिंग": "engineering", "अभियांत्रिकी": "engineering",
     "सुचवा": "suggest", "सांगा": "suggest", "बताइए": "suggest", "बताओ": "suggest", "बताएं": "suggest",
+    "समजावून सांगा": "explain", "समजावून सांग": "explain", "समझाइए": "explain", "समझाएं": "explain",
+    "समझाओ": "explain", "प्रक्रिया": "process", "प्रोसेस": "process",
     "ऑप्शन फॉर्म": "option form", "पसंतीक्रम": "option form", "मेरिट": "merit", "गुणवत्ता यादी": "merit list",
     # romanised Marathi / Hindi glue words that otherwise confuse the parser
     "madhe": "in", "madhye": "in", "madhil": "in", "mein": "in",
@@ -69,8 +75,16 @@ _TERM_PATTERNS = [(re.compile(re.escape(k) if _DEVANAGARI_RE.search(k) else rf"\
                   for k, v in sorted(_TERMS.items(), key=lambda kv: -len(kv[0]))]
 
 
+def _chip_key(text: str) -> str:
+    return re.sub(r"[\s?!।.]+", " ", (text or "").translate(_DEVANAGARI_DIGITS)).strip().lower()
+
+
 def normalize_query(query: str) -> str:
     """English-keyword version of a Marathi/Hindi/Hinglish query (unchanged for plain English)."""
+    # A tapped follow-up chip is answered exactly like its English original.
+    chip = _CHIP_TO_EN.get(_chip_key(query))
+    if chip:
+        return chip
     out = (query or "").translate(_DEVANAGARI_DIGITS)
     if not _DEVANAGARI_RE.search(out) and not re.search(r"\b(madhe|madhye|madhil|mein)\b", out, re.I):
         return out
@@ -130,10 +144,12 @@ _STRINGS: Dict[str, Dict[str, str]] = {
         "mr": "हे अंदाज मागील CAP नोंदींवर आधारित निर्णय-सहाय्य आहेत; प्रवेशाची हमी नाही.",
         "hi": "ये अनुमान पिछले CAP रिकॉर्ड पर आधारित निर्णय-सहायता हैं; एडमिशन की गारंटी नहीं।",
     },
+    # Shown only when part of the answer is quoted source text that could not be translated
+    # (e.g. college-profile passages or lines quoted from an uploaded PDF).
     "translation_note": {
         "en": "",
-        "mr": "टीप: अधिकृत नोंदी (कॉलेजची नावे, कोड, आकडे) CAP पोर्टलशी जुळवण्यासाठी इंग्रजीत ठेवल्या आहेत.",
-        "hi": "नोट: आधिकारिक रिकॉर्ड (कॉलेज के नाम, कोड, आँकड़े) CAP पोर्टल से मिलाने के लिए अंग्रेज़ी में रखे गए हैं।",
+        "mr": "टीप: मूळ स्रोतांतील काही मजकूर (उदा. कॉलेज प्रोफाइल किंवा PDF मधील उद्धृत ओळी) मूळ इंग्रजीतच ठेवला आहे.",
+        "hi": "नोट: मूल स्रोतों का कुछ पाठ (जैसे कॉलेज प्रोफ़ाइल या PDF की उद्धृत पंक्तियाँ) मूल अंग्रेज़ी में ही रखा गया है।",
     },
 }
 
@@ -183,6 +199,14 @@ _FOLLOW_UPS: Dict[str, Dict[str, List[str]]] = {
     },
 }
 
+# Localised follow-up chip text -> the English chip it stands for (see normalize_query).
+_CHIP_TO_EN: Dict[str, str] = {
+    _chip_key(local): en
+    for table in _FOLLOW_UPS.values()
+    for lang in ("mr", "hi")
+    for local, en in zip(table[lang], table["en"])
+}
+
 _CITATIONS = {
     "en": ["Maharashtra State CET Cell Official CAP Cutoff Bulletins",
            "Fee Regulating Authority (FRA) Maharashtra & NIRF Disclosures"],
@@ -194,7 +218,7 @@ _CITATIONS = {
 
 
 def t(key: str, lang: str = "en", **kw) -> str:
-    table = _STRINGS.get(key, {})
+    table = _STRINGS.get(key) or _LINES.get(key, {})
     s = table.get(lang) or table.get("en") or key
     return s.format(**kw) if kw else s
 
@@ -212,3 +236,32 @@ def follow_ups(kind: str, lang: str) -> List[str]:
 
 def default_citations(lang: str) -> List[str]:
     return list(_CITATIONS.get(lang) or _CITATIONS["en"])
+
+
+# Words that are not a sign of untranslated prose: acronyms and tokens kept on purpose.
+_PROSE_WORD = re.compile(r"(?<![\w'’.-])[a-z][a-z'’]{3,}(?![\w'’-])")
+_KEEP_SPANS = re.compile(r"`[^`]*`|\[[^\]]*\]|https?://\S+|\S*[\d_/\\]\S*|\S+\.(?:pdf|py|json)\b")
+
+
+def untranslated_lines(lines: Iterable[str]) -> List[str]:
+    """Lines of a non-English answer that still read as English prose.
+
+    College/branch names are Title Case and survive; code spans, citation tags, URLs, file names and
+    tokens with digits are ignored. A line counts as untranslated when it has no Devanagari and at
+    least one lower-case English word, or has Devanagari but three or more such words (quoted text).
+    """
+    out = []
+    for line in lines:
+        text = _KEEP_SPANS.sub(" ", line or "")
+        words = _PROSE_WORD.findall(text)
+        if (not is_indic(text) and words) or len(words) >= 3:
+            out.append(line)
+    return out
+
+
+def needs_translation_note(sections: Iterable[Dict]) -> bool:
+    lines: List[str] = []
+    for sec in sections or []:
+        lines.append(str(sec.get("heading") or ""))
+        lines.extend(str(i) for i in sec.get("items") or [])
+    return bool(untranslated_lines(lines))

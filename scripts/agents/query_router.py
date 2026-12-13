@@ -52,7 +52,8 @@ class AdmissionGuidance:
     def __init__(self, path: Path = GUIDANCE_FILE):
         self.data: Dict[str, Any] = json.loads(Path(path).read_text(encoding="utf-8")) if Path(path).exists() else {}
 
-    def lookup(self, question: str) -> Optional[Dict[str, Any]]:
+    def lookup(self, question: str, lang: str = "en") -> Optional[Dict[str, Any]]:
+        """Best-matching topic. ``lang`` (mr | hi) uses the topic's translated title/steps/caveat when present."""
         q = (question or "").lower()
         topics = self.data.get("topics", {})
         best, best_n = None, 0
@@ -63,10 +64,14 @@ class AdmissionGuidance:
         if not best:
             return None
         t, meta = topics[best], self.data.get("meta", {})
+        footer = ("Dates, fees and seat matrices change every year; I don't state them here. "
+                  "Check the official portal for the current schedule: {url}")
+        if lang != "en" and (t.get("i18n") or {}).get(lang):
+            t = {**t, **t["i18n"][lang]}
+            footer = (meta.get("footer_i18n") or {}).get(lang, footer)
         lines = [f"**{t['title']}**"] + [f"{i}. {s}" for i, s in enumerate(t["steps"], 1)]
         if t.get("caveat"):
             lines.append(f"_{t['caveat']}_")
-        lines.append("Dates, fees and seat matrices change every year; I don't state them here. "
-                     f"Check the official portal for the current schedule: {meta.get('source_url', '')}")
+        lines.append(footer.format(url=meta.get("source_url", "")))
         return {"topic": best, "answer": "\n".join(lines),
                 "source": meta.get("source"), "source_url": meta.get("source_url"), "last_reviewed": meta.get("last_reviewed")}
