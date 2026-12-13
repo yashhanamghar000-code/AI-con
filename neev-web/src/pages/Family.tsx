@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Link, Navigate, useLocation, useSearchParams } from 'react-router-dom';
+import { Navigate, useLocation, useSearchParams } from 'react-router-dom';
 import { Logo } from '@/components/brand/Logo';
 import { Card, ErrorNote, errText } from '@/components/app/AdmissionWidgets';
 import { Button } from '@/components/ui/Button';
@@ -48,7 +48,7 @@ export default function Family() {
   return (
     <div className="min-h-screen bg-paper px-4 py-6 text-ink sm:px-8">
       <header className="mx-auto flex max-w-content items-center justify-between">
-        <Link to="/"><Logo /></Link>
+        <Logo to="/" />
         <LanguageSwitcher />
       </header>
       <main className="mx-auto mt-8 flex max-w-[960px] flex-col gap-4">
