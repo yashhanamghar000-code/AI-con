@@ -79,6 +79,70 @@ function SpeakButton({ m, speaking, onToggle }: { m: Msg; speaking: boolean; onT
   );
 }
 
+const STEP_RE = /^(\d{1,2})[.)]\s+(.*)$/;
+const LABEL_RE = /^([^:*`]{2,32}):\s+(.+)$/;
+const SECTION_LIMIT = 6;
+
+/** One answer line: "1. Step" gets a numbered circle, "Label: value" gets a bold label, else a bullet. */
+function AnswerItem({ text }: { text: string }) {
+  const step = text.match(STEP_RE);
+  if (step) {
+    return (
+      <li className="flex items-start gap-2.5 text-body-s leading-relaxed text-ink">
+        <span className="mt-0.5 grid h-5 w-5 shrink-0 place-items-center rounded-full bg-iris text-[11px] font-bold text-paper">
+          {step[1]}
+        </span>
+        <span>{renderInlineBold(step[2])}</span>
+      </li>
+    );
+  }
+  const label = text.match(LABEL_RE);
+  return (
+    <li className="flex items-start gap-2.5 text-body-s leading-relaxed text-ink">
+      <span className="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-volt ring-2 ring-volt/30" />
+      {label ? (
+        <span>
+          <strong className="font-semibold text-ink">{label[1]}:</strong> {renderInlineBold(label[2])}
+        </span>
+      ) : (
+        <span>{renderInlineBold(text)}</span>
+      )}
+    </li>
+  );
+}
+
+function AnswerSection({ heading, items }: { heading: string; items: string[] }) {
+  const { t } = useLanguage();
+  const [open, setOpen] = useState(false);
+  // Numbered steps are read in order, so never hide part of a process.
+  const isSteps = items.length > 0 && items.every((x) => STEP_RE.test(x.replace(/\*\*/g, '')));
+  const shown = open || isSteps ? items : items.slice(0, SECTION_LIMIT);
+  const hidden = isSteps ? 0 : items.length - SECTION_LIMIT;
+  return (
+    <section className="rounded-12 border border-line/70 bg-paper/60 p-3">
+      <h4 className="mb-2 flex items-center gap-2 text-label-strong text-ink">
+        <span className="h-4 w-1 rounded-full bg-iris" />
+        {heading}
+      </h4>
+      <ul className="flex flex-col gap-1.5">
+        {shown.map((it, j) => (
+          <AnswerItem key={j} text={it} />
+        ))}
+      </ul>
+      {hidden > 0 && (
+        <button
+          type="button"
+          onClick={() => setOpen((v) => !v)}
+          aria-expanded={open}
+          className="mt-2 text-body-xs font-semibold text-iris underline-offset-2 hover:underline"
+        >
+          {open ? t('chat.showLess') : t('chat.showMore', { n: hidden })}
+        </button>
+      )}
+    </section>
+  );
+}
+
 function FormattedAnswer({
   m,
   onFollowUp,
@@ -179,7 +243,12 @@ function FormattedAnswer({
           </span>
         )}
         <h3 className="text-h5 font-bold text-ink">{s.title}</h3>
-        <p className="mt-1 text-body-s text-muted">{s.summary}</p>
+        {!!s.summary && (
+          <div className="mt-2 rounded-12 border-l-4 border-volt bg-volt/15 px-3 py-2">
+            <p className="font-mono text-mono-s uppercase text-ink/70">{t('chat.inShort')}</p>
+            <p className="mt-0.5 text-body-m leading-relaxed text-ink">{renderInlineBold(s.summary)}</p>
+          </div>
+        )}
 
         {/* Tier Summary Strip */}
         {s.tier_summary && s.tier_summary.total > 0 && (
@@ -201,17 +270,9 @@ function FormattedAnswer({
 
         {/* Structured Sections (for non-shortlist or explanatory answers) */}
         {(colleges.length === 0 || s.grounded_on_pdf) && s.sections.length > 0 && (
-          <div className="mt-3 flex flex-col gap-3 border-t border-paper-2 pt-3">
+          <div className="mt-3 flex flex-col gap-2.5">
             {s.sections.map((sec, idx) => (
-              <div key={idx} className="flex flex-col gap-1">
-                <p className="font-mono text-mono-s uppercase text-iris">{sec.heading}</p>
-                {sec.items.map((it, j) => (
-                  <p key={j} className="flex items-start gap-2 text-body-s text-ink">
-                    <span className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-ink/50" />
-                    <span>{renderInlineBold(it)}</span>
-                  </p>
-                ))}
-              </div>
+              <AnswerSection key={idx} heading={sec.heading} items={sec.items} />
             ))}
           </div>
         )}
@@ -290,14 +351,17 @@ function FormattedAnswer({
         {!!s.translation_note && <p className="mt-1 text-body-xs italic text-muted">{s.translation_note}</p>}
 
         {s.citations?.length > 0 && (
-          <div className="mt-3 border-t border-paper-2 pt-2">
-            <p className="font-mono text-mono-s uppercase text-muted">{t('chat.sources')}</p>
+          <details className="group mt-3 border-t border-paper-2 pt-2">
+            <summary className="flex cursor-pointer list-none items-center gap-1.5 font-mono text-mono-s uppercase text-muted">
+              <Icon name="chevron-right" size={12} className="transition-transform group-open:rotate-90" />
+              {t('chat.sources')} ({s.citations.length})
+            </summary>
             <ul className="mt-1 flex flex-col gap-0.5">
               {s.citations.slice(0, 5).map((c) => (
                 <li key={c} className="truncate text-body-xs text-muted">• {c}</li>
               ))}
             </ul>
-          </div>
+          </details>
         )}
 
         {/* Follow-up Prompts */}

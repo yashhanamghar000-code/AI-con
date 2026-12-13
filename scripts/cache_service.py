@@ -236,10 +236,31 @@ class CacheService:
                 removed += 1
         return removed
 
+    # Security state that "clear all cache" must never wipe (e.g. revoked tokens after logout).
+    PROTECTED_PREFIXES = ("auth:",)
+
     def invalidate_all(self) -> None:
-        """Clear this application's namespace only (never FLUSHDB on a shared Redis)."""
-        self.invalidate_prefix("")
-        self._memory_cache.clear()
+        """Clear this application's namespace only (never FLUSHDB on a shared Redis), keeping security state."""
+        protected = tuple(self._k(p) for p in self.PROTECTED_PREFIXES)
+        full = self._k("")
+        if self._redis_client:
+            try:
+                batch = []
+                for key in self._redis_client.scan_iter(match=f"{full}*", count=500):
+                    name = key.decode() if isinstance(key, bytes) else key
+                    if name.startswith(protected):
+                        continue
+                    batch.append(key)
+                    if len(batch) >= 500:
+                        self._redis_client.delete(*batch)
+                        batch = []
+                if batch:
+                    self._redis_client.delete(*batch)
+            except Exception as exc:
+                logger.warning("Redis invalidation failed: %s", exc)
+        with self._memory_cache._lock:
+            for key in [k for k in self._memory_cache._store if not k.startswith(protected)]:
+                self._memory_cache._store.pop(key, None)
 
 
 _GLOBAL_CACHE: Optional[CacheService] = None

@@ -274,16 +274,17 @@ class AlertsTests(_Student):
         push = mock.Mock()
         push.send.return_value = 1
         js = JourneyService(DB, push=push)
-        self.student("remind")  # at least one student with a profile
+        uid = self.student("remind")["user"]["id"]
         title = f"Option form filling closes {time.time_ns()}"
-        js.upsert_event(cycle_year="2031", title=title, source_url="https://cetcell.mahacet.org/notice",
-                        scheduled_start="2031-05-01", scheduled_end="2031-05-11")
-        first = js.send_deadline_reminders(today="2031-05-10", days_ahead=2)
-        self.assertGreaterEqual(first, 1)
-        self.assertEqual(js.send_deadline_reminders(today="2031-05-10", days_ahead=2), 0, "once per event and date")
-        self.assertEqual(js.send_deadline_reminders(today="2031-06-10", days_ahead=2), 0)
-        msgs = [c.args[2] for c in push.send.call_args_list]
-        self.assertTrue(any(m.startswith("Closes 2031-05-11") and title in m for m in msgs), msgs)
+        ev = js.upsert_event(cycle_year="2031", title=title, source_url="https://cetcell.mahacet.org/notice",
+                             scheduled_start="2031-05-01", scheduled_end="2031-05-11")
+        event_id = ev.get("event_id") or ev.get("event", {}).get("event_id")
+        self.assertGreaterEqual(js.send_deadline_reminders(today="2031-05-10", days_ahead=2), 1)
+        js.send_deadline_reminders(today="2031-05-10", days_ahead=2)  # again: nothing new for this user
+        js.send_deadline_reminders(today="2031-06-10", days_ahead=2)  # outside the window
+        mine = [n for n in js.notifications(uid) if n["kind"] == "deadline" and (not event_id or n["event_id"] == event_id)]
+        self.assertEqual(len(mine), 1, "one reminder per event and date")
+        self.assertTrue(mine[0]["message"].startswith("Closes 2031-05-11") and title in mine[0]["message"])
 
 
 class FamilyTests(_Student):

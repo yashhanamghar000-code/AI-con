@@ -175,10 +175,8 @@ class TestLocalisedAnswersThroughApi(_ChatBase):
         # proper nouns and codes are untouched
         first = sl["shortlist"][0]
         self.assertTrue(any(first["institute_name"] in i and f"`{first['institute_code']}`" in i for i in items))
-        headings = [s["heading"] for s in outs["cutoff"]["structured_answer"]["sections"]]
-        self.assertIn("पडताळलेली माहिती आणि कटऑफ", headings)
         cut_items = outs["cutoff"]["structured_answer"]["sections"][0]["items"]
-        self.assertTrue(any("अंतिम रँक" in i and "पर्सेंटाइल" in i for i in cut_items), cut_items[:2])
+        self.assertTrue(any("अंतिम रँक" in i and "पर्सेंटाइल" in i and "फेरी" in i for i in cut_items), cut_items[:2])
         docs = outs["documents"]["structured_answer"]
         self.assertEqual(docs["sections"][0]["heading"], "सामान्यतः लागणारी कागदपत्रे")
         self.assertTrue(outs["cap_process"]["structured_answer"]["sections"][0]["heading"].startswith("केंद्रीभूत प्रवेश"))
@@ -220,15 +218,26 @@ class TestLocalisedAnswersThroughApi(_ChatBase):
         self.assertTrue(any(i.startswith("Finances & Quality: Annual Fee: ₹") and "/yr" in i for i in items))
         self.assertIn("Show 6-year cutoff trends", sa["follow_ups"])
 
+        me = self.client.get("/api/auth/me", headers=h).json()
+        uid = (me.get("user") or me)["id"]
+        saved = self.client.post("/api/onboarding/save", headers=h, json={
+            "user_id": uid, "current_step": 5, "is_confirmed": True,
+            "personal_info": {"fullName": "Asha", "category": "OPEN"},
+            "academic_info": {"category": "OPEN", "exam": "MHT-CET"},
+            "marks_info": {"mht_cet_percentile": 93},
+            "interests_info": {"branches": ["Computer Engineering"], "locations": ["Pune"]}})
+        self.assertEqual(saved.status_code, 200, saved.text)
         cut = self.ask(h, QUERIES["cutoff"]["en"], "en")["structured_answer"]
-        self.assertEqual([s["heading"] for s in cut["sections"]],
-                         ["Verified Facts & Cutoffs", "Your Applied Profile", "Official Source References"])
-        self.assertRegex(cut["sections"][0]["items"][0],
-                         r"^\d{4}-\d{2} COEP Technological University - .+ - [A-Z0-9]+ \(.+\): round \d+ stage \d+, "
-                         r"closing rank #[\d,]+, percentile [\d.]+%, list type \S+ \(source: .+\)$")
-        self.assertEqual(cut["sections"][-1]["items"][-1],
-                         "*Decision-support only based on official Maharashtra CET Cell CAP & FRA records.*")
-
+        heads = [s["heading"] for s in cut["sections"]]
+        self.assertEqual(heads[-1], "Your Applied Profile")
+        # rows are grouped: "branch — category (meaning)" is the heading, each line is year · round · numbers
+        self.assertRegex(heads[0], r"^.+ — GOPENS \(.+\)$")  # the student's own category comes first
+        self.assertRegex(cut["sections"][0]["items"][0], r"^\d{4}-\d{2} Round \d+: [\d.]+ percentile, rank #[\d,]+$")
+        self.assertRegex(cut["summary"], r"^Latest GOPENS cutoff: [\d.]+ percentile \(\d{4}-\d{2}, Round \d+\)\. Your ")
+        for sec in cut["sections"]:
+            for item in sec["items"]:
+                self.assertNotIn("**", item)
+                self.assertNotRegex(item, r"\[\d{4}-\d{2}:")  # no raw evidence ids
         docs = self.ask(h, QUERIES["documents"]["en"], "en")["structured_answer"]
         self.assertEqual(docs["sections"][0]["heading"], "Documents commonly required")
         self.assertEqual(docs["sections"][0]["items"][0], "1. MHT-CET / JEE Main scorecard and admit card")

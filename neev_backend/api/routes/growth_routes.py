@@ -10,7 +10,7 @@ from pydantic import BaseModel, Field
 from neev_backend.api.dependencies import Principal, require_roles, require_subscription, require_user
 from neev_backend.config.settings import settings
 from neev_backend.container import container
-from neev_backend.core.exceptions import AuthenticationError, AuthorizationError
+from neev_backend.core.exceptions import AuthenticationError, AuthorizationError, EntityNotFoundError
 from neev_backend.services.growth.counsellor_service import CounsellorService
 from neev_backend.services.growth.student_summary import student_summary
 
@@ -86,6 +86,15 @@ def my_referrals(principal: Principal = Depends(require_user)):
 
 
 # ------------------------------------------------------------------- counsellor
+def _ensure_student(principal: Principal, student_id: str) -> None:
+    """Counsellors work with student accounts only (not other staff or parents); admins may open any account."""
+    if principal.is_admin:
+        return
+    user = container.db_manager.get_user_by_id(student_id)
+    if not user or (user.get("role") or "student") != "student":
+        raise EntityNotFoundError("Student not found.")
+
+
 @router.get("/counsellor/students")
 def staff_students(q: str = Query("", max_length=80), limit: int = Query(50, ge=1, le=200), offset: int = Query(0, ge=0),
                    principal: Principal = Depends(require_roles(*STAFF))):
@@ -94,6 +103,7 @@ def staff_students(q: str = Query("", max_length=80), limit: int = Query(50, ge=
 
 @router.get("/counsellor/students/{student_id}")
 def staff_student(student_id: str, principal: Principal = Depends(require_roles(*STAFF))):
+    _ensure_student(principal, student_id)
     summary = student_summary(container, student_id)
     summary["notes"] = container.counsellor_service.notes(student_id)
     summary["recent_chat"] = CounsellorService.recent_chat(container.db_manager, student_id)
@@ -103,6 +113,7 @@ def staff_student(student_id: str, principal: Principal = Depends(require_roles(
 
 @router.post("/counsellor/students/{student_id}/notes")
 def staff_add_note(student_id: str, body: NoteBody, principal: Principal = Depends(require_roles(*STAFF))):
+    _ensure_student(principal, student_id)
     return {"success": True, **container.counsellor_service.add_note(student_id, principal.user_id, body.note, body.shared)}
 
 

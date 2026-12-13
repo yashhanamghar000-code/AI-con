@@ -26,6 +26,7 @@ logger = logging.getLogger("neev.whatsapp")
 
 LINK_RE = re.compile(r"^\s*(link|लिंक)\s+(\d{6})\s*$", re.I)
 CODE_TTL_MIN = 30
+LINK_MAX_FAILURES = 5  # wrong LINK codes per phone per CODE_TTL_MIN window (6-digit codes are guessable otherwise)
 MAX_REPLY = 3500  # WhatsApp text limit is 4096 characters
 
 TEXT = {
@@ -156,6 +157,27 @@ class WhatsAppService:
         self.db.record_audit_event("whatsapp_linked", row["user_id"])
         return True
 
+    @staticmethod
+    def _cache():
+        try:
+            from scripts.cache_service import get_cache_service
+        except ImportError:  # pragma: no cover
+            from cache_service import get_cache_service
+        return get_cache_service()
+
+    def _link_blocked(self, phone: str) -> bool:
+        """Brute-force guard: after LINK_MAX_FAILURES wrong codes a phone cannot link for CODE_TTL_MIN minutes."""
+        try:
+            return int(self._cache().get(f"wa:linkfail:{phone}") or 0) >= LINK_MAX_FAILURES
+        except Exception:
+            return False
+
+    def _note_link_failure(self, phone: str) -> None:
+        try:
+            self._cache().incr(f"wa:linkfail:{phone}", CODE_TTL_MIN * 60)
+        except Exception as e:
+            logger.debug("whatsapp link-failure counter unavailable: %s", e)
+
     # ---------------------------------------------------------------- webhook
     @staticmethod
     def verify_signature(raw_body: bytes, header: Optional[str]) -> bool:
@@ -199,7 +221,10 @@ class WhatsAppService:
         try:
             match = LINK_RE.match(text or "")
             if match:
-                self.send(phone, TEXT["linked" if self._link(phone, match.group(2), lang) else "bad_code"][lang])
+                ok = not self._link_blocked(phone) and self._link(phone, match.group(2), lang)
+                if not ok:
+                    self._note_link_failure(phone)
+                self.send(phone, TEXT["linked" if ok else "bad_code"][lang])
                 return
             if not link:
                 self.send(phone, TEXT["welcome"][lang])

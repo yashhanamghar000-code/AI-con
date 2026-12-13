@@ -20,7 +20,7 @@ from neev_backend.core import metrics
 from neev_backend.core.interfaces.repository_interface import IChatRepository, IProfileRepository, IUserRepository
 from neev_backend.core.interfaces.auth_interface import ITokenProvider
 from neev_backend.core.interfaces.chat_interface import IContextBuilder
-from neev_backend.services.chat import guardrails, i18n
+from neev_backend.services.chat import guardrails, i18n, i18n_answers
 
 logger = logging.getLogger("neev.chat")
 GUEST_ID = "guest"
@@ -37,6 +37,9 @@ def _is_self_contained(query: str) -> bool:
     """Only cache questions that do not lean on the previous turn ("what about its fees?")."""
     words = re.findall(r"\w+", query or "")
     return len(words) >= 4 and not _FOLLOW_UP_RE.search(query or "")
+
+
+MAX_FACT_ROWS = 8  # a short, readable answer; the rest is one tap away (trend / college page)
 
 
 def _format_evidence_as_answer(
@@ -87,9 +90,9 @@ def _format_evidence_as_answer(
         except Exception:
             pass
 
-    parsed_facts: List[str] = []
     citations: List[str] = []
 
+    rows: List[str] = []
     for raw_line in raw_ev.splitlines():
         line = raw_line.strip()
         if not line or line.endswith("EVIDENCE:") or line.startswith("--- Personalized"):
@@ -102,16 +105,42 @@ def _format_evidence_as_answer(
                 citations.append(ev_id)
         else:
             body = line
-        if lang != "en":
-            body = i18n.localize_evidence_line(body, lang) or body
-        parsed_facts.append(f"- {body}")
+        # The personalised note repeats "Your Applied Profile" below; keep the answer free of duplicates.
+        if body.startswith(("Candidate Category:", "Recommendation: Review this institute")):
+            continue
+        rows.append(body)
 
-    if parsed_facts:
-        lines.append(f"**{tr('ev_facts')}**")
-        lines.extend(parsed_facts[:12])
-        if len(parsed_facts) > 12:
-            lines.append(tr("ev_more", n=len(parsed_facts) - 12))
+    # The student's own category and the newest year first; every cutoff row as one short plain line.
+    student_cat = (student_context or {}).get("category")
+    rows.sort(key=lambda b: i18n_answers.cutoff_row_rank(b, student_cat))
+    # Cutoff rows of one branch + category are grouped under that label so it is not repeated on every line.
+    groups: List[tuple] = []  # (label or None, [lines])
+    shown = 0
+    for body in rows:
+        if shown >= MAX_FACT_ROWS:
+            break
+        split = i18n_answers.split_cutoff_row(body, lang)
+        if split:
+            label, line = split
+        else:
+            label = None
+            line = body if lang == "en" else (i18n.localize_evidence_line(body, lang) or body)
+        if groups and groups[-1][0] == label:
+            groups[-1][1].append(line)
+        else:
+            match = next((g for g in groups if g[0] == label), None)
+            if match:
+                match[1].append(line)
+            else:
+                groups.append((label, [line]))
+        shown += 1
+
+    for label, items in groups:
+        lines.append(f"#### {label}" if label else f"**{tr('ev_facts')}**")
+        lines.extend(f"- {it}" for it in items)
         lines.append("")
+    if len(rows) > MAX_FACT_ROWS and lines:
+        lines.insert(len(lines) - 1, tr("ev_more", n=len(rows) - MAX_FACT_ROWS))
 
     if student_context:
         pct = student_context.get("percentile") or student_context.get("percentage")
@@ -133,6 +162,64 @@ def _format_evidence_as_answer(
 
     lines.append(tr("ev_footer"))
     return "\n".join(lines)
+
+
+_EVIDENCE_ID = re.compile(r"\s*`?\[?\d{4}-\d{2}:[^\s`\]]+\]?`?")
+_ITALIC_NOTE = re.compile(r"^\*[^*].*[^*]\*$")
+
+
+def _plain(text: str) -> str:
+    """Display text without Markdown markers or raw evidence IDs (those stay in `citations`)."""
+    t = _EVIDENCE_ID.sub("", text or "")
+    t = re.sub(r"\*\*([^*]+)\*\*", r"\1", t)
+    return re.sub(r"\s{2,}", " ", t).strip(" |·")
+
+
+def _tidy_sections(sections: List[Dict[str, Any]], lang: str) -> List[Dict[str, Any]]:
+    """Keep answer sections short and clear for students.
+
+    Drops the evidence-ID list (it is in `citations`) and italic footnotes (they duplicate the
+    disclaimer), removes raw evidence IDs and Markdown markers from lines, and drops empty sections.
+    """
+    sources_heading = i18n.t("ev_sources", lang)
+    out = []
+    for sec in sections:
+        if sec.get("heading") == sources_heading:
+            continue
+        items = []
+        for it in sec.get("items") or []:
+            if _ITALIC_NOTE.match(it.strip()):
+                continue
+            clean = _plain(it)
+            if clean and clean not in items:
+                items.append(clean)
+        if items:
+            out.append({**sec, "items": items})
+    return out
+
+
+def _cutoff_headline(r: Dict[str, Any], pct: Any, cat: Any, lang: str) -> Optional[str]:
+    """'Latest GOPENS cutoff: 99.90 percentile (2025-26, Round 1). Your 93.00 is below it, …' or None."""
+    rows = []
+    for raw in (r.get("evidence") or "").splitlines():
+        body = re.sub(r"^\[[^\]]+\]\s*", "", raw.strip())
+        if i18n_answers._CUTOFF_ROW.match(body):
+            rows.append(body)
+    if not rows:
+        return None
+    rows.sort(key=lambda b: i18n_answers.cutoff_row_rank(b, cat))
+    g = i18n_answers._CUTOFF_ROW.match(rows[0]).groupdict()
+    try:
+        cut = float(g["pct"].rstrip("%"))
+    except ValueError:
+        return None
+    line = i18n.t("cut_headline", lang, cat=g["cat"], pct=f"{cut:.2f}", year=g["year"], rnd=g["rnd"])
+    try:
+        mine = float(pct)
+    except (TypeError, ValueError):
+        return line
+    key = "cut_above" if mine >= cut + 1 else "cut_near" if mine >= cut - 1 else "cut_below"
+    return f"{line} {i18n.t(key, lang, mine=f'{mine:.2f}')}"
 
 
 def _build_structured_answer(
@@ -199,10 +286,17 @@ def _build_structured_answer(
         )
     elif r.get("matched_college"):
         title = i18n.localize_label(r["matched_college"], lang)
-        summary = display_text.splitlines()[0].lstrip("# ").strip() if display_text else title
+        # A direct answer first: the cutoff in the student's category and what it means for them.
+        headline = _cutoff_headline(r, pct, cat, lang) if intent in ("cutoff", "both") else None
+        summary = headline or (display_text.splitlines()[0].lstrip("# ").strip() if display_text else title)
     else:
-        title = i18n.t("guidance_title", lang)
-        summary = display_text.splitlines()[0].lstrip("# ").strip() if display_text else i18n.t("response_ready", lang)
+        first = display_text.splitlines()[0].lstrip("# ").strip() if display_text else ""
+        if r.get("intent") == "admission_guidance" and first:
+            # The topic becomes the title (instead of a generic one) and is not repeated as the summary.
+            title, summary = _plain(first), i18n.t("guidance_summary", lang)
+        else:
+            title = i18n.t("guidance_title", lang)
+            summary = first or i18n.t("response_ready", lang)
 
     # Build clean structured sections from display_text (excluding giant pipe tables if shortlist cards exist)
     sections: List[Dict[str, Any]] = []
@@ -247,16 +341,25 @@ def _build_structured_answer(
     warnings = r.get("warnings") or [i18n.t("disclaimer", lang)]
     disclaimer = warnings[0] if lang == "en" or r.get("warnings") is None else i18n.t("disclaimer", lang)
 
+    tidy = _tidy_sections(sections, lang)
+    clean_title = _plain(title)
+    for sec in tidy:
+        # "### PICT (Code: 06271)" repeats the title as a heading: call it "Key facts" instead.
+        heading = _plain(sec["heading"])
+        if clean_title and heading != clean_title and heading.startswith(clean_title):
+            sec["heading"] = i18n.t("key_facts", lang)
+            if _plain(summary).startswith(clean_title) and sec["items"]:
+                summary = sec["items"][0]
     return {
         "format_version": "2.0",
         "language": lang,
         "intent": intent,
         "status": status_val,
-        "title": title,
-        "summary": summary,
+        "title": _plain(title),
+        "summary": _plain(summary),
         "profile_applied": profile_applied,
         "tier_summary": tier_summary if shortlist else None,
-        "sections": sections[:8],
+        "sections": tidy[:8],
         "citations": citations,
         "disclaimer": disclaimer,
         "follow_ups": follow_ups,

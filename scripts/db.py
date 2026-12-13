@@ -526,6 +526,8 @@ class DatabaseManager:
                 ("option_forms", "user_id"),
                 ("cap_allotments", "user_id"),
                 ("push_tokens", "user_id"),
+                ("journey_checklist", "user_id"),
+                ("journey_notifications", "user_id"),
                 ("family_invites", "student_id"),
                 ("family_links", "student_id"),
                 ("family_links", "parent_id"),

@@ -64,6 +64,67 @@ function SpeakButton({ speaking, onPress }: { speaking: boolean; onPress: () => 
   );
 }
 
+const STEP_RE = /^(\d{1,2})[.)]\s+(.*)$/;
+const LABEL_RE = /^([^:*`]{2,32}):\s+(.+)$/;
+const SECTION_LIMIT = 6;
+const plainText = (x: string) => x.replace(/\*\*/g, '').replace(/`/g, '');
+
+/** One answer line: "1. Step" gets a numbered circle, "Label: value" gets a bold label, else a bullet. */
+function AnswerItem({ text }: { text: string }) {
+  const clean = plainText(text);
+  const step = clean.match(STEP_RE);
+  if (step) {
+    return (
+      <View style={styles.bulletRow}>
+        <View style={styles.stepCircle}>
+          <Text style={styles.stepNum}>{step[1]}</Text>
+        </View>
+        <Text style={styles.bulletText}>{step[2]}</Text>
+      </View>
+    );
+  }
+  const label = clean.match(LABEL_RE);
+  return (
+    <View style={styles.bulletRow}>
+      <View style={styles.bulletDot} />
+      <Text style={styles.bulletText}>
+        {label ? (
+          <>
+            <Text style={styles.bulletLabel}>{label[1]}:</Text> {label[2]}
+          </>
+        ) : (
+          clean
+        )}
+      </Text>
+    </View>
+  );
+}
+
+function AnswerSection({ heading, items }: { heading: string; items: string[] }) {
+  const { t } = useLanguage();
+  const [open, setOpen] = useState(false);
+  // Numbered steps are read in order, so never hide part of a process.
+  const isSteps = items.length > 0 && items.every((x) => STEP_RE.test(x.replace(/\*\*/g, '')));
+  const shown = open || isSteps ? items : items.slice(0, SECTION_LIMIT);
+  const hidden = isSteps ? 0 : items.length - SECTION_LIMIT;
+  return (
+    <View style={styles.sectionBox}>
+      <View style={styles.sectionHeadRow}>
+        <View style={styles.sectionAccent} />
+        <Text style={styles.sectionHeading}>{heading}</Text>
+      </View>
+      {shown.map((item, j) => (
+        <AnswerItem key={j} text={item} />
+      ))}
+      {hidden > 0 && (
+        <Pressable onPress={() => setOpen((v) => !v)} accessibilityRole="button">
+          <Text style={styles.showAllText}>{open ? t('chat.showLess') : t('chat.showMore', { n: hidden })}</Text>
+        </Pressable>
+      )}
+    </View>
+  );
+}
+
 function FormattedAnswerCard({
   m,
   onFollowUp,
@@ -81,6 +142,7 @@ function FormattedAnswerCard({
   const s = m.structured;
   const colleges = m.shortlist || [];
   const [showAll, setShowAll] = useState(false);
+  const [showSources, setShowSources] = useState(false);
   const visibleColleges = showAll ? colleges : colleges.slice(0, 5);
 
   if (!s) {
@@ -139,7 +201,12 @@ function FormattedAnswerCard({
       )}
 
       <Text style={styles.aiTitle}>{s.title}</Text>
-      <Text style={styles.aiSummary}>{s.summary}</Text>
+      {!!s.summary && (
+        <View style={styles.inShort}>
+          <Text style={styles.inShortLabel}>{t('chat.inShort').toUpperCase()}</Text>
+          <Text style={styles.inShortText}>{plainText(s.summary)}</Text>
+        </View>
+      )}
 
       {s.tier_summary && s.tier_summary.total > 0 && (
         <View style={styles.tierSummaryRow}>
@@ -165,17 +232,7 @@ function FormattedAnswerCard({
       )}
 
       {showSections &&
-        s.sections.map((sec, idx) => (
-          <View key={idx} style={styles.sectionBox}>
-            <Text style={styles.sectionHeading}>{sec.heading}</Text>
-            {sec.items.map((item, j) => (
-              <View key={j} style={styles.bulletRow}>
-                <View style={styles.bulletDot} />
-                <Text style={styles.bulletText}>{item}</Text>
-              </View>
-            ))}
-          </View>
-        ))}
+        s.sections.map((sec, idx) => <AnswerSection key={idx} heading={sec.heading} items={sec.items} />)}
 
       {colleges.length > 0 && (
         <View style={styles.cardsWrap}>
@@ -239,12 +296,18 @@ function FormattedAnswerCard({
 
       {s.citations?.length > 0 && (
         <View style={styles.citations}>
-          <Text style={styles.citeHead}>{t('chat.sources')}</Text>
-          {s.citations.slice(0, 5).map((c) => (
-            <Text key={c} style={styles.citeText} numberOfLines={2}>
-              • {c}
+          <Pressable style={styles.citeToggle} onPress={() => setShowSources((v) => !v)} accessibilityRole="button">
+            <Ionicons name={showSources ? 'chevron-down' : 'chevron-forward'} size={12} color={Theme.muted} />
+            <Text style={styles.citeHead}>
+              {t('chat.sources')} ({s.citations.length})
             </Text>
-          ))}
+          </Pressable>
+          {showSources &&
+            s.citations.slice(0, 5).map((c) => (
+              <Text key={c} style={styles.citeText} numberOfLines={2}>
+                • {c}
+              </Text>
+            ))}
         </View>
       )}
 
@@ -690,10 +753,19 @@ const styles = StyleSheet.create({
   tierSummaryBox: { flex: 1, borderRadius: 12, paddingVertical: 8, alignItems: 'center' },
   tierSummaryLabel: { fontSize: 10, fontWeight: '700', color: Theme.ink },
   tierSummaryVal: { fontSize: 18, fontWeight: '800', color: Theme.ink },
-  sectionBox: { borderTopWidth: 1, borderTopColor: Theme.paper2, paddingTop: 8, gap: 4 },
-  sectionHeading: { fontSize: 11, fontWeight: '700', color: Theme.iris, textTransform: 'uppercase' },
+  sectionBox: { backgroundColor: Theme.paper, borderWidth: 1, borderColor: Theme.line, borderRadius: 12, padding: 10, gap: 6 },
+  sectionHeadRow: { flexDirection: 'row', alignItems: 'center', gap: 8, marginBottom: 2 },
+  sectionAccent: { width: 4, height: 14, borderRadius: 2, backgroundColor: Theme.iris },
+  sectionHeading: { flex: 1, fontSize: 13, fontWeight: '700', color: Theme.ink },
+  stepCircle: { width: 20, height: 20, borderRadius: 10, backgroundColor: Theme.iris, alignItems: 'center', justifyContent: 'center', marginTop: 1 },
+  stepNum: { fontSize: 11, fontWeight: '700', color: Theme.paper },
+  bulletLabel: { fontWeight: '700', color: Theme.ink },
+  inShort: { borderLeftWidth: 4, borderLeftColor: Theme.volt, backgroundColor: '#FCF4D9', borderRadius: 12, paddingHorizontal: 12, paddingVertical: 8, gap: 2 },
+  inShortLabel: { fontSize: 10, fontWeight: '700', color: Theme.muted, letterSpacing: 0.6 },
+  inShortText: { fontSize: 14, color: Theme.ink, lineHeight: 20 },
+  citeToggle: { flexDirection: 'row', alignItems: 'center', gap: 4 },
   bulletRow: { flexDirection: 'row', gap: 8, alignItems: 'flex-start' },
-  bulletDot: { width: 5, height: 5, borderRadius: 3, backgroundColor: Theme.iris, marginTop: 7 },
+  bulletDot: { width: 6, height: 6, borderRadius: 3, backgroundColor: Theme.volt, marginTop: 7 },
   bulletText: { flex: 1, fontSize: 13, color: Theme.ink, lineHeight: 19 },
   cardsWrap: { borderWidth: 1, borderColor: Theme.line, borderRadius: 14, overflow: 'hidden', backgroundColor: Theme.paper },
   collegeRow: { flexDirection: 'row', alignItems: 'center', gap: 10, backgroundColor: Theme.white, padding: 12, borderBottomWidth: 1, borderBottomColor: Theme.paper2 },

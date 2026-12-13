@@ -669,7 +669,7 @@ _EV_FIXED: Dict[str, Dict[str, str]] = {
                                                          "hi": "किसी भी कॉलेज में मिलते कटऑफ़ रिकॉर्ड नहीं मिले।"},
     "No relevant information found in the college dataset.": {"mr": "कॉलेज माहितीसंग्रहात संबंधित माहिती सापडली नाही.",
                                                              "hi": "कॉलेज डेटासेट में संबंधित जानकारी नहीं मिली।"},
-    "College-information index is not available. Build it with scripts/build_vector_index.py.": {
+    "Detailed college profile information is not available right now.": {
         "mr": "कॉलेजची सविस्तर माहिती (प्रोफाइल) सध्या उपलब्ध नाही.",
         "hi": "कॉलेज की विस्तृत जानकारी (प्रोफ़ाइल) अभी उपलब्ध नहीं है।"},
     "Recommendation: Review this institute's category cutoff against your option form priority.": {
@@ -693,6 +693,73 @@ _EV_FIXED: Dict[str, Dict[str, str]] = {
         "mr": "या कॉलेजचा संस्था कोड नोंदवलेला नाही, त्यामुळे कटऑफ ट्रेंड नोंदी शोधता आल्या नाहीत. कोणतेही कटऑफ आकडे तयार केलेले नाहीत.",
         "hi": "इस कॉलेज का संस्थान कोड दर्ज नहीं है, इसलिए कटऑफ़ ट्रेंड रिकॉर्ड नहीं खोजे जा सके। कोई कटऑफ़ आँकड़े नहीं बनाए गए।"},
 }
+
+
+_CAT_CODE = re.compile(r"^(?P<pre>DEFR|PWDR|DEF|PWD)?(?P<gl>[GL])?(?P<base>OPEN|OBC|SEBC|SC|ST|VJ|NT1|NT2|NT3|EWS|TFWS|ORPHAN|MI)?(?P<suf>[SHO])?$")
+
+
+def _category_base(cat: Optional[str]) -> str:
+    """'GOPENS' / 'OPEN' / 'obc' -> 'OPEN' / 'OPEN' / 'OBC' (the caste/quota part only)."""
+    c = re.sub(r"[^A-Z0-9]", "", str(cat or "").upper())
+    m = _CAT_CODE.match(c)
+    return (m.group("base") if m and m.group("base") else c) or "OPEN"
+
+
+def cutoff_row_rank(body: str, student_category: Optional[str]) -> tuple:
+    """Sort key that puts the rows a student cares about first.
+
+    Order: the student's own category on a general (G) or ladies (L) seat, then other general
+    seats, then other ordinary categories, then special quotas (defence, PWD, orphan, minority institute quota);
+    within each group the newest year and earliest round first. Rows that are not cutoff rows keep
+    their place after the cutoff rows.
+    """
+    m = _CUTOFF_ROW.match((body or "").strip())
+    if not m:
+        return (9, 0, 0)
+    code = m.group("cat")
+    cm = _CAT_CODE.match(code)
+    pre, gl, base = (cm.group("pre"), cm.group("gl"), cm.group("base")) if cm else (None, None, None)
+    special = bool(pre) or base in ("ORPHAN", "MI")
+    mine = base == _category_base(student_category)
+    if mine and not special and gl == "G":
+        group = 0
+    elif mine and not special:
+        group = 1
+    elif not special and gl == "G":
+        group = 2
+    elif not special:
+        group = 3
+    else:
+        group = 4
+    year = int(m.group("year")[:4])
+    try:
+        rnd = int(m.group("rnd"))
+    except ValueError:
+        rnd = 9
+    return (group, -year, rnd)
+
+
+def split_cutoff_row(body: str, lang: str) -> Optional[tuple]:
+    """(group label, short line) for a cutoff evidence row, or None if it is not one.
+
+    Rows of one branch and category share the label, so it is said once (as a heading) instead of on
+    every line: ('Computer Engineering — GOPENS (Open, State Level)', '2024-25 Round 1: 99.56 percentile, rank #1,112').
+    """
+    m = _CUTOFF_ROW.match((body or "").strip())
+    if not m:
+        return None
+    g = m.groupdict()
+    try:
+        pct = f"{float(g['pct'].rstrip('%')):.2f}"
+    except ValueError:
+        pct = g["pct"].rstrip("%")
+    meaning = localize_category_meaning(g["meaning"], lang) if g["meaning"] and lang != "en" else g["meaning"]
+    label = f"{g['branch']} — {g['cat']} ({meaning})" if meaning else f"{g['branch']} — {g['cat']}"
+    if lang == "mr":
+        return label, f"{g['year']} फेरी {g['rnd']}: पर्सेंटाइल {pct}, अंतिम रँक {g['rank']}"
+    if lang == "hi":
+        return label, f"{g['year']} राउंड {g['rnd']}: पर्सेंटाइल {pct}, क्लोज़िंग रैंक {g['rank']}"
+    return label, f"{g['year']} Round {g['rnd']}: {pct} percentile, rank {g['rank']}"
 
 
 def localize_evidence_line(body: str, lang: str) -> Optional[str]:

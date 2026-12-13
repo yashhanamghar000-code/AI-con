@@ -102,6 +102,21 @@ def is_indic(text: str) -> bool:
 
 _STRINGS: Dict[str, Dict[str, str]] = {
     "guidance_title": {"en": "Neev AI Guidance", "mr": "नींव AI मार्गदर्शन", "hi": "नींव AI मार्गदर्शन"},
+    "cut_headline": {"en": "Latest {cat} cutoff: {pct} percentile ({year}, Round {rnd}).",
+                     "mr": "{cat} चा नवीनतम कटऑफ: {pct} पर्सेंटाइल ({year}, फेरी {rnd}).",
+                     "hi": "{cat} का नवीनतम कटऑफ़: {pct} पर्सेंटाइल ({year}, राउंड {rnd})।"},
+    "cut_above": {"en": "Your {mine} is above it, so this looks like a safe choice.",
+                  "mr": "तुमचे {mine} त्यापेक्षा जास्त आहेत, त्यामुळे हा सुरक्षित पर्याय दिसतो.",
+                  "hi": "आपका {mine} इससे ज़्यादा है, इसलिए यह सुरक्षित विकल्प लगता है।"},
+    "cut_near": {"en": "Your {mine} is close to it, so keep it as a target choice.",
+                 "mr": "तुमचे {mine} त्याच्या जवळ आहेत, त्यामुळे हा टार्गेट पर्याय ठेवा.",
+                 "hi": "आपका {mine} इसके क़रीब है, इसलिए इसे टारगेट विकल्प रखें।"},
+    "cut_below": {"en": "Your {mine} is below it, so treat this as a dream choice and keep safer options too.",
+                  "mr": "तुमचे {mine} त्यापेक्षा कमी आहेत, त्यामुळे हा ड्रीम पर्याय समजा आणि सुरक्षित पर्यायही ठेवा.",
+                  "hi": "आपका {mine} इससे कम है, इसलिए इसे ड्रीम विकल्प मानें और सुरक्षित विकल्प भी रखें।"},
+    "key_facts": {"en": "Key facts", "mr": "मुख्य माहिती", "hi": "मुख्य जानकारी"},
+    "guidance_summary": {"en": "Here it is in simple steps.", "mr": "खाली सोप्या टप्प्यांत माहिती दिली आहे.",
+                         "hi": "नीचे आसान चरणों में जानकारी दी गई है।"},
     "shortlist_title": {"en": "Verified Shortlist ({n} Institutes)", "mr": "पडताळलेली यादी ({n} संस्था)",
                         "hi": "सत्यापित सूची ({n} संस्थान)"},
     "shortlist_summary": {

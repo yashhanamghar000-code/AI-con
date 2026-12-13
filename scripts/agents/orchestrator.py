@@ -269,6 +269,37 @@ def normalize_citations(answer: str, evidence_text: str, intent: Optional[str] =
     return cleaned
 
 
+
+MAX_CUTOFF_ROWS = 40
+
+
+def _rank_cutoff_records(records: List[Dict[str, Any]], student_category: Optional[str]) -> List[Dict[str, Any]]:
+    """Student's category (general seat) first, then other general seats, then special quotas; newest year first."""
+    try:
+        from neev_backend.services.chat.i18n_answers import _CAT_CODE, _category_base
+    except Exception:  # pragma: no cover - standalone use of the agents package
+        return records
+    mine = _category_base(student_category)
+
+    def key(r: Dict[str, Any]):
+        code = str(r.get("category") or "").upper()
+        cm = _CAT_CODE.match(code)
+        pre, gl, base = (cm.group("pre"), cm.group("gl"), cm.group("base")) if cm else (None, None, None)
+        special = bool(pre) or base in ("ORPHAN", "MI")
+        group = (0 if gl == "G" else 1) if (base == mine and not special) else (2 if (not special and gl == "G") else 3 if not special else 4)
+        try:
+            year = int(str(r.get("academic_year") or "0")[:4])
+        except ValueError:
+            year = 0
+        try:
+            rnd = int(r.get("round") or 9)
+        except (TypeError, ValueError):
+            rnd = 9
+        return (group, -year, rnd)
+
+    return sorted(records, key=key)
+
+
 class Orchestrator:
     def __init__(
         self,
@@ -1560,8 +1591,11 @@ class Orchestrator:
 
         lang = str((student_context or {}).get("response_language") or "en").lower()
         self._lang = lang if lang in ("mr", "hi") else "en"
-        active_sid = session_id or (student_context.get("session_id") if student_context else None) or getattr(self, "_current_session_id", "default_session")
+        # Never fall back to the previous caller's session: that would carry one user's context into another's answer.
+        active_sid = session_id or (student_context.get("session_id") if student_context else None) or "default_session"
         active_uid = user_id or (student_context.get("user_id") if student_context else None)
+        if active_sid != getattr(self, "_current_session_id", None):
+            self._conv_context = {}
         self._current_session_id = active_sid
 
         session_state = None
@@ -1754,6 +1788,10 @@ class Orchestrator:
                     results = self.cutoff_agent.get_cutoffs(
                         code, year=year, branch_query=branch, category=category, round_no=round_no
                     )
+                    if results and not category:
+                        # No category in the question: the student's own category and the newest year first,
+                        # so a short answer shows the rows that matter to them (not defence/minority quotas).
+                        results = _rank_cutoff_records(results, (student_context or {}).get("category"))[:MAX_CUTOFF_ROWS]
                     if not results:
                         if intent == "cutoff":
                             return {
@@ -1866,9 +1904,10 @@ class Orchestrator:
                     "COLLEGE INFO EVIDENCE:\n" + self.college_info_agent.as_evidence_text(results)
                 )
             elif intent == "info":
+                # Operators see how to fix it in the logs; students only see a plain sentence.
+                _log.warning("College-information index is not available; build it with scripts/build_vector_index.py")
                 evidence_blocks.append(
-                    "COLLEGE INFO EVIDENCE:\nCollege-information index is not available. "
-                    "Build it with scripts/build_vector_index.py."
+                    "COLLEGE INFO EVIDENCE:\nDetailed college profile information is not available right now."
                 )
 
         # Early return for pure cutoff or trend question when cutoff agent is missing
@@ -1940,7 +1979,15 @@ class Orchestrator:
             "state clearly that it is not available in the college records instead of guessing.\n"
             "4. NEVER invent, extrapolate, or approximate admission cutoffs, ranks, percentiles, or seat allocations.\n"
             "5. If the evidence states that cutoff data is unavailable, report that cutoffs are unavailable.\n"
-            "6. Never guarantee or promise admission."
+            "6. Never guarantee or promise admission.\n"
+            "How to write the answer (students and parents read it on a phone):\n"
+            "- Start with a one- or two-sentence direct answer to the question, with the key number if there is one.\n"
+            "- Then use at most 3 short sections with clear headings, and at most 5 bullet points per section.\n"
+            "- One idea per bullet, in plain everyday words. Explain any term a 17-year-old may not know "
+            "(e.g. 'GOPENS = general seat, Open category').\n"
+            "- Show the student's own category first when the evidence has several categories.\n"
+            "- Do not repeat the same fact, do not paste raw evidence rows, and keep the citation tag at the end of the line.\n"
+            "- End with one line starting 'Next step:' that tells the student what to do now."
             + language_rule
             + _guardrails().SYSTEM_PROMPT_GUARD
         )
