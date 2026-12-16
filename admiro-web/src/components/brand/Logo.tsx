@@ -2,15 +2,18 @@ import { Link } from 'react-router-dom';
 import { cn } from '@/lib/cn';
 import { homeRoute } from '@/lib/routes';
 
-/** Admiro mark: three stacked pills (foundation) + a leaf, per admiro-ai-logo.pdf */
+/** Admiro mark: an "A" wearing a graduation cap with a yellow tassel (logo option 3). */
 export function LogoMark({ theme = 'onLight', size = 40 }: { theme?: 'onLight' | 'onDark'; size?: number }) {
   const dark = theme === 'onDark';
+  const cap = dark ? '#F6F0E3' : '#1F3A2B';
+  const letter = dark ? '#9CC17E' : '#5E7F4A';
   return (
-    <svg width={size} height={size} viewBox="0 0 40 40" fill="none" aria-hidden="true">
-      <rect x="5" y="29" width="30" height="7" rx="3.5" fill={dark ? '#F6F0E3' : '#1F3A2B'} />
-      <rect x="9" y="20" width="22" height="7" rx="3.5" fill="#5E7F4A" />
-      <rect x="13" y="11" width="14" height="7" rx="3.5" fill="#9CC17E" />
-      <path d="M20 9C20 5 23 2.5 27.5 2.5C27.5 7 24.5 9.5 20 9Z" fill="#F2C94C" />
+    <svg width={size} height={size} viewBox="0 0 100 100" fill="none" aria-hidden="true">
+      <path d="M30 88 L50 40 L70 88" stroke={letter} strokeWidth="13" strokeLinecap="round" strokeLinejoin="round" />
+      <path d="M39 70 H61" stroke={letter} strokeWidth="10" strokeLinecap="round" />
+      <path d="M50 10 L86 24 L50 38 L14 24 Z" fill={cap} />
+      <path d="M76 28 V46" stroke="#F2C94C" strokeWidth="4" strokeLinecap="round" />
+      <circle cx="76" cy="49" r="5" fill="#F2C94C" />
     </svg>
   );
 }

@@ -1,3 +1,4 @@
+import { LogoMark } from '@/components/brand/Logo';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { Script } from './data';
 
@@ -78,12 +79,7 @@ export function Chat({ scripts, autoKey, title, badge }: { scripts: Record<strin
   return (
     <div ref={box} className="cw">
       <div className="ch">
-        <svg viewBox="0 0 40 40" width="26" height="26" aria-hidden="true">
-          <rect x="5" y="29" width="30" height="7" rx="3.5" fill="#1F3A2B" />
-          <rect x="9" y="20" width="22" height="7" rx="3.5" fill="#5E7F4A" />
-          <rect x="13" y="11" width="14" height="7" rx="3.5" fill="#9CC17E" />
-          <path d="M20 9C20 5 23 2.5 27.5 2.5C27.5 7 24.5 9.5 20 9Z" fill="#F2C94C" />
-        </svg>
+        <LogoMark size={26} />
         <b>{title}</b>
         {badge && <span className="bdg">{badge}</span>}
       </div>

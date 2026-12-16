@@ -4,6 +4,7 @@ import { useLocalSearchParams, useRouter } from 'expo-router';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import {
   ActivityIndicator,
+  Image,
   KeyboardAvoidingView,
   Linking,
   Platform,
@@ -533,7 +534,7 @@ export default function MobileChatScreen() {
       >
         <View style={styles.header}>
           <View style={styles.avatar}>
-            <Ionicons name="sparkles" size={16} color={Theme.volt} />
+            <Image source={require('@/assets/images/logo-dark.png')} style={styles.avatarMark} accessibilityIgnoresInvertColors />
           </View>
           <View style={{ flex: 1 }}>
             <Text style={styles.title}>{t('chat.title')}</Text>
@@ -727,6 +728,7 @@ const styles = StyleSheet.create({
   safe: { flex: 1, backgroundColor: Theme.paper },
   flex: { flex: 1 },
   header: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 14, paddingVertical: 10, borderBottomWidth: 1, borderBottomColor: Theme.line },
+  avatarMark: { width: 28, height: 28 },
   avatar: { width: 32, height: 32, borderRadius: 8, backgroundColor: Theme.ink, alignItems: 'center', justifyContent: 'center' },
   title: { fontSize: 16, fontWeight: '700', color: Theme.ink },
   subtitle: { fontSize: 11, color: Theme.muted },

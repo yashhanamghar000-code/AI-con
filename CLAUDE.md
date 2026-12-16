@@ -7,6 +7,11 @@
 - Domain: **admiro.live** — registered, **not deployed yet**. Deployment configs and docs already use it
   (`.env.production.example`, `deploy/k8s`, `DEPLOYMENT.md`); going live is a later step.
 
+## Logo
+- The logo is an "A" wearing a graduation cap with a yellow tassel (olive A, dark-green cap; on dark
+  backgrounds a mint A and cream cap). Sources are in `brand/`; the web mark is `LogoMark` in
+  `admiro-web/src/components/brand/Logo.tsx`; app icons and `logo.png` / `logo-dark.png` are in `admiro-app/assets/images/`.
+
 ## Team
 - Two people work on Admiro together: the repository owner and **Om** (team member). Keep commit
   messages, docs and run steps clear for both; both pull from and push to the `dev-v1` branch.

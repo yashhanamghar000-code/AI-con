@@ -1,7 +1,7 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { useRouter } from 'expo-router';
 import React from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Image, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Theme } from '@/constants/Theme';
 import { useAccess } from '@/lib/access';
@@ -37,7 +37,10 @@ export default function LandingScreen() {
       <ScrollView contentContainerStyle={styles.container} showsVerticalScrollIndicator={false}>
         {/* Top bar */}
         <View style={styles.topBar}>
-          <Text style={styles.brand}>Admiro.</Text>
+          <View style={styles.brandRow}>
+            <Image source={require('@/assets/images/logo.png')} style={styles.brandMark} accessibilityIgnoresInvertColors />
+            <Text style={styles.brand}>Admiro.</Text>
+          </View>
           <View style={styles.topRight}>
             <LanguageSwitcher />
             {!signedIn && (
@@ -119,6 +122,8 @@ const styles = StyleSheet.create({
   safe: { flex: 1, backgroundColor: Theme.paper },
   container: { paddingHorizontal: 22, paddingTop: 4, paddingBottom: 16, gap: 18, maxWidth: 640, width: '100%', alignSelf: 'center' },
   topBar: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingVertical: 6 },
+  brandRow: { flexDirection: 'row', alignItems: 'center', gap: 6 },
+  brandMark: { width: 34, height: 34 },
   brand: { fontSize: 26, fontWeight: '900', color: Theme.ink, letterSpacing: -0.8 },
   topRight: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   signIn: { fontSize: 14, fontWeight: '700', color: Theme.ink },
