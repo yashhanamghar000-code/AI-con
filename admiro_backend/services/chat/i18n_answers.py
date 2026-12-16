@@ -593,6 +593,7 @@ def localize_fee(text, lang: str) -> str:
         "FRA Slabs": {"mr": "FRA शुल्क टप्पे", "hi": "FRA फ़ीस स्लैब"},
         "FRA Approved": {"mr": "FRA मंजूर", "hi": "FRA स्वीकृत"},
         "Audited T&P": {"mr": "T&P लेखापरीक्षित", "hi": "T&P ऑडिटेड"},
+        "Not available": {"mr": "उपलब्ध नाही", "hi": "उपलब्ध नहीं"},
     }
     return fixed.get(s, {}).get(lang, s)
 

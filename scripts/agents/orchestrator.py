@@ -986,17 +986,20 @@ class Orchestrator:
             plc_rec = c.get("placement_data") if isinstance(c.get("placement_data"), dict) else {}
             ann_fee_num = fee_rec.get("total_annual_fee") or fee_rec.get("annual_tuition_fee")
             med_pkg_num = plc_rec.get("median_package") or plc_rec.get("average_package") or plc_rec.get("amount")
-            ann_fee_str = f"₹{ann_fee_num:,.0f}/yr" if isinstance(ann_fee_num, (int, float)) and ann_fee_num > 0 else "FRA Slabs"
-            med_pkg_str = f"₹{med_pkg_num/100000:.2f} LPA" if isinstance(med_pkg_num, (int, float)) and med_pkg_num > 0 else "Audited T&P"
+            ann_fee_str = f"₹{ann_fee_num:,.0f}/yr" if isinstance(ann_fee_num, (int, float)) and ann_fee_num > 0 else "Not available"
+            med_pkg_str = f"₹{med_pkg_num/100000:.2f} LPA" if isinstance(med_pkg_num, (int, float)) and med_pkg_num > 0 else "Not available"
 
             # Category fee concession calculation (MahaDBT / AICTE)
             concession_info = None
             effective_fee_num = ann_fee_num
             effective_fee_str = ann_fee_str
+            c_res = None
             try:
                 from scripts.college_metrics_service import CategoryConcessionEngine
                 if isinstance(ann_fee_num, (int, float)) and ann_fee_num > 0:
-                    c_res = CategoryConcessionEngine.calculate_concession(ann_fee_num, category)
+                    c_res = CategoryConcessionEngine.calculate_concession(
+                        ann_fee_num, category, fee_rec.get("annual_tuition_fee"), fee_rec.get("development_fee"))
+                if c_res is not None:
                     concession_info = c_res.to_dict()
                     effective_fee_num = c_res.effective_annual_fee
                     if c_res.waiver_percentage > 0:
@@ -1158,7 +1161,7 @@ class Orchestrator:
                 cut_pct_display = f"{c['cutoff_percentile']:.2f}%" if c['cutoff_percentile'] is not None else self._t("disc_cut_pending")
                 cut_rk_display = self._t("disc_closing_rank", rank=f"{c['closing_rank']:,}") if c['closing_rank'] is not None else self._t("disc_allot_open")
                 fee_display = _fee(c.get("effective_annual_fee_str") or c.get("annual_fee_str", "FRA Approved"))
-                plc_display = _fee(c.get("median_pkg_str", "Audited T&P"))
+                plc_display = _fee(c.get("median_pkg_str", "Not available"))
 
                 choice_display = self._t("disc_choice", code=c['choice_code']) if c.get('choice_code') else ""
                 out.append(
@@ -1207,7 +1210,7 @@ class Orchestrator:
                 pred_p = self._t("unavailable")
 
             fee_p = _fee(c.get("effective_annual_fee_str") or c.get("annual_fee_str", "FRA Approved"))
-            pkg_p = _fee(c.get("median_pkg_str", "Audited T&P"))
+            pkg_p = _fee(c.get("median_pkg_str", "Not available"))
             auto_p = self._term(c.get("autonomy_type", "Affiliated"))
             ev_p = f"`{c.get('evidence_id', 'CAP-Record')}`"
 

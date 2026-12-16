@@ -564,7 +564,12 @@ def check_output(text: str, *, evidence: str = "", question: str = "", llm_gener
         if language in ("mr", "hi"):
             from admiro_backend.services.chat import i18n
             note = i18n.t("answer_truncated", language)
-        out = out[:MAX_OUTPUT_CHARS].rstrip() + "\n\n" + note
+        cut = out[:MAX_OUTPUT_CHARS]
+        # End on a whole line (never mid-name or mid-number) unless that would drop too much.
+        nl = cut.rfind("\n")
+        if nl > MAX_OUTPUT_CHARS * 0.6:
+            cut = cut[:nl]
+        out = cut.rstrip() + "\n\n" + note
         flags.append("truncated")
 
     for f in sorted(set(flags)):

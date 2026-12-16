@@ -171,7 +171,9 @@ class CutoffService:
                     if isinstance(ann_fee, (int, float)) and ann_fee > 0:
                         try:
                             from scripts.college_metrics_service import CategoryConcessionEngine
-                            concession = CategoryConcessionEngine.calculate_concession(float(ann_fee), cat_code).to_dict()
+                            res_c = CategoryConcessionEngine.calculate_concession(
+                                float(ann_fee), cat_code, fee_d.get("annual_tuition_fee"), fee_d.get("development_fee"))
+                            concession = res_c.to_dict() if res_c else None
                         except Exception:
                             pass
 
@@ -267,7 +269,9 @@ class CutoffService:
         if isinstance(ann_fee, (int, float)) and ann_fee > 0:
             try:
                 from scripts.college_metrics_service import CategoryConcessionEngine
-                concession = CategoryConcessionEngine.calculate_concession(float(ann_fee), cat_code).to_dict()
+                res_c = CategoryConcessionEngine.calculate_concession(
+                    float(ann_fee), cat_code, fee_d.get("annual_tuition_fee"), fee_d.get("development_fee"))
+                concession = res_c.to_dict() if res_c else None
             except Exception:
                 pass
 

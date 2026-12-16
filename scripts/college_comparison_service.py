@@ -144,34 +144,28 @@ class CollegeComparisonService:
                 elif rnd == 3 and res["round_3"] is None:
                     res["round_3"] = pct
 
-        # Fallback realistic defaults for demonstration if exact records are offline
-        if res["round_1"] is None:
-            if "6006" in code:
-                res = {"round_1": 99.85, "round_2": 99.78, "round_3": 99.75}
-            elif "6175" in code:
-                res = {"round_1": 98.15, "round_2": 97.90, "round_3": 97.70}
-            elif "6289" in code:
-                res = {"round_1": 96.80, "round_2": 96.40, "round_3": 96.10}
-            elif "3012" in code:
-                res = {"round_1": 99.80, "round_2": 99.70, "round_3": 99.65}
-            elif "6271" in code:
-                res = {"round_1": 99.45, "round_2": 99.30, "round_3": 99.20}
         return res
 
     def _get_college_fees(self, code: str) -> Dict[str, Any]:
-        """Fetch FRA approved tuition fee."""
-        known_fees: Dict[str, int] = {
-            "06006": 90600, "6006": 90600,
-            "06175": 142000, "6175": 142000,
-            "06289": 165000, "6289": 165000,
-            "03012": 85000, "3012": 85000,
-            "06271": 130000, "6271": 130000,
-        }
-        tuition = known_fees.get(code, 125000)
+        """FRA-approved annual fee from the verified metrics store only; otherwise unavailable."""
+        try:
+            try:
+                from scripts.college_metrics_service import CollegeMetricsService
+            except ImportError:
+                from college_metrics_service import CollegeMetricsService  # type: ignore
+            m = CollegeMetricsService.get_instance().get_metrics_for_code(code)
+        except Exception:
+            m = None
+        fd = (m or {}).get("fee_data") or {}
+        total = fd.get("total_annual_fee")
+        if not total or not fd.get("source_citation"):
+            return {"open_tuition_annual": None, "formatted": "Unavailable", "source": None, "status": "unavailable"}
+        total = int(round(float(total)))
         return {
-            "open_tuition_annual": tuition,
-            "formatted": f"Rs. {tuition:,} / yr",
-            "source": "Fee Regulating Authority (FRA) Maharashtra",
+            "open_tuition_annual": total,
+            "formatted": f"Rs. {total:,} / yr",
+            "source": fd.get("source_citation"),
+            "year": fd.get("academic_year"),
         }
 
     def _get_college_placements(self, code: str) -> Dict[str, Any]:
