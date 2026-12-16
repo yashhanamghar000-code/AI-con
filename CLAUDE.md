@@ -7,6 +7,10 @@
 - Domain: **admiro.live** — registered, **not deployed yet**. Deployment configs and docs already use it
   (`.env.production.example`, `deploy/k8s`, `DEPLOYMENT.md`); going live is a later step.
 
+## Team
+- Two people work on Admiro together: the repository owner and **Om** (team member). Keep commit
+  messages, docs and run steps clear for both; both pull from and push to the `dev-v1` branch.
+
 ## Layout
 - `admiro_backend/` — FastAPI backend package (DI in `admiro_backend/container.py`); entry `scripts/api_server.py`.
 - `scripts/agents/orchestrator.py` — chat answer pipeline (and the LLM system prompt).
