@@ -18,6 +18,7 @@ import { Documents, Journey } from '@/pages/app/Journey';
 import Profile from '@/pages/app/Profile';
 import { Aptitude, Branches, Practice, Tools } from '@/pages/app/Tools';
 import { AllotmentPage, CounsellorPage, NotificationsPage, OptionFormPage } from '@/pages/app/Admission';
+import { CostPage, SimulatorPage } from '@/pages/app/Planner';
 import Family from '@/pages/Family';
 import { Link } from 'react-router-dom';
 import { Button } from '@/components/ui/Button';
@@ -74,6 +75,8 @@ export default function App() {
               <Route path="tools/practice" element={<Practice />} />
               <Route path="tools/option-form" element={<OptionFormPage />} />
               <Route path="tools/allotment" element={<AllotmentPage />} />
+              <Route path="tools/simulator" element={<SimulatorPage />} />
+              <Route path="tools/costs" element={<CostPage />} />
               <Route path="notifications" element={<NotificationsPage />} />
               <Route path="counsellor" element={<CounsellorPage />} />
             </Route>

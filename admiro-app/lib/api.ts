@@ -925,6 +925,29 @@ export type AllotmentAdvice = {
   higher_choices: { preference_no: number; institute_name?: string; branch: string; chance?: number | null }[];
   disclaimer: string;
 };
+export type SimRound = {
+  round: number; preference_no: number | null; upgraded: boolean; institute_code?: string; institute_name?: string;
+  branch?: string; choice_code?: string; closing_percentile?: number; margin?: number; seat_category?: string; evidence_id?: string;
+};
+export type SimResult = {
+  percentile: number; category: string; female: boolean; year: string; years: string[]; choices_count: number;
+  simulation: { year: string; rounds: SimRound[]; final: SimRound | null; first_seat_round: number | null; auto_freeze_round: number | null; choices_without_data: number };
+  tougher: { year: string; final: SimRound | null } | null; other_year: { year: string; final: SimRound | null } | null;
+  lines: { kind: 'round' | 'final' | 'warn' | 'info'; text: string }[]; disclaimer: string;
+};
+export type IncomeBand = 'upto_2_5' | 'upto_8' | 'above_8';
+export type CostRow = {
+  institute_code: string; institute_name?: string; fee_available: boolean; fee_year?: string; fee_source?: string;
+  fra_fee_per_year?: number; tuition_per_year?: number; development_per_year?: number; other_fees_per_year?: number;
+  scheme?: { id: string; name: string; saving_per_year: number } | null; fees_you_pay_per_year?: number; living_per_year: number;
+  total_per_year?: number; total_4_years?: number; saving_4_years?: number; full_fee_4_years?: number;
+  hostel_docs: { title: string; url: string }[]; note?: string; cheapest: boolean;
+};
+export type CostInput = { income_band?: IncomeBand | null; female?: boolean; tfws_seat?: boolean; hostel_mess?: number; travel?: number; books_other?: number; institute_codes?: string[] };
+export type CostResult = {
+  category: string; income_band: IncomeBand | null; years: number; colleges: CostRow[]; headline: string;
+  schemes: { id: string; name: string; rule: string; source: string }[]; portal: string; rules_reviewed: string; disclaimer: string;
+};
 export type AllotmentRecord = { id: string; cap_round: number; allotment: AllotmentInput; decision?: string; created_at: string };
 export type CollegeExtras = {
   institute_code: string;
@@ -1334,6 +1357,12 @@ export const api = {
   },
   recordAllotment(body: AllotmentInput) {
     return req<{ id: string; allotment: AllotmentInput; advice: AllotmentAdvice }>('/api/admission/allotment', { method: 'POST', body: JSON.stringify(body) });
+  },
+  simulate(body: { percentile?: number | null; year?: string | null; female?: boolean }, language: string) {
+    return req<SimResult>('/api/admission/simulate', { method: 'POST', body: JSON.stringify({ ...body, language }), timeoutMs: 45000 });
+  },
+  costs(body: CostInput, language: string) {
+    return req<CostResult>('/api/admission/costs', { method: 'POST', body: JSON.stringify({ ...body, language }), timeoutMs: 45000 });
   },
   allotments() {
     return req<{ history: AllotmentRecord[]; prefill: Partial<AllotmentInput> | null }>('/api/admission/allotment');

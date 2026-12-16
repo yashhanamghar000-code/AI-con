@@ -150,6 +150,113 @@ MSG = {
         "mr": "CAP नियम दरवर्षी बदलू शकतात. फ्रीझ / फ्लोट / स्लाइड नियम आणि मुदती अधिकृत CET सेल माहितीपुस्तिकेत तपासा.",
         "hi": "CAP नियम हर साल बदल सकते हैं। फ़्रीज़ / फ़्लोट / स्लाइड नियम और समय-सीमा आधिकारिक CET सेल सूचना पुस्तिका में जाँचें।",
     },
+    # ----------------------------------------------------------- CAP round simulator
+    "sim.no_form": {
+        "en": "Save your option form first, then run the simulation.",
+        "mr": "आधी तुमचा ऑप्शन फॉर्म सेव्ह करा, मग सिम्युलेशन चालवा.",
+        "hi": "पहले अपना ऑप्शन फ़ॉर्म सेव करें, फिर सिमुलेशन चलाएँ।",
+    },
+    "sim.no_percentile": {
+        "en": "Add your MHT-CET percentile in your profile to run the simulation.",
+        "mr": "सिम्युलेशनसाठी प्रोफाइलमध्ये तुमचा MHT-CET पर्सेंटाइल भरा.",
+        "hi": "सिमुलेशन के लिए प्रोफ़ाइल में अपना MHT-CET पर्सेंटाइल भरें।",
+    },
+    "sim.no_year": {
+        "en": "Round-wise cutoffs for {year} are not available.",
+        "mr": "{year} चे फेरीनिहाय कटऑफ उपलब्ध नाहीत.",
+        "hi": "{year} के राउंड-वार कटऑफ़ उपलब्ध नहीं हैं।",
+    },
+    "sim.round_got": {
+        "en": "Round {r}: choice #{n} — {name}, {branch}.",
+        "mr": "फेरी {r}: पर्याय #{n} — {name}, {branch}.",
+        "hi": "राउंड {r}: विकल्प #{n} — {name}, {branch}।",
+    },
+    "sim.round_none": {
+        "en": "Round {r}: no seat from your list.",
+        "mr": "फेरी {r}: तुमच्या यादीतून जागा नाही.",
+        "hi": "राउंड {r}: आपकी सूची से कोई सीट नहीं।",
+    },
+    "sim.final": {
+        "en": "With {year} cutoffs, if you keep floating you would end with choice #{n}: {name}, {branch}.",
+        "mr": "{year} च्या कटऑफनुसार, तुम्ही फ्लोट करत राहिल्यास शेवटी पर्याय #{n} मिळेल: {name}, {branch}.",
+        "hi": "{year} के कटऑफ़ से, फ़्लोट करते रहने पर आखिर में विकल्प #{n} मिलेगा: {name}, {branch}।",
+    },
+    "sim.final_none": {
+        "en": "With {year} cutoffs, none of your choices would have given you a seat. Add a few safer colleges at the end of your list.",
+        "mr": "{year} च्या कटऑफनुसार तुमच्या कोणत्याच पर्यायात जागा मिळाली नसती. यादीच्या शेवटी काही सुरक्षित कॉलेज जोडा.",
+        "hi": "{year} के कटऑफ़ से आपके किसी भी विकल्प में सीट नहीं मिलती। सूची के आखिर में कुछ सुरक्षित कॉलेज जोड़ें।",
+    },
+    "sim.auto_freeze": {
+        "en": "You get choice 1 in round {r}. It is frozen automatically, so you stop there.",
+        "mr": "फेरी {r} मध्ये पर्याय 1 मिळतो. तो आपोआप फ्रीझ होतो, त्यामुळे तुम्ही तिथेच थांबता.",
+        "hi": "राउंड {r} में विकल्प 1 मिलता है। वह अपने-आप फ़्रीज़ हो जाता है, इसलिए आप वहीं रुकते हैं।",
+    },
+    "sim.close_call": {
+        "en": "Close call: your percentile is only {gap} above the closing percentile of that seat.",
+        "mr": "अटीतटी: तुमचा पर्सेंटाइल त्या जागेच्या शेवटच्या पर्सेंटाइलपेक्षा फक्त {gap} ने जास्त आहे.",
+        "hi": "कड़ा मुकाबला: आपका पर्सेंटाइल उस सीट के क्लोज़िंग पर्सेंटाइल से सिर्फ़ {gap} ज़्यादा है।",
+    },
+    "sim.tougher": {
+        "en": "In a tougher year (every cutoff 1 percentile higher) you would end with choice #{n}: {name}.",
+        "mr": "कठीण वर्षात (प्रत्येक कटऑफ 1 पर्सेंटाइलने जास्त) शेवटी पर्याय #{n} मिळेल: {name}.",
+        "hi": "कठिन साल में (हर कटऑफ़ 1 पर्सेंटाइल ज़्यादा) आखिर में विकल्प #{n} मिलेगा: {name}।",
+    },
+    "sim.tougher_none": {
+        "en": "In a tougher year (every cutoff 1 percentile higher) you would get no seat from this list. Add safer options.",
+        "mr": "कठीण वर्षात (प्रत्येक कटऑफ 1 पर्सेंटाइलने जास्त) या यादीतून जागा मिळणार नाही. सुरक्षित पर्याय जोडा.",
+        "hi": "कठिन साल में (हर कटऑफ़ 1 पर्सेंटाइल ज़्यादा) इस सूची से सीट नहीं मिलेगी। सुरक्षित विकल्प जोड़ें।",
+    },
+    "sim.other_year": {
+        "en": "With {year} cutoffs you would have ended with choice #{n}: {name}.",
+        "mr": "{year} च्या कटऑफनुसार शेवटी पर्याय #{n} मिळाला असता: {name}.",
+        "hi": "{year} के कटऑफ़ से आखिर में विकल्प #{n} मिलता: {name}।",
+    },
+    "sim.other_year_none": {
+        "en": "With {year} cutoffs you would have got no seat from this list.",
+        "mr": "{year} च्या कटऑफनुसार या यादीतून जागा मिळाली नसती.",
+        "hi": "{year} के कटऑफ़ से इस सूची से सीट नहीं मिलती।",
+    },
+    "sim.no_data": {
+        "en": "Choices with no {year} cutoff for your category: {n}. They are not counted.",
+        "mr": "तुमच्या प्रवर्गाचा {year} कटऑफ नसलेले पर्याय: {n}. ते मोजलेले नाहीत.",
+        "hi": "आपकी श्रेणी के {year} कटऑफ़ के बिना विकल्प: {n}। इन्हें नहीं गिना गया।",
+    },
+    "sim.disclaimer": {
+        "en": "This replays past CAP rounds with official cutoffs; it is not a prediction or a guarantee. Home-university seats are not counted, so your real chances can only be the same or better.",
+        "mr": "हे अधिकृत कटऑफसह मागील CAP फेऱ्यांचे पुनरावलोकन आहे; अंदाज किंवा हमी नाही. होम-युनिव्हर्सिटी जागा मोजलेल्या नाहीत, त्यामुळे तुमची खरी शक्यता तितकीच किंवा जास्त असू शकते.",
+        "hi": "यह आधिकारिक कटऑफ़ के साथ पिछले CAP राउंड को दोहराता है; यह अनुमान या गारंटी नहीं है। होम-यूनिवर्सिटी सीटें नहीं गिनी गईं, इसलिए आपकी असली संभावना उतनी या बेहतर ही हो सकती है।",
+    },
+    # ----------------------------------------------------------- 4-year cost calculator
+    "cost.no_colleges": {
+        "en": "Add colleges to your option form, or pick colleges to compare.",
+        "mr": "ऑप्शन फॉर्ममध्ये कॉलेज जोडा किंवा तुलना करण्यासाठी कॉलेज निवडा.",
+        "hi": "ऑप्शन फ़ॉर्म में कॉलेज जोड़ें या तुलना के लिए कॉलेज चुनें।",
+    },
+    "cost.no_fee": {
+        "en": "The FRA fee for this college is not in our records yet. Check the college's FRA fee order on its official website.",
+        "mr": "या कॉलेजचे FRA शुल्क अजून आमच्या नोंदीत नाही. कॉलेजच्या अधिकृत वेबसाइटवर FRA शुल्क आदेश पाहा.",
+        "hi": "इस कॉलेज की FRA फ़ीस अभी हमारे रिकॉर्ड में नहीं है। कॉलेज की आधिकारिक वेबसाइट पर FRA फ़ीस आदेश देखें।",
+    },
+    "cost.best": {
+        "en": "Best scheme for your answers: {name}.",
+        "mr": "तुमच्या उत्तरांनुसार सर्वोत्तम योजना: {name}.",
+        "hi": "आपके जवाबों के अनुसार सबसे अच्छी योजना: {name}।",
+    },
+    "cost.none": {
+        "en": "No fee scheme matches your answers, so the full FRA fee is used.",
+        "mr": "तुमच्या उत्तरांशी जुळणारी शुल्क योजना नाही, त्यामुळे पूर्ण FRA शुल्क धरले आहे.",
+        "hi": "आपके जवाबों से कोई फ़ीस योजना मेल नहीं खाती, इसलिए पूरी FRA फ़ीस ली गई है।",
+    },
+    "cost.no_income": {
+        "en": "Choose your family income to see which fee schemes you may get.",
+        "mr": "कोणत्या शुल्क योजना मिळू शकतात हे पाहण्यासाठी कौटुंबिक उत्पन्न निवडा.",
+        "hi": "कौन-सी फ़ीस योजनाएँ मिल सकती हैं, यह देखने के लिए पारिवारिक आय चुनें।",
+    },
+    "cost.disclaimer": {
+        "en": "Fees are FRA-approved fees for the year shown; FRA revises them every year. Scheme savings are estimates from published rules — MahaDBT and your college decide eligibility. Confirm on {portal}. Living costs are the numbers you entered.",
+        "mr": "शुल्क दाखवलेल्या वर्षाचे FRA-मान्य शुल्क आहे; FRA दरवर्षी ते बदलते. योजनेतील बचत प्रकाशित नियमांवरून अंदाजे आहे — पात्रता MahaDBT व कॉलेज ठरवतात. {portal} वर खात्री करा. राहण्याचा खर्च तुम्ही भरलेले आकडे आहेत.",
+        "hi": "फ़ीस दिखाए गए वर्ष की FRA-स्वीकृत फ़ीस है; FRA हर साल इसे बदलता है। योजना की बचत प्रकाशित नियमों से अनुमानित है — पात्रता MahaDBT और कॉलेज तय करते हैं। {portal} पर पुष्टि करें। रहने का खर्च आपके भरे आँकड़े हैं।",
+    },
 }
 
 

@@ -72,7 +72,9 @@ export function ReportButton({ variant = 'dark' as 'dark' | 'outline' | 'primary
 
 const ADMISSION_CARDS: { to: string; icon: IconName; title: StringKey; sub: StringKey }[] = [
   { to: '/app/tools/option-form', icon: 'layers', title: 'tools.optionForm', sub: 'tools.optionFormSub' },
+  { to: '/app/tools/simulator', icon: 'route', title: 'tools.simulator', sub: 'tools.simulatorSub' },
   { to: '/app/tools/allotment', icon: 'check', title: 'tools.allotment', sub: 'tools.allotmentSub' },
+  { to: '/app/tools/costs', icon: 'rupee', title: 'tools.costs', sub: 'tools.costsSub' },
   { to: '/app/notifications', icon: 'bell', title: 'tools.notifications', sub: 'tools.notificationsSub' },
 ];
 

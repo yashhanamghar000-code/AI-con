@@ -61,7 +61,9 @@ export function ReportButton() {
 
 const ADMISSION_CARDS: { route: string; icon: React.ComponentProps<typeof Ionicons>['name']; title: StringKey; sub: StringKey }[] = [
   { route: '/tools/option-form', icon: 'layers-outline', title: 'tools.optionForm', sub: 'tools.optionFormSub' },
+  { route: '/tools/simulator', icon: 'git-network-outline', title: 'tools.simulator', sub: 'tools.simulatorSub' },
   { route: '/tools/allotment', icon: 'checkmark-done-outline', title: 'tools.allotment', sub: 'tools.allotmentSub' },
+  { route: '/tools/costs', icon: 'wallet-outline', title: 'tools.costs', sub: 'tools.costsSub' },
   { route: '/notifications', icon: 'notifications-outline', title: 'tools.notifications', sub: 'tools.notificationsSub' },
 ];
 

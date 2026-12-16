@@ -28,6 +28,25 @@ class AllotmentBody(BaseModel):
     language: str = Field("en", max_length=5)
 
 
+class SimulateBody(BaseModel):
+    choices: Optional[List[Dict[str, Any]]] = Field(None, max_length=300)
+    year: Optional[str] = Field(None, max_length=7)
+    percentile: Optional[float] = Field(None, ge=0, le=100)
+    female: bool = False
+    language: str = Field("en", max_length=5)
+
+
+class CostBody(BaseModel):
+    institute_codes: List[str] = Field(default_factory=list, max_length=12)
+    income_band: Optional[str] = Field(None, pattern=r"^(upto_2_5|upto_8|above_8)$")
+    female: bool = False
+    tfws_seat: bool = False
+    hostel_mess: float = Field(0, ge=0, le=1_000_000)
+    travel: float = Field(0, ge=0, le=1_000_000)
+    books_other: float = Field(0, ge=0, le=1_000_000)
+    language: str = Field("en", max_length=5)
+
+
 class PushTokenBody(BaseModel):
     token: str = Field(..., max_length=255)
     platform: str = Field("android", max_length=10)
@@ -67,6 +86,16 @@ def export_option_form(principal: Principal = Depends(require_subscription)):
 
 
 # -------------------------------------------------------------------- allotment
+@router.post("/simulate")
+def simulate_rounds(body: SimulateBody, principal: Principal = Depends(require_subscription)):
+    return _svc().simulate(principal.user_id, body.model_dump(), body.language)
+
+
+@router.post("/costs")
+def four_year_costs(body: CostBody, principal: Principal = Depends(require_subscription)):
+    return _svc().costs(principal.user_id, body.model_dump(), body.language)
+
+
 @router.post("/allotment")
 def record_allotment(body: AllotmentBody, principal: Principal = Depends(require_subscription)):
     data = body.model_dump()

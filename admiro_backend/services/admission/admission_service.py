@@ -14,6 +14,8 @@ from pathlib import Path
 from typing import Any, Dict, List, Optional
 
 from admiro_backend.core.exceptions import ValidationError
+from admiro_backend.services.admission import costs as cost_calc
+from admiro_backend.services.admission import simulator as sim
 from admiro_backend.services.admission.chance import chance_band, chance_percent
 from admiro_backend.services.admission.districts import distance_km
 from admiro_backend.services.admission.messages import m
@@ -397,6 +399,124 @@ class AdmissionService:
         return None
 
     # ----------------------------------------------------------- college extras
+    # ------------------------------------------------------------------ CAP round simulator
+    def _form_choices(self, user_id: str, given: Optional[List[Dict[str, Any]]]) -> List[Dict[str, Any]]:
+        if given:
+            return [self._clean_choice(c) for c in given[:MAX_CHOICES]]
+        return self.get_option_form(user_id).get("choices") or []
+
+    def simulate(self, user_id: str, body: Dict[str, Any], lang: str = "en") -> Dict[str, Any]:
+        lang = _lang(lang)
+        ctx = self.context(user_id)
+        pct = _num(body.get("percentile"))
+        pct = pct if pct is not None else ctx.get("percentile")
+        if pct is None:
+            raise ValidationError(m("sim.no_percentile", lang))
+        if not 0 <= float(pct) <= 100:
+            raise ValidationError("Percentile must be between 0 and 100.")
+        choices = self._form_choices(user_id, body.get("choices"))
+        if not choices:
+            raise ValidationError(m("sim.no_form", lang))
+        years = sim.available_years()
+        year = body.get("year") or (years[0] if years else None)
+        if year not in years:
+            raise ValidationError(m("sim.no_year", lang, year=year or "-"))
+        idx = years.index(year)
+        prev_year = years[idx + 1] if idx + 1 < len(years) else None
+        female = bool(body.get("female"))
+        category = self._category(ctx)
+        pct = float(pct)
+
+        main = sim.simulate(choices, pct, category, year, female=female)
+        tougher = sim.simulate(choices, pct, category, year, female=female, shift=sim.TOUGHER_SHIFT)
+        other = sim.simulate(choices, pct, category, prev_year, female=female) if prev_year else None
+
+        def label(entry):
+            return {"n": entry["preference_no"], "name": entry.get("institute_name") or entry.get("institute_code"),
+                    "branch": entry.get("branch") or ""}
+
+        lines: List[Dict[str, str]] = []
+        for r in main["rounds"]:
+            text = m("sim.round_got", lang, r=r["round"], **label(r)) if r["preference_no"] else m("sim.round_none", lang, r=r["round"])
+            lines.append({"kind": "round", "text": text})
+        final = main["final"]
+        if final:
+            lines.append({"kind": "final", "text": m("sim.final", lang, year=year, **label(final))})
+            won = next((r for r in reversed(main["rounds"]) if r["upgraded"]), None)
+            if won and won.get("margin") is not None and won["margin"] < sim.BORDERLINE_GAP:
+                lines.append({"kind": "warn", "text": m("sim.close_call", lang, gap=f"{won['margin']:.2f}")})
+        else:
+            lines.append({"kind": "warn", "text": m("sim.final_none", lang, year=year)})
+        if main["auto_freeze_round"]:
+            lines.append({"kind": "info", "text": m("sim.auto_freeze", lang, r=main["auto_freeze_round"])})
+        tf = tougher["final"]
+        lines.append({"kind": "info" if tf else "warn",
+                      "text": m("sim.tougher", lang, **label(tf)) if tf else m("sim.tougher_none", lang)})
+        if other is not None:
+            of = other["final"]
+            lines.append({"kind": "info", "text": m("sim.other_year", lang, year=prev_year, **label(of)) if of
+                          else m("sim.other_year_none", lang, year=prev_year)})
+        if main["choices_without_data"]:
+            lines.append({"kind": "info", "text": m("sim.no_data", lang, n=main["choices_without_data"], year=year)})
+
+        def brief(res):
+            return None if res is None else {"year": res["year"], "final": res["final"]}
+
+        return {"percentile": pct, "category": category, "female": female, "year": year, "years": years,
+                "choices_count": len(choices), "simulation": main, "tougher": brief(tougher), "other_year": brief(other),
+                "lines": lines, "disclaimer": m("sim.disclaimer", lang)}
+
+    # ------------------------------------------------------------------ 4-year cost calculator
+    INCOME_BANDS = {"upto_2_5": 2.5, "upto_8": 8.0, "above_8": 99.0}
+
+    def costs(self, user_id: str, body: Dict[str, Any], lang: str = "en") -> Dict[str, Any]:
+        lang = _lang(lang)
+        ctx = self.context(user_id)
+        form = self._form_choices(user_id, None)
+        codes = [str(c).strip().zfill(5) for c in (body.get("institute_codes") or []) if str(c).strip().isdigit()]
+        names = {c["institute_code"]: c.get("institute_name") for c in form}
+        if not codes:
+            codes = list(dict.fromkeys(c["institute_code"] for c in form))
+        codes = list(dict.fromkeys(codes))[:12]
+        if not codes:
+            raise ValidationError(m("cost.no_colleges", lang))
+        band = body.get("income_band")
+        income = self.INCOME_BANDS.get(band) if band else None
+        female, tfws = bool(body.get("female")), bool(body.get("tfws_seat"))
+        category = body.get("category") or self._category(ctx)
+        living = {k: min(1_000_000.0, max(0.0, _num(body.get(k)) or 0.0)) for k in ("hostel_mess", "travel", "books_other")}
+        schemes = cost_calc.eligible_schemes(category, income, female, tfws)
+        hostel = _hostel_docs()
+        rows = []
+        for code in codes:
+            row = cost_calc.college_cost(code, schemes, living, lang)
+            row.setdefault("institute_name", names.get(code))
+            row["hostel_docs"] = hostel.get(code, [])
+            if not row["fee_available"]:
+                row["note"] = m("cost.no_fee", lang)
+            rows.append(row)
+        priced = [r for r in rows if r["fee_available"]]
+        cheapest = min(priced, key=lambda r: r["total_4_years"])["institute_code"] if priced else None
+        for r in rows:
+            r["cheapest"] = r["institute_code"] == cheapest
+        doc = cost_calc.schemes_doc()
+        if income is None:
+            headline = m("cost.no_income", lang)
+        elif schemes:
+            best = max(schemes, key=lambda s: (s["tuition_share"], s["development_share"]))
+            headline = m("cost.best", lang, name=best["name"].get(lang) or best["name"]["en"])
+        else:
+            headline = m("cost.none", lang)
+        return {
+            "category": sim.category_base(category), "income_band": band, "female": female, "tfws_seat": tfws,
+            "years": cost_calc.YEARS, "living_per_year": {k: int(v) for k, v in living.items()},
+            "colleges": rows, "headline": headline,
+            "schemes": [{"id": s["id"], "name": s["name"].get(lang) or s["name"]["en"], "rule": s["rule"].get(lang) or s["rule"]["en"],
+                         "source": s["source"]} for s in schemes],
+            "portal": doc["portal"], "rules_reviewed": doc["last_reviewed"],
+            "disclaimer": m("cost.disclaimer", lang, portal=doc["portal"]),
+        }
+
     def college_extras(self, institute_code: str, user_id: Optional[str] = None,
                        college_district: Optional[str] = None) -> Dict[str, Any]:
         code = str(institute_code).strip().zfill(5)

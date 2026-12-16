@@ -1,0 +1,81 @@
+{
+  "_note": "Published Government of Maharashtra / AICTE fee schemes for engineering. Shares apply only to the FRA tuition and development fee components we hold per college. Eligibility is always decided by MahaDBT / the college; every result is shown as an estimate with the portal to confirm on. Review these rules every admission year.",
+  "last_reviewed": "2026-12",
+  "portal": "https://mahadbt.maharashtra.gov.in",
+  "schemes": [
+    {
+      "id": "tfws",
+      "name": {"en": "Tuition Fee Waiver Scheme (TFWS) seat", "mr": "शिक्षण शुल्क माफी योजना (TFWS) जागा", "hi": "ट्यूशन फ़ीस माफ़ी योजना (TFWS) सीट"},
+      "rule": {"en": "Only if you are allotted a TFWS seat in CAP; family income up to ₹8 lakh. Tuition fee is waived; other fees are paid.",
+               "mr": "CAP मध्ये TFWS जागा मिळाली तरच; कौटुंबिक उत्पन्न ₹8 लाखांपर्यंत. शिक्षण शुल्क माफ; इतर शुल्क भरावे लागते.",
+               "hi": "केवल CAP में TFWS सीट मिलने पर; पारिवारिक आय ₹8 लाख तक। ट्यूशन फ़ीस माफ़; बाकी फ़ीस देनी होती है।"},
+      "requires_tfws_seat": true,
+      "categories": ["*"],
+      "max_income_lakh": 8,
+      "tuition_share": 1.0,
+      "development_share": 0.0,
+      "source": "AICTE Tuition Fee Waiver Scheme (allotted through CAP)"
+    },
+    {
+      "id": "sc_st_postmatric",
+      "name": {"en": "Post-Matric Scholarship (SC / ST)", "mr": "मॅट्रिकोत्तर शिष्यवृत्ती (SC / ST)", "hi": "पोस्ट-मैट्रिक छात्रवृत्ति (SC / ST)"},
+      "rule": {"en": "SC or ST with a valid caste/tribe certificate; family income up to ₹2.5 lakh. Tuition and development fees are reimbursed.",
+               "mr": "वैध जात/जमात प्रमाणपत्रासह SC किंवा ST; कौटुंबिक उत्पन्न ₹2.5 लाखांपर्यंत. शिक्षण व विकास शुल्काची प्रतिपूर्ती.",
+               "hi": "वैध जाति/जनजाति प्रमाणपत्र के साथ SC या ST; पारिवारिक आय ₹2.5 लाख तक। ट्यूशन और विकास फ़ीस की प्रतिपूर्ति।"},
+      "categories": ["SC", "ST"],
+      "max_income_lakh": 2.5,
+      "tuition_share": 1.0,
+      "development_share": 1.0,
+      "source": "Post-Matric Scholarship, Social Justice / Tribal Development Department (MahaDBT)"
+    },
+    {
+      "id": "vjnt_sbc",
+      "name": {"en": "Tuition fee scheme for VJ / NT / SBC", "mr": "VJ / NT / SBC साठी शिक्षण शुल्क योजना", "hi": "VJ / NT / SBC के लिए ट्यूशन फ़ीस योजना"},
+      "rule": {"en": "VJ, NT1, NT2 or NT3 with non-creamy layer; family income up to ₹8 lakh. Tuition fee is paid by the scheme.",
+               "mr": "नॉन-क्रिमी लेयरसह VJ, NT1, NT2 किंवा NT3; कौटुंबिक उत्पन्न ₹8 लाखांपर्यंत. शिक्षण शुल्क योजनेतून.",
+               "hi": "नॉन-क्रीमी लेयर के साथ VJ, NT1, NT2 या NT3; पारिवारिक आय ₹8 लाख तक। ट्यूशन फ़ीस योजना से।"},
+      "categories": ["VJ", "NT1", "NT2", "NT3"],
+      "max_income_lakh": 8,
+      "tuition_share": 1.0,
+      "development_share": 0.0,
+      "source": "VJNT & SBC Welfare Department scheme (MahaDBT)"
+    },
+    {
+      "id": "girls_obc_sebc_ews",
+      "name": {"en": "Full tuition support for girls (OBC / SEBC / EWS)", "mr": "मुलींसाठी पूर्ण शिक्षण शुल्क सवलत (OBC / SEBC / EWS)", "hi": "लड़कियों के लिए पूरी ट्यूशन फ़ीस सहायता (OBC / SEBC / EWS)"},
+      "rule": {"en": "Girls from OBC, SEBC or EWS; family income up to ₹8 lakh. Tuition fee is paid by the government.",
+               "mr": "OBC, SEBC किंवा EWS मधील मुली; कौटुंबिक उत्पन्न ₹8 लाखांपर्यंत. शिक्षण शुल्क शासनाकडून.",
+               "hi": "OBC, SEBC या EWS की लड़कियाँ; पारिवारिक आय ₹8 लाख तक। ट्यूशन फ़ीस सरकार देती है।"},
+      "categories": ["OBC", "SEBC", "EWS"],
+      "female_only": true,
+      "max_income_lakh": 8,
+      "tuition_share": 1.0,
+      "development_share": 0.0,
+      "source": "Government of Maharashtra scheme for girls' professional education (MahaDBT)"
+    },
+    {
+      "id": "obc_sebc_half",
+      "name": {"en": "Tuition fee concession (OBC / SEBC)", "mr": "शिक्षण शुल्क सवलत (OBC / SEBC)", "hi": "ट्यूशन फ़ीस रियायत (OBC / SEBC)"},
+      "rule": {"en": "OBC or SEBC with non-creamy layer; family income up to ₹8 lakh. Half of the tuition fee is paid by the scheme.",
+               "mr": "नॉन-क्रिमी लेयरसह OBC किंवा SEBC; कौटुंबिक उत्पन्न ₹8 लाखांपर्यंत. अर्धे शिक्षण शुल्क योजनेतून.",
+               "hi": "नॉन-क्रीमी लेयर के साथ OBC या SEBC; पारिवारिक आय ₹8 लाख तक। आधी ट्यूशन फ़ीस योजना से।"},
+      "categories": ["OBC", "SEBC"],
+      "max_income_lakh": 8,
+      "tuition_share": 0.5,
+      "development_share": 0.0,
+      "source": "OBC Bahujan Welfare Department scheme (MahaDBT)"
+    },
+    {
+      "id": "ebc_shahu",
+      "name": {"en": "Rajarshi Shahu Maharaj scholarship (EBC)", "mr": "राजर्षी शाहू महाराज शिष्यवृत्ती (EBC)", "hi": "राजर्षि शाहू महाराज छात्रवृत्ति (EBC)"},
+      "rule": {"en": "Open or EWS students not covered by another scheme; family income up to ₹8 lakh. Half of the tuition fee is paid by the scheme.",
+               "mr": "इतर योजनेत न बसणारे Open किंवा EWS विद्यार्थी; कौटुंबिक उत्पन्न ₹8 लाखांपर्यंत. अर्धे शिक्षण शुल्क योजनेतून.",
+               "hi": "किसी और योजना में न आने वाले Open या EWS छात्र; पारिवारिक आय ₹8 लाख तक। आधी ट्यूशन फ़ीस योजना से।"},
+      "categories": ["OPEN", "EWS"],
+      "max_income_lakh": 8,
+      "tuition_share": 0.5,
+      "development_share": 0.0,
+      "source": "Rajarshi Chhatrapati Shahu Maharaj Shikshan Shulkh Shishyavrutti Yojana (MahaDBT)"
+    }
+  ]
+}
