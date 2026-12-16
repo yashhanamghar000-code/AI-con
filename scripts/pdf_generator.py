@@ -1,5 +1,5 @@
 """
-AI-CON PDF Export Module (College Shortlist Report) — English / Marathi / Hindi.
+Admiro PDF Export Module (College Shortlist Report) — English / Marathi / Hindi.
 
 Generates a shareable PDF admission report containing:
   - The student's profile (name, percentile, category, location, branches)

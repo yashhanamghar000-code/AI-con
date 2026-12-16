@@ -1,6 +1,6 @@
 # -*- coding: utf-8 -*-
 """
-AI-CON Unified Database Engine.
+Admiro Unified Database Engine.
 
 * PostgreSQL (``DATABASE_URL``) with a thread-safe connection pool, or
 * SQLite (local fallback) in WAL mode with a busy timeout.
@@ -23,9 +23,9 @@ from pathlib import Path
 from typing import Any, Dict, List, Optional
 
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
-DEFAULT_SQLITE_PATH = Path(os.environ.get("SQLITE_PATH") or (PROJECT_ROOT / "ai_con_app.db"))
+DEFAULT_SQLITE_PATH = Path(os.environ.get("SQLITE_PATH") or (PROJECT_ROOT / "admiro_app.db"))
 
-logger = logging.getLogger("aicon.db")
+logger = logging.getLogger("admiro.db")
 
 
 def _utcnow() -> str:

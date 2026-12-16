@@ -134,7 +134,7 @@ export function CollegeCard({
             <p className="text-body-xs text-muted">{c.prediction?.reason || 'The model could not produce a reliable prediction.'}</p>
           </>
         )}
-        <p className="text-body-xs italic text-muted">AI-CON Model Prediction — Not an Official CAP Cutoff</p>
+        <p className="text-body-xs italic text-muted">Admiro Model Prediction — Not an Official CAP Cutoff</p>
       </div>
 
       {!compact && (effFee || medPkg) && (

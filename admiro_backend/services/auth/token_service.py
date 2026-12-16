@@ -25,7 +25,7 @@ ACCESS = "access"
 REFRESH = "refresh"
 RESET = "password_reset"
 
-_DEMO_PREFIXES = ("aicon_token_", "admiro_token_")
+_DEMO_PREFIXES = ("admiro_token_",)
 
 
 def _get_cache():

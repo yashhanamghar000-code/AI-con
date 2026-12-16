@@ -1,5 +1,5 @@
 """
-Historical Cutoff Analysis Service (AI-con Phase 3.3)
+Historical Cutoff Analysis Service (Admiro Phase 3.3)
 -----------------------------------------------------
 Provides deterministic analytical calculations over validated historical cutoff records.
 

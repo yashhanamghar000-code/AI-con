@@ -99,7 +99,7 @@ class TestTokens(_Base):
     def test_demo_tokens_rejected_when_disabled(self):
         with mock.patch.object(settings, "ALLOW_DEMO_TOKENS", False):
             with self.assertRaises(AuthenticationError):
-                container.token_provider.decode_token("aicon_token_anyone")
+                container.token_provider.decode_token("admiro_token_anyone")
 
     def test_login_upgrades_legacy_hash(self):
         email = _email("legacy")

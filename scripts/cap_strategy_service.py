@@ -1,5 +1,5 @@
 """
-AI-CON CAP Strategy & Option Form Intelligence Service (Phase 1 & Phase 2).
+Admiro CAP Strategy & Option Form Intelligence Service (Phase 1 & Phase 2).
 Provides:
 1. Option Form Balance & Risk Evaluation (Reach, Competitive, Attainable balance)
 2. Inverted Preference Ordering Detection

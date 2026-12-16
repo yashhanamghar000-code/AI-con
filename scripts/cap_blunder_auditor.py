@@ -1,5 +1,5 @@
 """
-AI-CON CAP Option Form Blunder Detector & Risk Auditor (Step 4).
+Admiro CAP Option Form Blunder Detector & Risk Auditor (Step 4).
 Performs static analysis on a candidate's drafted CAP Option Form prior to
 official State CET Cell submission to prevent irreversible admission disasters:
   1. Auto-Freeze Disaster on Option #1 (Rule 1).
@@ -113,7 +113,7 @@ class CAPOptionFormAuditor:
                     )
                 ],
                 summary_verdict="Your option form is empty.",
-                suggested_actions=["Generate a personalized shortlist using AI-CON."]
+                suggested_actions=["Generate a personalized shortlist using Admiro."]
             )
 
         # -------------------------------------------------------------
@@ -223,7 +223,7 @@ class CAPOptionFormAuditor:
                                 f"Entering an incorrect choice code on the CET portal may submit you for the wrong branch."
                             ),
                             affected_options=[idx],
-                            recommended_fix="Verify the official 9-digit DTE Choice Code from AI-CON verified database."
+                            recommended_fix="Verify the official 9-digit DTE Choice Code from Admiro verified database."
                         )
                     )
 

@@ -17,8 +17,8 @@ from scripts.cache_service import CacheService
 from scripts.cap_strategy_service import CAPStrategyService
 from scripts.college_comparison_service import CollegeComparisonService
 from scripts.query_intelligence import QueryIntelligenceParser
-try:  # legacy aicon_ui package was removed in 6f675b2 (replaced by admiro-web + admiro_backend)
-    from aicon_ui.app import (
+try:  # legacy admiro_ui package was removed in 6f675b2 (replaced by admiro-web + admiro_backend)
+    from admiro_ui.app import (
         save_profile,
         get_profile,
         validate_option_form_endpoint,
@@ -189,7 +189,7 @@ class TestPhase123Enhancements(unittest.TestCase):
         cache.delete("test_key")
         self.assertIsNone(cache.get("test_key"))
 
-    @unittest.skipUnless(HAS_LEGACY_UI, "legacy aicon_ui endpoints removed in 6f675b2")
+    @unittest.skipUnless(HAS_LEGACY_UI, "legacy admiro_ui endpoints removed in 6f675b2")
     def test_api_endpoints_integration(self):
         """Integration tests for all newly registered FastAPI handler functions."""
         # 1. Profile API
@@ -234,7 +234,7 @@ class TestPhase123Enhancements(unittest.TestCase):
         # 6. WhatsApp Webhook Verification
         wa_ver = whatsapp_verify(
             hub_mode="subscribe",
-            hub_token="aicon_secret_token_2026",
+            hub_token="admiro_secret_token_2026",
             hub_challenge="VERIFIED_CHALLENGE",
         )
         self.assertEqual(wa_ver.body.decode("utf-8"), "VERIFIED_CHALLENGE")

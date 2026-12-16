@@ -1,10 +1,10 @@
 """
-CAP Option-Form Planner (AI-con Task 7)
+CAP Option-Form Planner (Admiro Task 7)
 ---------------------------------------
 Constructs a balanced, evidence-grounded preference list strategy for Maharashtra
 engineering admissions (MHT-CET CAP option form).
 
-Strategic Principles (AI_CON_IMPROVEMENT_PLAN.md Task 7):
+Strategic Principles (ADMIRO_IMPROVEMENT_PLAN.md Task 7):
 1. Balanced Portfolio Structure:
    - Reach Options (Top): Ambitious aspirations. In CAP, if not allotted, candidate drops to next option.
    - Competitive Options (Middle): Strong candidate choices closely matching historical cutoffs.

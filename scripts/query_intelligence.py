@@ -1,5 +1,5 @@
 """
-AI-CON Query Intelligence & Intent Parser (Task 2).
+Admiro Query Intelligence & Intent Parser (Task 2).
 Provides typed, validated query representations with structured entity extraction:
 - intent: Typed admission intent
 - exam: MHT-CET, JEE, etc.
@@ -20,7 +20,7 @@ from enum import Enum
 from typing import Any, Callable, Dict, List, Optional
 from pydantic import BaseModel, Field, field_validator
 
-logger = logging.getLogger("aicon.query_intelligence")
+logger = logging.getLogger("admiro.query_intelligence")
 
 
 class AdmissionIntent(str, Enum):

@@ -177,7 +177,7 @@ export default function MobileCollegesScreen() {
                         Model {c.prediction.model_version} · trained {c.prediction.training_period}
                       </Text>
                     )}
-                    <Text style={[styles.cardMeta, { fontStyle: 'italic' }]}>AI-CON Model Prediction — Not an Official CAP Cutoff</Text>
+                    <Text style={[styles.cardMeta, { fontStyle: 'italic' }]}>Admiro Model Prediction — Not an Official CAP Cutoff</Text>
                   </View>
                 </View>
 

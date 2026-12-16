@@ -19,7 +19,8 @@ URL = "https://cetcell.mahacet.org/notice-1"
 
 
 def fresh_year():
-    return f"20{30 + uuid.uuid4().int % 60}-{10 + uuid.uuid4().int % 80}"
+    # Unique per test: the test database keeps data between runs, so a small pool of years would collide.
+    return f"2099-{uuid.uuid4().hex[:12]}"
 
 
 class Pure(unittest.TestCase):

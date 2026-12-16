@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 """
-AI-CON Browser-Based UI & Responsive Testing Suite.
+Admiro Browser-Based UI & Responsive Testing Suite.
 Uses Chrome Headless to verify:
 1. Layout rendering & DOM completeness at Desktop (1440x900)
 2. Laptop layout rendering (1366x768)
@@ -91,7 +91,7 @@ def run_browser_audit():
             "screenshot_bytes": ss_size,
             "dom_length": len(dom),
             "checks": {
-                "has_aicon_brand": "AI-CON" in dom,
+                "has_admiro_brand": "Admiro" in dom,
                 "has_container": "app-container" in dom or "body" in dom,
                 "screenshot_valid": ss_size > 10000
             }

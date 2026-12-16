@@ -1,5 +1,5 @@
 """
-AI-CON Baseline Regression Test Suite (Task 1)
+Admiro Baseline Regression Test Suite (Task 1)
 Fixture-based offline regression suite verifying:
 - exact college lookup by institute code
 - exact cutoff lookup by institute, branch, category, year, round

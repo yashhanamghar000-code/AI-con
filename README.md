@@ -71,7 +71,7 @@ pip install -c constraints.txt -r requirements.txt
 cp .env.example .env            # keeps ENVIRONMENT=development for local use
 python scripts/api_server.py    # http://localhost:8000  (API docs: http://localhost:8000/docs)
 ```
-Locally it uses SQLite (`ai_con_app.db`) and an in-memory cache, so you don't need Postgres or Redis.
+Locally it uses SQLite (`admiro_app.db`) and an in-memory cache, so you don't need Postgres or Redis.
 `ENVIRONMENT=development` must be set explicitly. If it isn't set, the app assumes **production** and refuses to start
 without a `JWT_SECRET`.
 

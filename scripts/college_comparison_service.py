@@ -1,5 +1,5 @@
 """
-AI-CON College Duel & Side-by-Side Comparison Service (Phase 1: Frontend & Workflow).
+Admiro College Duel & Side-by-Side Comparison Service (Phase 1: Frontend & Workflow).
 Enables direct structured comparison between 2 to 3 candidate colleges across:
 - Cutoffs (R1, R2, R3) for the student's category
 - Fees (FRA Approved)
@@ -13,7 +13,7 @@ import logging
 from pathlib import Path
 from typing import Any, Dict, List, Optional
 
-logger = logging.getLogger("aicon.comparison_service")
+logger = logging.getLogger("admiro.comparison_service")
 
 
 class CollegeComparisonService:

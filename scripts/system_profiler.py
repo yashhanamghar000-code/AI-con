@@ -1,7 +1,7 @@
 """
 System Profiler & Reliability Benchmark (Task 17)
 -------------------------------------------------
-Measures latency and throughput across all AI-CON subsystems:
+Measures latency and throughput across all Admiro subsystems:
 1. Orchestrator startup latency
 2. Structured college discovery latency
 3. Cutoff retrieval latency
@@ -29,7 +29,7 @@ class SubsystemBenchmark:
 
 
 class SystemProfiler:
-    """Profiles latency and tests graceful degradation of AI-CON components."""
+    """Profiles latency and tests graceful degradation of Admiro components."""
 
     def __init__(self, orchestrator: Optional[Any] = None):
         self.orchestrator = orchestrator

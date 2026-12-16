@@ -1,5 +1,5 @@
 """
-Local Ollama Client for AI-con (Phase 2)
+Local Ollama Client for Admiro (Phase 2)
 ----------------------------------------
 Connects to the local Ollama daemon (default: http://localhost:11434) running
 the local model (default: qwen2.5:7b).

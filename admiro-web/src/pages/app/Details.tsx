@@ -245,7 +245,7 @@ export function CollegeDetails() {
                         ? `Model ${b.prediction.model_version} · ${b.prediction.training_period}`
                         : b.prediction?.reason || ''}
                     </p>
-                    <p className="text-body-xs italic text-muted">AI-CON Model Prediction — Not an Official CAP Cutoff</p>
+                    <p className="text-body-xs italic text-muted">Admiro Model Prediction — Not an Official CAP Cutoff</p>
                   </div>
                   <div className="flex flex-col items-end gap-2">
                     <TierBadge tier={tier} />

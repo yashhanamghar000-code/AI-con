@@ -31,7 +31,7 @@ from admiro_backend.services.chat.i18n_answers import LINES  # noqa: E402
 # Acronyms, programme names and citation source words that may stay in Latin script.
 ALLOWED = {
     "CAP", "MHT-CET", "PDF", "NIRF", "NAAC", "TFWS", "EWS", "OBC", "OPEN", "DTE", "FRA", "ROI", "CTC", "LPA",
-    "JEE", "Main", "SDO", "AI-CON", "MahaDBT",
+    "JEE", "Main", "SDO", "Admiro", "MahaDBT",
 }
 # Branch names as stored in the cutoff data (they are never translated, like college names).
 BRANCH_WORDS = {
@@ -276,7 +276,7 @@ class TestOrchestratorLocalisedLines(unittest.TestCase):
             self.assertFalse(english_words(plc, allowed), plc)
             chance = self.ask("Can I get computer engineering at PICT with 94 percentile GOPENS", lang, "ch")["message"]
             self.assertIn(reach, chance)
-            self.assertIn("AI-CON", chance)
+            self.assertIn("Admiro", chance)
             self.assertFalse(english_words(chance, allowed), chance)
             ask_pct = self.ask("Can I get computer engineering at PICT", lang, "ask")
             self.assertEqual(ask_pct["status"], "needs_clarification")

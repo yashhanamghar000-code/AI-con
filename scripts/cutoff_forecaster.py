@@ -25,7 +25,7 @@ from typing import Any, Dict, List, Optional, Tuple
 
 import numpy as np
 
-logger = logging.getLogger("aicon.forecaster")
+logger = logging.getLogger("admiro.forecaster")
 
 ROOT = Path(__file__).resolve().parent.parent
 STAGING = ROOT / "cutoffs" / "phase3_final_staging"
@@ -335,7 +335,7 @@ class CutoffForecaster:
         m = self.meta
         return {"model_version": m["model_version"], "training_period": m["training_period"],
                 "target_cycle": m["target_cycle"], "unit": "percentile",
-                "label": "AI-CON Model Prediction — Not an Official CAP Cutoff."}
+                "label": "Admiro Model Prediction — Not an Official CAP Cutoff."}
 
     def predict(self, institute_code: str, branch: str, category: str, level: Optional[str] = None) -> Dict[str, Any]:
         if not self.loaded:

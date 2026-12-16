@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-AI-CON Model Training Suite
+Admiro Model Training Suite
 ---------------------------
 Supports:
 1. Task B (Tabular ML Predictor): Trains high-accuracy Gradient Boosted Regressors
@@ -8,7 +8,7 @@ Supports:
    expected closing ranks and closing percentiles.
 2. Task A (Generative LLM Behaviour LoRA): Trains LoRA adapters on conversational SFT data
    (grounded citations, abstention, and anti-hallucination outputs) using Hugging Face PEFT + Transformers.
-3. Offline GGUF Registration: Configures local Ollama model (qwen2.5-aicon) from the local GGUF binary.
+3. Offline GGUF Registration: Configures local Ollama model (qwen2.5-admiro) from the local GGUF binary.
 
 Artifacts saved to: model_artifacts/
 """
@@ -306,7 +306,7 @@ def train_lora_behaviour_model(
 
 def setup_offline_ollama_model(
     gguf_path: str,
-    model_name: str = "qwen2.5-aicon",
+    model_name: str = "qwen2.5-admiro",
 ) -> bool:
     """Register local GGUF weights with Ollama."""
     print("=" * 70)
@@ -325,7 +325,7 @@ PARAMETER stop "<|im_end|>"
 PARAMETER stop "<|im_start|>"
 SYSTEM \"\"\"You are an admission decision-support assistant for Maharashtra engineering colleges. Use only the supplied evidence. Cite evidence IDs in [brackets]. Never promise admission. If evidence is missing, answer with status=insufficient_evidence.\"\"\"
 """
-    modelfile_path = Path("Modelfile.aicon")
+    modelfile_path = Path("Modelfile.admiro")
     modelfile_path.write_text(modelfile_content, encoding="utf-8")
     print(f"Created Modelfile: {modelfile_path}")
 
@@ -342,7 +342,7 @@ SYSTEM \"\"\"You are an admission decision-support assistant for Maharashtra eng
 
 
 def main():
-    parser = argparse.ArgumentParser(description="Train AI-con Models (Tabular Regressor + LLM Behaviour LoRA)")
+    parser = argparse.ArgumentParser(description="Train Admiro Models (Tabular Regressor + LLM Behaviour LoRA)")
     parser.add_argument("--task", choices=["all", "tabular", "lora", "ollama"], default="all")
     parser.add_argument("--data-dir", default="training_data", help="Directory containing training data")
     parser.add_argument("--output-dir", default="model_artifacts", help="Directory to save model artifacts")

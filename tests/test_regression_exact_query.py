@@ -1,5 +1,5 @@
 """
-Regression tests for the AI-CON query-processing pipeline fixes.
+Regression tests for the Admiro query-processing pipeline fixes.
 Tests verify:
   - Exact user query parses all fields correctly (Bug-Fix-1, 2)
   - "across Maharashtra" maps to location="maharashtra" (Bug-Fix-1)
@@ -259,7 +259,7 @@ class TestDiscoveryLocationScope(unittest.TestCase):
             from scripts.college_discovery import StructuredCollegeDiscoveryService as CollegeDiscoveryService
             from scripts.agents.cutoff_agent import CutoffAgent
             from pathlib import Path
-            ca = CutoffAgent(Path(r'c:\Users\om70c\Downloads\AI_CON_Project_Clean\cutoffs\phase3_final_staging'))
+            ca = CutoffAgent(Path(__file__).resolve().parent.parent / 'cutoffs' / 'phase3_final_staging')
             cls.svc = CollegeDiscoveryService(ca)
             cls.available = True
         except Exception as e:

@@ -1,5 +1,5 @@
 """
-Historical Cutoff PDF Extractor (AI-con Phase 3)
+Historical Cutoff PDF Extractor (Admiro Phase 3)
 ------------------------------------------------
 Extracts official MHT-CET CAP cutoff figures from historical PDFs (2020-21, 2021-22, 2022-23)
 into the raw candidate JSON format under cutoffs/historical_raw_staging/.
@@ -458,7 +458,7 @@ def extract_pdfs(
 
 
 def main():
-    ap = argparse.ArgumentParser(description="Extract historical MHT-CET CAP cutoff PDFs (AI-con Phase 3)")
+    ap = argparse.ArgumentParser(description="Extract historical MHT-CET CAP cutoff PDFs (Admiro Phase 3)")
     ap.add_argument(
         "--input", "-i",
         default="cutoffs/historical_pdf_input",
@@ -481,7 +481,7 @@ def main():
     rep_path = Path(args.reports_dir)
 
     print("=" * 70)
-    print("AI-CON PHASE 3: HISTORICAL CUTOFF PDF EXTRACTION")
+    print("Admiro PHASE 3: HISTORICAL CUTOFF PDF EXTRACTION")
     print(f"Input:   {in_path}")
     print(f"Output:  {out_path}")
     print("=" * 70)

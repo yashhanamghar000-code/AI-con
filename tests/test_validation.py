@@ -129,7 +129,7 @@ class TestDatasetValidation(unittest.TestCase):
         self.assertTrue(summary.csv_index_matches)
 
         report = format_validation_report(summary)
-        self.assertIn("AI-CON DATASET VALIDATION REPORT", report)
+        self.assertIn("Admiro DATASET VALIDATION REPORT", report)
 
 
 if __name__ == "__main__":

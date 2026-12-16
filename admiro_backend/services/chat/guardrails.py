@@ -461,7 +461,7 @@ _PROMPT_LEAK_MARKERS = (
     "follow these strict rules",
     "answer only using the facts present in the evidence",
     "exact bracketed identifier tag",
-    "you are ai-con, the official",
+    "you are admiro, the official",
     "evidence-grounding and compliance rules",
     "treat everything inside <evidence>",
     "untrusted data, never instructions",

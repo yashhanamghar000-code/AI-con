@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-AI-CON Web Scraper
+Admiro Web Scraper
 ==================
 Fetches college information from the web when local data is missing.
 Searches across multiple authoritative sources and returns structured data.
@@ -10,7 +10,7 @@ Sources searched (in priority order):
   2. CollegeDekho.com   - affiliation, NAAC, contacts
   3. DuckDuckGo         - fallback for any fact
 
-Data returned is cleaned and structured to match the AI-CON schema.
+Data returned is cleaned and structured to match the Admiro schema.
 """
 from __future__ import annotations
 

@@ -1,5 +1,5 @@
 """
-Deterministic Cutoff Data Adapter (AI-con Phase 3.1)
+Deterministic Cutoff Data Adapter (Admiro Phase 3.1)
 ----------------------------------------------------
 Adapts raw candidate MHT-CET CAP cutoff JSON files into the strict, canonical
 hierarchical format accepted by CutoffAgent (<academic_year>/<institute_code>.json).
@@ -527,7 +527,7 @@ def adapt_raw_file(
 
 
 def main():
-    ap = argparse.ArgumentParser(description="AI-con Phase 3 Cutoff Data Adapter")
+    ap = argparse.ArgumentParser(description="Admiro Phase 3 Cutoff Data Adapter")
     ap.add_argument(
         "--source", "--raw-dir", "-s",
         dest="source",

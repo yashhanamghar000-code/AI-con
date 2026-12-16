@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-AI-CON System Diagnostics Tool (Task 1)
+Admiro System Diagnostics Tool (Task 1)
 Reports component availability, dataset paths, vector index stats,
 and ML model status safely without exposing secrets.
 """

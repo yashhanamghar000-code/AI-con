@@ -2,7 +2,7 @@
 Task 18: Master End-to-End Acceptance Test Suite
 =================================================
 Runs the 7 formal master end-to-end acceptance tests specified in
-AI_CON_IMPROVEMENT_PLAN.md Section 19:
+ADMIRO_IMPROVEMENT_PLAN.md Section 19:
   Test A --- Discovery (30 unique colleges, branch grouping, no fake popularity)
   Test B --- Admission Feasibility (Reach/Competitive/Attainable tiers, evidence IDs, no guarantees)
   Test C --- Follow-up Memory ("rank by ROI", shortlist reuse, no fake tiers)

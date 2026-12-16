@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-Unit tests for AI-con Phase 3: Admission Intelligence.
+Unit tests for Admiro Phase 3: Admission Intelligence.
 ------------------------------------------------------
 Verifies:
 1. Data Ingestion & Validation (validate_cutoffs.py, adapt_cutoff_data.py)

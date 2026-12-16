@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-Single entry point for the AI-con retrieval pipeline.
+Single entry point for the Admiro retrieval pipeline.
 Wires CutoffAgent + CollegeInfoAgent + Orchestrator together and exposes:
   answer_question(question, ...)
 plus a CLI for testing.
@@ -144,7 +144,7 @@ def answer_question(
 
 
 def main():
-    ap = argparse.ArgumentParser(description="AI-con Phase 2 Local LLM + RAG Retrieval Pipeline")
+    ap = argparse.ArgumentParser(description="Admiro Phase 2 Local LLM + RAG Retrieval Pipeline")
     ap.add_argument(
         "--cutoffs",
         default=None,

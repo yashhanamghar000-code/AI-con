@@ -1,5 +1,5 @@
 """
-AI-CON Production Cache Service.
+Admiro Production Cache Service.
 
 Unified caching for cutoff queries, shortlist reports, sessions, rate-limit
 counters and token revocation. Uses Redis when `REDIS_URL` is reachable (shared
@@ -18,7 +18,7 @@ import threading
 import time
 from typing import Any, Dict, Optional, Tuple
 
-logger = logging.getLogger("aicon.cache_service")
+logger = logging.getLogger("admiro.cache_service")
 
 KEY_PREFIX = os.environ.get("CACHE_KEY_PREFIX", "admiro:")
 

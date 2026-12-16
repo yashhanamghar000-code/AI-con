@@ -1,10 +1,10 @@
 """
-College Comparison and Recommendation Engine (AI-con Task 7)
+College Comparison and Recommendation Engine (Admiro Task 7)
 ------------------------------------------------------------
 Evaluates college choices against student scores, verified eligibility, and historical
 cutoff evidence using deterministic, transparent heuristics.
 
-Key Principles (AI_CON_IMPROVEMENT_PLAN.md Task 7):
+Key Principles (ADMIRO_IMPROVEMENT_PLAN.md Task 7):
 1. No False Guarantees: An entrance score higher than a past cutoff does NOT guarantee
    admission. Predictions are strictly framed as historical observations.
 2. No Fabricated Probabilities: Never assign pseudo-scientific probabilities (e.g. '92% chance').

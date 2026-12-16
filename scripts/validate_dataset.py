@@ -294,7 +294,7 @@ def format_validation_report(summary: ValidationSummary) -> str:
 
     lines = [
         "==================================================================",
-        "             AI-CON DATASET VALIDATION REPORT (PHASE 1)",
+        "             Admiro DATASET VALIDATION REPORT (PHASE 1)",
         "==================================================================",
         f"Total JSON files inspected:      {summary.total_json_files}",
         f"Valid JSON syntax:               {summary.valid_json_count} ({pct(summary.valid_json_count, summary.total_json_files)})",
@@ -360,7 +360,7 @@ def format_validation_report(summary: ValidationSummary) -> str:
 
 
 def main():
-    parser = argparse.ArgumentParser(description="Validate AI-con college dataset")
+    parser = argparse.ArgumentParser(description="Validate Admiro college dataset")
     parser.add_argument(
         "--dataset",
         default="../college_ai_consultant_sparse_enriched_v4_no_cutoffs",

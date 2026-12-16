@@ -176,7 +176,7 @@ class MLDatasetAuditor:
         base_m = report_dict["chronological_holdout_evaluation"]["historical_baseline_metrics"]
         ml_m = report_dict["chronological_holdout_evaluation"]["reported_random_split_ml_metrics"]
 
-        md_content = f"""# AI-CON ML Dataset Audit & Retraining Design Report (Task 12)
+        md_content = f"""# Admiro ML Dataset Audit & Retraining Design Report (Task 12)
 
 **Generated:** Audited on historical MHT-CET Cutoff Features Dataset  
 **Target Dataset:** `{report_dict['dataset_summary']['file_path']}`  

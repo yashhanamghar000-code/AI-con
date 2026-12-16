@@ -61,7 +61,7 @@ class JourneyUI(unittest.TestCase):
 class CollegeUI(unittest.TestCase):
     def test_prediction_label_and_unavailable_state(self):
         card = read("components/app/CollegeCard.tsx")
-        self.assertIn("AI-CON Model Prediction — Not an Official CAP Cutoff", card)
+        self.assertIn("Admiro Model Prediction — Not an Official CAP Cutoff", card)
         self.assertIn("Prediction unavailable", card)
         self.assertIn("Historical (official)", card)
 

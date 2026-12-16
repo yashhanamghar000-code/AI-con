@@ -1,5 +1,5 @@
 """
-AI-CON Session Conversation Memory and Student Profile Store (Task 3).
+Admiro Session Conversation Memory and Student Profile Store (Task 3).
 Provides:
 1. Typed Student Profile (StudentProfileState)
 2. Typed Conversation State (ConversationSessionState)
@@ -19,7 +19,7 @@ from pydantic import BaseModel, Field
 
 from scripts.db import DatabaseManager
 
-logger = logging.getLogger("aicon.conversation_memory")
+logger = logging.getLogger("admiro.conversation_memory")
 
 
 class ShortlistRecord(BaseModel):

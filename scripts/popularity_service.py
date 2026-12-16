@@ -15,7 +15,7 @@ from enum import Enum
 from typing import Any, Callable, Dict, List, Optional, Tuple
 import logging
 
-logger = logging.getLogger("aicon.popularity_service")
+logger = logging.getLogger("admiro.popularity_service")
 
 
 class SignalSourceType(str, Enum):

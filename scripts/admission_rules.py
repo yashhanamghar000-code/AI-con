@@ -1,5 +1,5 @@
 """
-Deterministic Admission & CAP Rules Engine (AI-con Phase 3.2)
+Deterministic Admission & CAP Rules Engine (Admiro Phase 3.2)
 --------------------------------------------------------------
 Implements verifiable, deterministic eligibility checking and seat quota resolution
 for Maharashtra engineering admissions (MHT-CET CAP counselling).

@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-AI-CON Web Scraper Cache (ChromaDB-backed)
+Admiro Web Scraper Cache (ChromaDB-backed)
 ==========================================
 Layer that sits between the Orchestrator and the live web:
 

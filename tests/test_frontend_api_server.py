@@ -1,6 +1,6 @@
 # -*- coding: utf-8 -*-
 """
-Tests for AI-CON API Server, Authentication, Onboarding, Stream Engine, and Chat API.
+Tests for Admiro API Server, Authentication, Onboarding, Stream Engine, and Chat API.
 Executes directly against application handlers for 100% deterministic, offline execution.
 """
 
@@ -44,7 +44,7 @@ class TestFrontendAPIServer(unittest.TestCase):
     def test_health_endpoint(self):
         data = health()
         self.assertEqual(data["status"], "healthy")
-        self.assertEqual(data["service"], "AI-CON College Consultant")
+        self.assertEqual(data["service"], "Admiro")
         self.assertIn("cutoffs_indexed_institutes", data)
         self.assertIn("vector_profiles_indexed", data)
 

@@ -1,1 +1,1 @@
-"""AI-con Phase 1 Test Suite."""
+"""Admiro Phase 1 Test Suite."""

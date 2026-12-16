@@ -1,5 +1,5 @@
 """
-AI-CON Structured College Discovery Service (Task 4).
+Admiro Structured College Discovery Service (Task 4).
 Performs deterministic enumeration across the authoritative college & cutoff datasets:
 - Filters by geographic scope (Pune district, Mumbai, etc., with transparent locality aliases).
 - Deduplicates by unique institute code (1 college != multiple branch rows).
@@ -20,7 +20,7 @@ except ImportError:
     from branch_taxonomy import BranchTaxonomyService, BranchResolution, format_dte_choice_code
 from scripts.agents.cutoff_agent import CutoffAgent
 
-logger = logging.getLogger("aicon.college_discovery")
+logger = logging.getLogger("admiro.college_discovery")
 
 # Authoritative locality sets for major Maharashtra districts
 DISTRICT_LOCALITIES: Dict[str, Set[str]] = {

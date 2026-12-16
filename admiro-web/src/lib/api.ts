@@ -1,6 +1,6 @@
 export type Tier = 'reach' | 'match' | 'safe' | 'unavailable';
 
-export const PREDICTION_LABEL = 'AI-CON Model Prediction — Not an Official CAP Cutoff';
+export const PREDICTION_LABEL = 'Admiro Model Prediction — Not an Official CAP Cutoff';
 
 export type Prediction = {
   status: 'ok' | 'unavailable';

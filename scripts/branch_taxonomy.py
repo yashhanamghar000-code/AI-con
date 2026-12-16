@@ -1,5 +1,5 @@
 """
-AI-CON Branch Taxonomy and Canonical Entity Resolution Module (Task 5).
+Admiro Branch Taxonomy and Canonical Entity Resolution Module (Task 5).
 Maps raw, scraped, and truncated branch strings to official canonical disciplines,
 canonical branch groups, and standard normalized codes.
 """

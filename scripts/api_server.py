@@ -24,7 +24,7 @@ PROJECT_ROOT = Path(__file__).resolve().parent.parent
 SCRIPTS_DIR = PROJECT_ROOT / "scripts"
 AGENTS_DIR = SCRIPTS_DIR / "agents"
 FRONTEND_DIR = PROJECT_ROOT / "admiro-web" / "dist"
-DB_PATH = PROJECT_ROOT / "ai_con_app.db"
+DB_PATH = PROJECT_ROOT / "admiro_app.db"
 
 for p in (str(PROJECT_ROOT), str(SCRIPTS_DIR), str(AGENTS_DIR)):
     if p not in sys.path:
@@ -279,7 +279,7 @@ def health():
     db_status = "postgresql" if container.db_manager.is_postgres else "sqlite"
     return {
         "status": "healthy",
-        "service": "AI-CON College Consultant",
+        "service": "Admiro",
         "brand": "Admiro",
         "version": settings.APP_VERSION,
         "environment": settings.ENVIRONMENT,

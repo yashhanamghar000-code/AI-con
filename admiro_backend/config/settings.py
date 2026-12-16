@@ -27,7 +27,7 @@ SCRIPTS_DIR = BASE_DIR / "scripts"
 FRONTEND_DIR = BASE_DIR / "admiro-web" / "dist"
 CUTOFFS_DIR = BASE_DIR / "cutoffs"
 VECTOR_INDEX_DIR = BASE_DIR / "vector_index" / "chroma_index"
-DEFAULT_SQLITE_PATH = BASE_DIR / "ai_con_app.db"
+DEFAULT_SQLITE_PATH = BASE_DIR / "admiro_app.db"
 DEV_SECRET_FILE = BASE_DIR / ".secrets" / "dev_jwt_secret"
 
 _log = logging.getLogger("admiro.settings")
@@ -148,7 +148,7 @@ class Settings:
         self.PASSWORD_RESET_MINUTES: int = _env_int("PASSWORD_RESET_MINUTES", 30)
         # Legacy alias kept for older callers; access tokens are now minute-based.
         self.JWT_EXPIRATION_DAYS: int = _env_int("JWT_EXPIRATION_DAYS", 7)
-        # `aicon_token_*` / `admiro_token_*` demo tokens: never accepted in production.
+        # `admiro_token_*` demo tokens: never accepted in production.
         self.ALLOW_DEMO_TOKENS: bool = _env_bool(
             "ALLOW_DEMO_TOKENS", not self.is_production
         ) and not self.is_production

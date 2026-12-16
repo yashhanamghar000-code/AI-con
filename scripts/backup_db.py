@@ -101,7 +101,7 @@ def main() -> None:
     if url and url.startswith(("postgres://", "postgresql://")):
         dest = backup_postgres(url, out_dir)
     else:
-        src = Path(os.environ.get("SQLITE_PATH") or ROOT / "ai_con_app.db")
+        src = Path(os.environ.get("SQLITE_PATH") or ROOT / "admiro_app.db")
         dest = backup_sqlite(src, out_dir)
     print(f"[backup] wrote {dest} ({dest.stat().st_size / 1024:.0f} KiB)")
     upload_s3(dest)

@@ -1,7 +1,7 @@
 """
 CutoffEvidence: Typed, validated evidence records for Maharashtra CAP cutoff data.
 
-Design constraints (AI_CON_IMPROVEMENT_PLAN.md Task 6):
+Design constraints (ADMIRO_IMPROVEMENT_PLAN.md Task 6):
 - Never silently select results[0] without filtering criteria
 - Never mix rank and percentile fields (both may be None, but neither is fabricated)
 - Never mix different quota/category/seat-pool records

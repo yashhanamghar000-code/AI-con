@@ -1,5 +1,5 @@
 """
-Multi-Year Cutoff Reconciliation Engine (AI-con Phase 3)
+Multi-Year Cutoff Reconciliation Engine (Admiro Phase 3)
 --------------------------------------------------------
 Deterministically merges and reconciles historical adapted cutoff staging records
 (e.g., 2020-21, 2021-22, 2022-23) with current-year adapted staging records
@@ -313,7 +313,7 @@ class CutoffReconciler:
 
 def main():
     ap = argparse.ArgumentParser(
-        description="Reconcile historical and current cutoff records into phase3_final_staging (AI-con Phase 3)"
+        description="Reconcile historical and current cutoff records into phase3_final_staging (Admiro Phase 3)"
     )
     ap.add_argument(
         "--historical-dir",
@@ -349,7 +349,7 @@ def main():
     rep_p = Path(args.reports_dir)
 
     print("=" * 70)
-    print("AI-CON PHASE 3: MULTI-YEAR CUTOFF DATA RECONCILIATION")
+    print("Admiro PHASE 3: MULTI-YEAR CUTOFF DATA RECONCILIATION")
     print(f"Historical Source: {hist_p}")
     print(f"Current Source:    {curr_p}")
     print(f"Target Staging:    {out_p}")

@@ -21,7 +21,7 @@ from typing import Any, Callable, Dict, List, Optional, Tuple
 
 logger = logging.getLogger(__name__)
 
-STRICT_SYSTEM_PROMPT = """You are AI-CON, the official Maharashtra Engineering Admissions Counselling Assistant.
+STRICT_SYSTEM_PROMPT = """You are Admiro, the official Maharashtra Engineering Admissions Counselling Assistant.
 You MUST adhere strictly to the following evidence-grounding and compliance rules:
 1. Grounding: Answer ONLY using the structured evidence provided in the JSON payload.
 2. Exact Identity: Preserve exact institute codes, institute names, and branch names without abbreviation or truncation.

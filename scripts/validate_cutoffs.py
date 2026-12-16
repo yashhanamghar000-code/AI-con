@@ -1,5 +1,5 @@
 """
-Cutoff Data Validation Module (AI-con Phase 3.1)
+Cutoff Data Validation Module (Admiro Phase 3.1)
 ------------------------------------------------
 Provides strict, deterministic schema and semantic validation for historical
 MHT-CET CAP cutoff records.
@@ -493,7 +493,7 @@ def validate_cutoff_file(
 
 def main():
     ap = argparse.ArgumentParser(
-        description="Strict deterministic validator for AI-con MHT-CET CAP cutoff records (Phase 3.1)"
+        description="Strict deterministic validator for Admiro MHT-CET CAP cutoff records (Phase 3.1)"
     )
     ap.add_argument(
         "--cutoffs-dir", "--cutoffs", "-d",
@@ -539,7 +539,7 @@ def main():
     )
 
     print("=" * 70)
-    print("AI-CON PHASE 3: CUTOFF DATA VALIDATION")
+    print("Admiro PHASE 3: CUTOFF DATA VALIDATION")
     print(f"Target Directory: {cutoffs_path}")
     print("=" * 70)
 

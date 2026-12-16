@@ -1,5 +1,5 @@
 # syntax=docker/dockerfile:1.7
-# Admiro / AI-CON — production image
+# Admiro — production image
 #   docker build -t admiro-api .
 #   docker run --env-file .env -p 8000:8000 admiro-api
 

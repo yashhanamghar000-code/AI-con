@@ -1576,7 +1576,7 @@ class Orchestrator:
                           pred=f"{pred['predicted_cutoff']:.2f}", pct=f"{float(pct):.2f}", diff=f"{cls['difference']:+.2f}",
                           tier=tier_disp, ver=pred['model_version'], period=period, label=label)
         return {**base, "status": "answered", "message": msg, "answer": msg,
-                "sources": [{"source": "AI-CON cutoff forecaster", "model_version": pred.get("model_version")}]}
+                "sources": [{"source": "Admiro cutoff forecaster", "model_version": pred.get("model_version")}]}
 
     def answer(
         self,

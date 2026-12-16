@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 """
-AI-CON Comprehensive End-to-End Verification Harness.
+Admiro Comprehensive End-to-End Verification Harness.
 Tests all application layers:
 1. Server Health & Static Frontend Assets
 2. Authentication & Authorization Lifecycle
@@ -23,7 +23,7 @@ import requests
 ROOT = Path(__file__).resolve().parent.parent
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
-DB_PATH = ROOT / "ai_con_app.db"
+DB_PATH = ROOT / "admiro_app.db"
 BASE_URL = "http://127.0.0.1:8000"
 
 results = {
@@ -472,7 +472,7 @@ def ensure_server_running():
     except Exception:
         pass
 
-    log("startup", "Starting AI-CON FastAPI Server on http://127.0.0.1:8000 in background thread...")
+    log("startup", "Starting Admiro FastAPI Server on http://127.0.0.1:8000 in background thread...")
     import threading
     import uvicorn
     from scripts.api_server import app
@@ -489,7 +489,7 @@ def ensure_server_running():
 
 if __name__ == "__main__":
     print("=" * 70)
-    print("STARTING AI-CON FULL END-TO-END VERIFICATION")
+    print("STARTING Admiro FULL END-TO-END VERIFICATION")
     print("=" * 70)
     try:
         ensure_server_running()
