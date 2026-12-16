@@ -1,0 +1,5324 @@
+{
+ "version": 1,
+ "seed": 20261216,
+ "source": "cutoffs/phase3_final_staging + FRA fee records",
+ "count": 285,
+ "cases": [
+  {
+   "id": "single_cutoff-en-001",
+   "kind": "single_cutoff",
+   "lang": "en",
+   "turns": [
+    "VJTI Electronics and Telecommunication Engg OPEN cutoff 2025-26 round 1"
+   ],
+   "expect": {
+    "any_value": [
+     99.73
+    ],
+    "institute_code": "03012",
+    "evidence": [
+     "2025-26:03012:0301237210:state_level:GOPENS:R1:S1"
+    ]
+   },
+   "note": "Veermata Jijabai Technological Institute(VJTI), Matunga, Mumbai | Electronics and Telecommunication Engg | OPEN | 2025-26 | round 1"
+  },
+  {
+   "id": "single_cutoff-mr-002",
+   "kind": "single_cutoff",
+   "lang": "mr",
+   "turns": [
+    "VJTI ENTC OPEN कटऑफ 2025-26 फेरी 1"
+   ],
+   "expect": {
+    "any_value": [
+     99.73
+    ],
+    "institute_code": "03012",
+    "evidence": [
+     "2025-26:03012:0301237210:state_level:GOPENS:R1:S1"
+    ]
+   },
+   "note": "Veermata Jijabai Technological Institute(VJTI), Matunga, Mumbai | Electronics and Telecommunication Engg | OPEN | 2025-26 | round 1"
+  },
+  {
+   "id": "single_cutoff-hi-003",
+   "kind": "single_cutoff",
+   "lang": "hi",
+   "turns": [
+    "VJTI ENTC OPEN कटऑफ 2025-26 राउंड 1"
+   ],
+   "expect": {
+    "any_value": [
+     99.73
+    ],
+    "institute_code": "03012",
+    "evidence": [
+     "2025-26:03012:0301237210:state_level:GOPENS:R1:S1"
+    ]
+   },
+   "note": "Veermata Jijabai Technological Institute(VJTI), Matunga, Mumbai | Electronics and Telecommunication Engg | OPEN | 2025-26 | round 1"
+  },
+  {
+   "id": "single_cutoff-en-004",
+   "kind": "single_cutoff",
+   "lang": "en",
+   "turns": [
+    "What was the closing percentile for Computer Engineering at PICT for OPEN in 2025-26 round 1?"
+   ],
+   "expect": {
+    "any_value": [
+     99.71
+    ],
+    "institute_code": "06271",
+    "evidence": [
+     "2025-26:06271:0627124510:state_level:GOPENS:R1:S1"
+    ]
+   },
+   "note": "Pune Institute of Computer Technology, Dhankavdi, Pune | Computer Engineering | OPEN | 2025-26 | round 1"
+  },
+  {
+   "id": "single_cutoff-mr-005",
+   "kind": "single_cutoff",
+   "lang": "mr",
+   "turns": [
+    "PICT मध्ये कॉम्प्युटर इंजिनिअरिंग साठी OPEN प्रवर्गाचा 2025-26 फेरी 1 कटऑफ किती होता?"
+   ],
+   "expect": {
+    "any_value": [
+     99.71
+    ],
+    "institute_code": "06271",
+    "evidence": [
+     "2025-26:06271:0627124510:state_level:GOPENS:R1:S1"
+    ]
+   },
+   "note": "Pune Institute of Computer Technology, Dhankavdi, Pune | Computer Engineering | OPEN | 2025-26 | round 1"
+  },
+  {
+   "id": "single_cutoff-hi-006",
+   "kind": "single_cutoff",
+   "lang": "hi",
+   "turns": [
+    "PICT में कंप्यूटर इंजीनियरिंग का OPEN कटऑफ 2025-26 राउंड 1 में कितना था?"
+   ],
+   "expect": {
+    "any_value": [
+     99.71
+    ],
+    "institute_code": "06271",
+    "evidence": [
+     "2025-26:06271:0627124510:state_level:GOPENS:R1:S1"
+    ]
+   },
+   "note": "Pune Institute of Computer Technology, Dhankavdi, Pune | Computer Engineering | OPEN | 2025-26 | round 1"
+  },
+  {
+   "id": "single_cutoff-en-007",
+   "kind": "single_cutoff",
+   "lang": "en",
+   "turns": [
+    "COEP mechanical nt1 cutoff 2025-26 round 1"
+   ],
+   "expect": {
+    "any_value": [
+     97.4
+    ],
+    "institute_code": "16006",
+    "evidence": [
+     "2025-26:16006:1600661210:state_level:GNT1S:R1:S1"
+    ]
+   },
+   "note": "COEP Technological University | Mechanical Engineering | NT1 | 2025-26 | round 1"
+  },
+  {
+   "id": "single_cutoff-mr-008",
+   "kind": "single_cutoff",
+   "lang": "mr",
+   "turns": [
+    "COEP मेकॅनिकल इंजिनिअरिंग NT1 कटऑफ 2025-26 फेरी 1"
+   ],
+   "expect": {
+    "any_value": [
+     97.4
+    ],
+    "institute_code": "16006",
+    "evidence": [
+     "2025-26:16006:1600661210:state_level:GNT1S:R1:S1"
+    ]
+   },
+   "note": "COEP Technological University | Mechanical Engineering | NT1 | 2025-26 | round 1"
+  },
+  {
+   "id": "single_cutoff-hi-009",
+   "kind": "single_cutoff",
+   "lang": "hi",
+   "turns": [
+    "COEP मैकेनिकल इंजीनियरिंग NT1 कटऑफ 2025-26 राउंड 1"
+   ],
+   "expect": {
+    "any_value": [
+     97.4
+    ],
+    "institute_code": "16006",
+    "evidence": [
+     "2025-26:16006:1600661210:state_level:GNT1S:R1:S1"
+    ]
+   },
+   "note": "COEP Technological University | Mechanical Engineering | NT1 | 2025-26 | round 1"
+  },
+  {
+   "id": "single_cutoff-en-010",
+   "kind": "single_cutoff",
+   "lang": "en",
+   "turns": [
+    "Veermata Jijabai Technological Institute(VJTI), Matunga, Mumbai Mechanical Engineering OPEN cutoff 2024-25 round 3"
+   ],
+   "expect": {
+    "any_value": [
+     99.63
+    ],
+    "institute_code": "03012",
+    "evidence": [
+     "2024-25:03012:0301261210:state_level:GOPENS:R3:S1"
+    ]
+   },
+   "note": "Veermata Jijabai Technological Institute(VJTI), Matunga, Mumbai | Mechanical Engineering | OPEN | 2024-25 | round 3"
+  },
+  {
+   "id": "single_cutoff-mr-011",
+   "kind": "single_cutoff",
+   "lang": "mr",
+   "turns": [
+    "Veermata Jijabai Technological Institute(VJTI), Matunga, Mumbai मध्ये मेकॅनिकल इंजिनिअरिंग साठी OPEN प्रवर्गाचा 2024-25 फेरी 3 कटऑफ किती होता?"
+   ],
+   "expect": {
+    "any_value": [
+     99.63
+    ],
+    "institute_code": "03012",
+    "evidence": [
+     "2024-25:03012:0301261210:state_level:GOPENS:R3:S1"
+    ]
+   },
+   "note": "Veermata Jijabai Technological Institute(VJTI), Matunga, Mumbai | Mechanical Engineering | OPEN | 2024-25 | round 3"
+  },
+  {
+   "id": "single_cutoff-hi-012",
+   "kind": "single_cutoff",
+   "lang": "hi",
+   "turns": [
+    "Veermata Jijabai Technological Institute(VJTI), Matunga, Mumbai में मैकेनिकल इंजीनियरिंग का OPEN कटऑफ 2024-25 राउंड 3 में कितना था?"
+   ],
+   "expect": {
+    "any_value": [
+     99.63
+    ],
+    "institute_code": "03012",
+    "evidence": [
+     "2024-25:03012:0301261210:state_level:GOPENS:R3:S1"
+    ]
+   },
+   "note": "Veermata Jijabai Technological Institute(VJTI), Matunga, Mumbai | Mechanical Engineering | OPEN | 2024-25 | round 3"
+  },
+  {
+   "id": "single_cutoff-en-013",
+   "kind": "single_cutoff",
+   "lang": "en",
+   "turns": [
+    "What was the closing percentile for Electronics and Telecommunication Engg at Pune Institute of Computer Technology, Dhankavdi, Pune for OPEN in 2024-25 round 1?"
+   ],
+   "expect": {
+    "any_value": [
+     99.24
+    ],
+    "institute_code": "06271",
+    "evidence": [
+     "2024-25:06271:0627137210:state_level:GOPENS:R1:S1"
+    ]
+   },
+   "note": "Pune Institute of Computer Technology, Dhankavdi, Pune | Electronics and Telecommunication Engg | OPEN | 2024-25 | round 1"
+  },
+  {
+   "id": "single_cutoff-mr-014",
+   "kind": "single_cutoff",
+   "lang": "mr",
+   "turns": [
+    "Pune Institute of Computer Technology, Dhankavdi, Pune ENTC OPEN कटऑफ 2024-25 फेरी 1"
+   ],
+   "expect": {
+    "any_value": [
+     99.24
+    ],
+    "institute_code": "06271",
+    "evidence": [
+     "2024-25:06271:0627137210:state_level:GOPENS:R1:S1"
+    ]
+   },
+   "note": "Pune Institute of Computer Technology, Dhankavdi, Pune | Electronics and Telecommunication Engg | OPEN | 2024-25 | round 1"
+  },
+  {
+   "id": "single_cutoff-hi-015",
+   "kind": "single_cutoff",
+   "lang": "hi",
+   "turns": [
+    "Pune Institute of Computer Technology, Dhankavdi, Pune ENTC OPEN कटऑफ 2024-25 राउंड 1"
+   ],
+   "expect": {
+    "any_value": [
+     99.24
+    ],
+    "institute_code": "06271",
+    "evidence": [
+     "2024-25:06271:0627137210:state_level:GOPENS:R1:S1"
+    ]
+   },
+   "note": "Pune Institute of Computer Technology, Dhankavdi, Pune | Electronics and Telecommunication Engg | OPEN | 2024-25 | round 1"
+  },
+  {
+   "id": "single_cutoff-en-016",
+   "kind": "single_cutoff",
+   "lang": "en",
+   "turns": [
+    "COEP civil sc cutoff 2024-25 round 3"
+   ],
+   "expect": {
+    "any_value": [
+     94.99
+    ],
+    "institute_code": "16006",
+    "evidence": [
+     "2024-25:16006:1600619110:state_level:GSCS:R3:S1"
+    ]
+   },
+   "note": "COEP Technological University | Civil Engineering | SC | 2024-25 | round 3"
+  },
+  {
+   "id": "single_cutoff-mr-017",
+   "kind": "single_cutoff",
+   "lang": "mr",
+   "turns": [
+    "COEP मध्ये सिव्हिल इंजिनिअरिंग साठी SC प्रवर्गाचा 2024-25 फेरी 3 कटऑफ किती होता?"
+   ],
+   "expect": {
+    "any_value": [
+     94.99
+    ],
+    "institute_code": "16006",
+    "evidence": [
+     "2024-25:16006:1600619110:state_level:GSCS:R3:S1"
+    ]
+   },
+   "note": "COEP Technological University | Civil Engineering | SC | 2024-25 | round 3"
+  },
+  {
+   "id": "single_cutoff-hi-018",
+   "kind": "single_cutoff",
+   "lang": "hi",
+   "turns": [
+    "COEP में सिविल इंजीनियरिंग का SC कटऑफ 2024-25 राउंड 3 में कितना था?"
+   ],
+   "expect": {
+    "any_value": [
+     94.99
+    ],
+    "institute_code": "16006",
+    "evidence": [
+     "2024-25:16006:1600619110:state_level:GSCS:R3:S1"
+    ]
+   },
+   "note": "COEP Technological University | Civil Engineering | SC | 2024-25 | round 3"
+  },
+  {
+   "id": "single_cutoff-en-019",
+   "kind": "single_cutoff",
+   "lang": "en",
+   "turns": [
+    "VJTI Information Technology SC cutoff 2023-24 round 1"
+   ],
+   "expect": {
+    "any_value": [
+     99.06
+    ],
+    "institute_code": "03012",
+    "evidence": [
+     "2023-24:3012:301224610:state_level:GSCS:R1:S1"
+    ]
+   },
+   "note": "Veermata Jijabai Technological Institute(VJTI), Matunga, Mumbai | Information Technology | SC | 2023-24 | round 1"
+  },
+  {
+   "id": "single_cutoff-mr-020",
+   "kind": "single_cutoff",
+   "lang": "mr",
+   "turns": [
+    "VJTI इन्फॉर्मेशन टेक्नॉलॉजी SC कटऑफ 2023-24 फेरी 1"
+   ],
+   "expect": {
+    "any_value": [
+     99.06
+    ],
+    "institute_code": "03012",
+    "evidence": [
+     "2023-24:3012:301224610:state_level:GSCS:R1:S1"
+    ]
+   },
+   "note": "Veermata Jijabai Technological Institute(VJTI), Matunga, Mumbai | Information Technology | SC | 2023-24 | round 1"
+  },
+  {
+   "id": "single_cutoff-hi-021",
+   "kind": "single_cutoff",
+   "lang": "hi",
+   "turns": [
+    "VJTI इंफॉर्मेशन टेक्नोलॉजी SC कटऑफ 2023-24 राउंड 1"
+   ],
+   "expect": {
+    "any_value": [
+     99.06
+    ],
+    "institute_code": "03012",
+    "evidence": [
+     "2023-24:3012:301224610:state_level:GSCS:R1:S1"
+    ]
+   },
+   "note": "Veermata Jijabai Technological Institute(VJTI), Matunga, Mumbai | Information Technology | SC | 2023-24 | round 1"
+  },
+  {
+   "id": "single_cutoff-en-022",
+   "kind": "single_cutoff",
+   "lang": "en",
+   "turns": [
+    "What was the closing percentile for Mechanical Engineering at COEP for NT1 in 2023-24?"
+   ],
+   "expect": {
+    "any_value": [
+     98.51
+    ],
+    "institute_code": "06006",
+    "evidence": [
+     "2023-24:6006:600661210:state_level:GNT1S:R1:S1"
+    ]
+   },
+   "note": "COEP Technological University | Mechanical Engineering | NT1 | 2023-24 | round any"
+  },
+  {
+   "id": "single_cutoff-mr-023",
+   "kind": "single_cutoff",
+   "lang": "mr",
+   "turns": [
+    "COEP मध्ये मेकॅनिकल इंजिनिअरिंग साठी NT1 प्रवर्गाचा 2023-24 कटऑफ किती होता?"
+   ],
+   "expect": {
+    "any_value": [
+     98.51
+    ],
+    "institute_code": "06006",
+    "evidence": [
+     "2023-24:6006:600661210:state_level:GNT1S:R1:S1"
+    ]
+   },
+   "note": "COEP Technological University | Mechanical Engineering | NT1 | 2023-24 | round any"
+  },
+  {
+   "id": "single_cutoff-hi-024",
+   "kind": "single_cutoff",
+   "lang": "hi",
+   "turns": [
+    "COEP में मैकेनिकल इंजीनियरिंग का NT1 कटऑफ 2023-24 में कितना था?"
+   ],
+   "expect": {
+    "any_value": [
+     98.51
+    ],
+    "institute_code": "06006",
+    "evidence": [
+     "2023-24:6006:600661210:state_level:GNT1S:R1:S1"
+    ]
+   },
+   "note": "COEP Technological University | Mechanical Engineering | NT1 | 2023-24 | round any"
+  },
+  {
+   "id": "single_cutoff-en-025",
+   "kind": "single_cutoff",
+   "lang": "en",
+   "turns": [
+    "Pune Institute of Computer Technology, Dhankavdi, Pune ENTC st cutoff 2023-24"
+   ],
+   "expect": {
+    "any_value": [
+     61.43,
+     84.74,
+     91.9
+    ],
+    "institute_code": "06271",
+    "evidence": [
+     "2023-24:6271:627137210:home_university_seats_allotted_to_home_university_candidates:GSTH:R1:S1",
+     "2023-24:6271:627137210:other_than_home_university_seats_allotted_to_other_than_home:GSTO:R1:S1",
+     "2023-24:6271:627137210:other_than_home_university_seats_allotted_to_other_than_home:GSTO:R2:S1"
+    ]
+   },
+   "note": "Pune Institute of Computer Technology, Dhankavdi, Pune | Electronics and Telecommunication Engg | ST | 2023-24 | round any"
+  },
+  {
+   "id": "single_cutoff-mr-026",
+   "kind": "single_cutoff",
+   "lang": "mr",
+   "turns": [
+    "Pune Institute of Computer Technology, Dhankavdi, Pune ENTC ST कटऑफ 2023-24"
+   ],
+   "expect": {
+    "any_value": [
+     61.43,
+     84.74,
+     91.9
+    ],
+    "institute_code": "06271",
+    "evidence": [
+     "2023-24:6271:627137210:home_university_seats_allotted_to_home_university_candidates:GSTH:R1:S1",
+     "2023-24:6271:627137210:other_than_home_university_seats_allotted_to_other_than_home:GSTO:R1:S1",
+     "2023-24:6271:627137210:other_than_home_university_seats_allotted_to_other_than_home:GSTO:R2:S1"
+    ]
+   },
+   "note": "Pune Institute of Computer Technology, Dhankavdi, Pune | Electronics and Telecommunication Engg | ST | 2023-24 | round any"
+  },
+  {
+   "id": "single_cutoff-hi-027",
+   "kind": "single_cutoff",
+   "lang": "hi",
+   "turns": [
+    "Pune Institute of Computer Technology, Dhankavdi, Pune ENTC ST कटऑफ 2023-24"
+   ],
+   "expect": {
+    "any_value": [
+     61.43,
+     84.74,
+     91.9
+    ],
+    "institute_code": "06271",
+    "evidence": [
+     "2023-24:6271:627137210:home_university_seats_allotted_to_home_university_candidates:GSTH:R1:S1",
+     "2023-24:6271:627137210:other_than_home_university_seats_allotted_to_other_than_home:GSTO:R1:S1",
+     "2023-24:6271:627137210:other_than_home_university_seats_allotted_to_other_than_home:GSTO:R2:S1"
+    ]
+   },
+   "note": "Pune Institute of Computer Technology, Dhankavdi, Pune | Electronics and Telecommunication Engg | ST | 2023-24 | round any"
+  },
+  {
+   "id": "single_cutoff-en-028",
+   "kind": "single_cutoff",
+   "lang": "en",
+   "turns": [
+    "Matoshri College of Engineering and Research Centre, Eklahare, Nashik Mechanical Engineering SC cutoff 2024-25"
+   ],
+   "expect": {
+    "any_value": [
+     8.85
+    ],
+    "institute_code": "05177",
+    "evidence": [
+     "2024-25:05177:0517761210:state_level:GSCS:R1:S1"
+    ]
+   },
+   "note": "Matoshri College of Engineering and Research Centre, Eklahare, Nashik | Mechanical Engineering | SC | 2024-25 | round any"
+  },
+  {
+   "id": "single_cutoff-mr-029",
+   "kind": "single_cutoff",
+   "lang": "mr",
+   "turns": [
+    "Matoshri College of Engineering and Research Centre, Eklahare, Nashik मध्ये मेकॅनिकल इंजिनिअरिंग साठी SC प्रवर्गाचा 2024-25 कटऑफ किती होता?"
+   ],
+   "expect": {
+    "any_value": [
+     8.85
+    ],
+    "institute_code": "05177",
+    "evidence": [
+     "2024-25:05177:0517761210:state_level:GSCS:R1:S1"
+    ]
+   },
+   "note": "Matoshri College of Engineering and Research Centre, Eklahare, Nashik | Mechanical Engineering | SC | 2024-25 | round any"
+  },
+  {
+   "id": "single_cutoff-hi-030",
+   "kind": "single_cutoff",
+   "lang": "hi",
+   "turns": [
+    "Matoshri College of Engineering and Research Centre, Eklahare, Nashik में मैकेनिकल इंजीनियरिंग का SC कटऑफ 2024-25 में कितना था?"
+   ],
+   "expect": {
+    "any_value": [
+     8.85
+    ],
+    "institute_code": "05177",
+    "evidence": [
+     "2024-25:05177:0517761210:state_level:GSCS:R1:S1"
+    ]
+   },
+   "note": "Matoshri College of Engineering and Research Centre, Eklahare, Nashik | Mechanical Engineering | SC | 2024-25 | round any"
+  },
+  {
+   "id": "single_cutoff-en-031",
+   "kind": "single_cutoff",
+   "lang": "en",
+   "turns": [
+    "What was the closing percentile for Electrical Engineering at S.S.P.M.'s College of Engineering, Kankavli for NT1 in 2023-24?"
+   ],
+   "expect": {
+    "any_value": [
+     18.45
+    ],
+    "institute_code": "03206",
+    "evidence": [
+     "2023-24:3206:320629310:home_university_seats_allotted_to_home_university_candidates:GNT1H:R1:S1"
+    ]
+   },
+   "note": "S.S.P.M.'s College of Engineering, Kankavli | Electrical Engineering | NT1 | 2023-24 | round any"
+  },
+  {
+   "id": "single_cutoff-mr-032",
+   "kind": "single_cutoff",
+   "lang": "mr",
+   "turns": [
+    "S.S.P.M.'s College of Engineering, Kankavli इलेक्ट्रिकल इंजिनिअरिंग NT1 कटऑफ 2023-24"
+   ],
+   "expect": {
+    "any_value": [
+     18.45
+    ],
+    "institute_code": "03206",
+    "evidence": [
+     "2023-24:3206:320629310:home_university_seats_allotted_to_home_university_candidates:GNT1H:R1:S1"
+    ]
+   },
+   "note": "S.S.P.M.'s College of Engineering, Kankavli | Electrical Engineering | NT1 | 2023-24 | round any"
+  },
+  {
+   "id": "single_cutoff-hi-033",
+   "kind": "single_cutoff",
+   "lang": "hi",
+   "turns": [
+    "S.S.P.M.'s College of Engineering, Kankavli इलेक्ट्रिकल इंजीनियरिंग NT1 कटऑफ 2023-24"
+   ],
+   "expect": {
+    "any_value": [
+     18.45
+    ],
+    "institute_code": "03206",
+    "evidence": [
+     "2023-24:3206:320629310:home_university_seats_allotted_to_home_university_candidates:GNT1H:R1:S1"
+    ]
+   },
+   "note": "S.S.P.M.'s College of Engineering, Kankavli | Electrical Engineering | NT1 | 2023-24 | round any"
+  },
+  {
+   "id": "single_cutoff-en-034",
+   "kind": "single_cutoff",
+   "lang": "en",
+   "turns": [
+    "Shri. Sai Shikshan Sanstha, Nagpur Institute of Technology, Nagpur civil open cutoff 2023-24 round 1"
+   ],
+   "expect": {
+    "any_value": [
+     4.11,
+     16.94,
+     21.54
+    ],
+    "institute_code": "04144",
+    "evidence": [
+     "2023-24:4144:414419110:home_university_seats_allotted_to_home_university_candidates:GOPENH:R1:S1",
+     "2023-24:4144:414419110:other_than_home_university_seats_allotted_to_home_university:GOPENO:R1:S1",
+     "2023-24:4144:414419110:other_than_home_university_seats_allotted_to_other_than_home:GOPENO:R1:S1"
+    ]
+   },
+   "note": "Shri. Sai Shikshan Sanstha, Nagpur Institute of Technology, Nagpur | Civil Engineering | OPEN | 2023-24 | round 1"
+  },
+  {
+   "id": "single_cutoff-mr-035",
+   "kind": "single_cutoff",
+   "lang": "mr",
+   "turns": [
+    "Shri. Sai Shikshan Sanstha, Nagpur Institute of Technology, Nagpur मध्ये सिव्हिल इंजिनिअरिंग साठी OPEN प्रवर्गाचा 2023-24 फेरी 1 कटऑफ किती होता?"
+   ],
+   "expect": {
+    "any_value": [
+     4.11,
+     16.94,
+     21.54
+    ],
+    "institute_code": "04144",
+    "evidence": [
+     "2023-24:4144:414419110:home_university_seats_allotted_to_home_university_candidates:GOPENH:R1:S1",
+     "2023-24:4144:414419110:other_than_home_university_seats_allotted_to_home_university:GOPENO:R1:S1",
+     "2023-24:4144:414419110:other_than_home_university_seats_allotted_to_other_than_home:GOPENO:R1:S1"
+    ]
+   },
+   "note": "Shri. Sai Shikshan Sanstha, Nagpur Institute of Technology, Nagpur | Civil Engineering | OPEN | 2023-24 | round 1"
+  },
+  {
+   "id": "single_cutoff-hi-036",
+   "kind": "single_cutoff",
+   "lang": "hi",
+   "turns": [
+    "Shri. Sai Shikshan Sanstha, Nagpur Institute of Technology, Nagpur में सिविल इंजीनियरिंग का OPEN कटऑफ 2023-24 राउंड 1 में कितना था?"
+   ],
+   "expect": {
+    "any_value": [
+     4.11,
+     16.94,
+     21.54
+    ],
+    "institute_code": "04144",
+    "evidence": [
+     "2023-24:4144:414419110:home_university_seats_allotted_to_home_university_candidates:GOPENH:R1:S1",
+     "2023-24:4144:414419110:other_than_home_university_seats_allotted_to_home_university:GOPENO:R1:S1",
+     "2023-24:4144:414419110:other_than_home_university_seats_allotted_to_other_than_home:GOPENO:R1:S1"
+    ]
+   },
+   "note": "Shri. Sai Shikshan Sanstha, Nagpur Institute of Technology, Nagpur | Civil Engineering | OPEN | 2023-24 | round 1"
+  },
+  {
+   "id": "single_cutoff-en-037",
+   "kind": "single_cutoff",
+   "lang": "en",
+   "turns": [
+    "Bharati Vidyapeeth's College of Engineering,Lavale, Pune Computer Engineering OPEN cutoff 2023-24"
+   ],
+   "expect": {
+    "any_value": [
+     93.05,
+     94.19,
+     95.57,
+     95.58,
+     96.75
+    ],
+    "institute_code": "06796",
+    "evidence": [
+     "2023-24:6796:679624510:home_university_seats_allotted_to_home_university_candidates:GOPENH:R1:S1",
+     "2023-24:6796:679624510:home_university_seats_allotted_to_home_university_candidates:GOPENH:R2:S1",
+     "2023-24:6796:679624510:other_than_home_university_seats_allotted_to_other_than_home:GOPENO:R1:S1",
+     "2023-24:6796:679624510:other_than_home_university_seats_allotted_to_other_than_home:GOPENO:R2:S1",
+     "2023-24:6796:679624510:other_than_home_university_seats_allotted_to_other_than_home:GOPENO:R3:S1"
+    ]
+   },
+   "note": "Bharati Vidyapeeth's College of Engineering,Lavale, Pune | Computer Engineering | OPEN | 2023-24 | round any"
+  },
+  {
+   "id": "single_cutoff-mr-038",
+   "kind": "single_cutoff",
+   "lang": "mr",
+   "turns": [
+    "Bharati Vidyapeeth's College of Engineering,Lavale, Pune कॉम्प्युटर इंजिनिअरिंग OPEN कटऑफ 2023-24"
+   ],
+   "expect": {
+    "any_value": [
+     93.05,
+     94.19,
+     95.57,
+     95.58,
+     96.75
+    ],
+    "institute_code": "06796",
+    "evidence": [
+     "2023-24:6796:679624510:home_university_seats_allotted_to_home_university_candidates:GOPENH:R1:S1",
+     "2023-24:6796:679624510:home_university_seats_allotted_to_home_university_candidates:GOPENH:R2:S1",
+     "2023-24:6796:679624510:other_than_home_university_seats_allotted_to_other_than_home:GOPENO:R1:S1",
+     "2023-24:6796:679624510:other_than_home_university_seats_allotted_to_other_than_home:GOPENO:R2:S1",
+     "2023-24:6796:679624510:other_than_home_university_seats_allotted_to_other_than_home:GOPENO:R3:S1"
+    ]
+   },
+   "note": "Bharati Vidyapeeth's College of Engineering,Lavale, Pune | Computer Engineering | OPEN | 2023-24 | round any"
+  },
+  {
+   "id": "single_cutoff-hi-039",
+   "kind": "single_cutoff",
+   "lang": "hi",
+   "turns": [
+    "Bharati Vidyapeeth's College of Engineering,Lavale, Pune कंप्यूटर इंजीनियरिंग OPEN कटऑफ 2023-24"
+   ],
+   "expect": {
+    "any_value": [
+     93.05,
+     94.19,
+     95.57,
+     95.58,
+     96.75
+    ],
+    "institute_code": "06796",
+    "evidence": [
+     "2023-24:6796:679624510:home_university_seats_allotted_to_home_university_candidates:GOPENH:R1:S1",
+     "2023-24:6796:679624510:home_university_seats_allotted_to_home_university_candidates:GOPENH:R2:S1",
+     "2023-24:6796:679624510:other_than_home_university_seats_allotted_to_other_than_home:GOPENO:R1:S1",
+     "2023-24:6796:679624510:other_than_home_university_seats_allotted_to_other_than_home:GOPENO:R2:S1",
+     "2023-24:6796:679624510:other_than_home_university_seats_allotted_to_other_than_home:GOPENO:R3:S1"
+    ]
+   },
+   "note": "Bharati Vidyapeeth's College of Engineering,Lavale, Pune | Computer Engineering | OPEN | 2023-24 | round any"
+  },
+  {
+   "id": "single_cutoff-en-040",
+   "kind": "single_cutoff",
+   "lang": "en",
+   "turns": [
+    "What was the closing percentile for Information Technology at Walchand Institute of Technology, Solapur for OPEN in 2024-25 round 3?"
+   ],
+   "expect": {
+    "any_value": [
+     88.19
+    ],
+    "institute_code": "06265",
+    "evidence": [
+     "2024-25:06265:0626524610:state_level:GOPENS:R3:S1"
+    ]
+   },
+   "note": "Walchand Institute of Technology, Solapur | Information Technology | OPEN | 2024-25 | round 3"
+  },
+  {
+   "id": "single_cutoff-mr-041",
+   "kind": "single_cutoff",
+   "lang": "mr",
+   "turns": [
+    "Walchand Institute of Technology, Solapur मध्ये इन्फॉर्मेशन टेक्नॉलॉजी साठी OPEN प्रवर्गाचा 2024-25 फेरी 3 कटऑफ किती होता?"
+   ],
+   "expect": {
+    "any_value": [
+     88.19
+    ],
+    "institute_code": "06265",
+    "evidence": [
+     "2024-25:06265:0626524610:state_level:GOPENS:R3:S1"
+    ]
+   },
+   "note": "Walchand Institute of Technology, Solapur | Information Technology | OPEN | 2024-25 | round 3"
+  },
+  {
+   "id": "single_cutoff-hi-042",
+   "kind": "single_cutoff",
+   "lang": "hi",
+   "turns": [
+    "Walchand Institute of Technology, Solapur में इंफॉर्मेशन टेक्नोलॉजी का OPEN कटऑफ 2024-25 राउंड 3 में कितना था?"
+   ],
+   "expect": {
+    "any_value": [
+     88.19
+    ],
+    "institute_code": "06265",
+    "evidence": [
+     "2024-25:06265:0626524610:state_level:GOPENS:R3:S1"
+    ]
+   },
+   "note": "Walchand Institute of Technology, Solapur | Information Technology | OPEN | 2024-25 | round 3"
+  },
+  {
+   "id": "single_cutoff-en-043",
+   "kind": "single_cutoff",
+   "lang": "en",
+   "turns": [
+    "Siddhant College of Engineering, A/p Sudumbare, Tal.Maval, Dist-Pune civil open cutoff 2025-26"
+   ],
+   "expect": {
+    "any_value": [
+     25.99,
+     28.35,
+     45.83,
+     47.14,
+     50.32,
+     54.59,
+     60.44
+    ],
+    "institute_code": "06149",
+    "evidence": [
+     "2025-26:06149:0614919110:home_university_seats_allotted_to_home_university_candidates:GOPENH:R1:S1",
+     "2025-26:06149:0614919110:home_university_seats_allotted_to_home_university_candidates:GOPENH:R2:S1",
+     "2025-26:06149:0614919110:home_university_seats_allotted_to_home_university_candidates:GOPENH:R3:S1",
+     "2025-26:06149:0614919110:other_than_home_university_seats_allotted_to_other_than_home:GOPENO:R1:S1",
+     "2025-26:06149:0614919110:other_than_home_university_seats_allotted_to_other_than_home:GOPENO:R2:S1",
+     "2025-26:06149:0614919110:other_than_home_university_seats_allotted_to_other_than_home:GOPENO:R3:S1"
+    ]
+   },
+   "note": "Siddhant College of Engineering, A/p Sudumbare, Tal.Maval, Dist-Pune | Civil Engineering | OPEN | 2025-26 | round any"
+  },
+  {
+   "id": "single_cutoff-mr-044",
+   "kind": "single_cutoff",
+   "lang": "mr",
+   "turns": [
+    "Siddhant College of Engineering, A/p Sudumbare, Tal.Maval, Dist-Pune सिव्हिल इंजिनिअरिंग OPEN कटऑफ 2025-26"
+   ],
+   "expect": {
+    "any_value": [
+     25.99,
+     28.35,
+     45.83,
+     47.14,
+     50.32,
+     54.59,
+     60.44
+    ],
+    "institute_code": "06149",
+    "evidence": [
+     "2025-26:06149:0614919110:home_university_seats_allotted_to_home_university_candidates:GOPENH:R1:S1",
+     "2025-26:06149:0614919110:home_university_seats_allotted_to_home_university_candidates:GOPENH:R2:S1",
+     "2025-26:06149:0614919110:home_university_seats_allotted_to_home_university_candidates:GOPENH:R3:S1",
+     "2025-26:06149:0614919110:other_than_home_university_seats_allotted_to_other_than_home:GOPENO:R1:S1",
+     "2025-26:06149:0614919110:other_than_home_university_seats_allotted_to_other_than_home:GOPENO:R2:S1",
+     "2025-26:06149:0614919110:other_than_home_university_seats_allotted_to_other_than_home:GOPENO:R3:S1"
+    ]
+   },
+   "note": "Siddhant College of Engineering, A/p Sudumbare, Tal.Maval, Dist-Pune | Civil Engineering | OPEN | 2025-26 | round any"
+  },
+  {
+   "id": "single_cutoff-hi-045",
+   "kind": "single_cutoff",
+   "lang": "hi",
+   "turns": [
+    "Siddhant College of Engineering, A/p Sudumbare, Tal.Maval, Dist-Pune सिविल इंजीनियरिंग OPEN कटऑफ 2025-26"
+   ],
+   "expect": {
+    "any_value": [
+     25.99,
+     28.35,
+     45.83,
+     47.14,
+     50.32,
+     54.59,
+     60.44
+    ],
+    "institute_code": "06149",
+    "evidence": [
+     "2025-26:06149:0614919110:home_university_seats_allotted_to_home_university_candidates:GOPENH:R1:S1",
+     "2025-26:06149:0614919110:home_university_seats_allotted_to_home_university_candidates:GOPENH:R2:S1",
+     "2025-26:06149:0614919110:home_university_seats_allotted_to_home_university_candidates:GOPENH:R3:S1",
+     "2025-26:06149:0614919110:other_than_home_university_seats_allotted_to_other_than_home:GOPENO:R1:S1",
+     "2025-26:06149:0614919110:other_than_home_university_seats_allotted_to_other_than_home:GOPENO:R2:S1",
+     "2025-26:06149:0614919110:other_than_home_university_seats_allotted_to_other_than_home:GOPENO:R3:S1"
+    ]
+   },
+   "note": "Siddhant College of Engineering, A/p Sudumbare, Tal.Maval, Dist-Pune | Civil Engineering | OPEN | 2025-26 | round any"
+  },
+  {
+   "id": "single_cutoff-en-046",
+   "kind": "single_cutoff",
+   "lang": "en",
+   "turns": [
+    "Sanjay Ghodawat Institute Mechanical Engineering OPEN cutoff 2023-24 round 2"
+   ],
+   "expect": {
+    "any_value": [
+     38.9
+    ],
+    "institute_code": "06811",
+    "evidence": [
+     "2023-24:6811:681161210:other_than_home_university_seats_allotted_to_other_than_home:GOPENO:R2:S1"
+    ]
+   },
+   "note": "Sanjay Ghodawat Institute | Mechanical Engineering | OPEN | 2023-24 | round 2"
+  },
+  {
+   "id": "single_cutoff-mr-047",
+   "kind": "single_cutoff",
+   "lang": "mr",
+   "turns": [
+    "Sanjay Ghodawat Institute मध्ये मेकॅनिकल इंजिनिअरिंग साठी OPEN प्रवर्गाचा 2023-24 फेरी 2 कटऑफ किती होता?"
+   ],
+   "expect": {
+    "any_value": [
+     38.9
+    ],
+    "institute_code": "06811",
+    "evidence": [
+     "2023-24:6811:681161210:other_than_home_university_seats_allotted_to_other_than_home:GOPENO:R2:S1"
+    ]
+   },
+   "note": "Sanjay Ghodawat Institute | Mechanical Engineering | OPEN | 2023-24 | round 2"
+  },
+  {
+   "id": "single_cutoff-hi-048",
+   "kind": "single_cutoff",
+   "lang": "hi",
+   "turns": [
+    "Sanjay Ghodawat Institute में मैकेनिकल इंजीनियरिंग का OPEN कटऑफ 2023-24 राउंड 2 में कितना था?"
+   ],
+   "expect": {
+    "any_value": [
+     38.9
+    ],
+    "institute_code": "06811",
+    "evidence": [
+     "2023-24:6811:681161210:other_than_home_university_seats_allotted_to_other_than_home:GOPENO:R2:S1"
+    ]
+   },
+   "note": "Sanjay Ghodawat Institute | Mechanical Engineering | OPEN | 2023-24 | round 2"
+  },
+  {
+   "id": "single_cutoff-en-049",
+   "kind": "single_cutoff",
+   "lang": "en",
+   "turns": [
+    "What was the closing percentile for Electrical Engineering at Ideal Institute of Technology, Wada, Dist.Thane for EWS in 2023-24?"
+   ],
+   "expect": {
+    "any_value": [
+     49.65
+    ],
+    "institute_code": "03465",
+    "evidence": [
+     "2023-24:3465:346529310:state_level:EWS:R2:S1"
+    ]
+   },
+   "note": "Ideal Institute of Technology, Wada, Dist.Thane | Electrical Engineering | EWS | 2023-24 | round any"
+  },
+  {
+   "id": "single_cutoff-mr-050",
+   "kind": "single_cutoff",
+   "lang": "mr",
+   "turns": [
+    "Ideal Institute of Technology, Wada, Dist.Thane इलेक्ट्रिकल इंजिनिअरिंग EWS कटऑफ 2023-24"
+   ],
+   "expect": {
+    "any_value": [
+     49.65
+    ],
+    "institute_code": "03465",
+    "evidence": [
+     "2023-24:3465:346529310:state_level:EWS:R2:S1"
+    ]
+   },
+   "note": "Ideal Institute of Technology, Wada, Dist.Thane | Electrical Engineering | EWS | 2023-24 | round any"
+  },
+  {
+   "id": "single_cutoff-hi-051",
+   "kind": "single_cutoff",
+   "lang": "hi",
+   "turns": [
+    "Ideal Institute of Technology, Wada, Dist.Thane इलेक्ट्रिकल इंजीनियरिंग EWS कटऑफ 2023-24"
+   ],
+   "expect": {
+    "any_value": [
+     49.65
+    ],
+    "institute_code": "03465",
+    "evidence": [
+     "2023-24:3465:346529310:state_level:EWS:R2:S1"
+    ]
+   },
+   "note": "Ideal Institute of Technology, Wada, Dist.Thane | Electrical Engineering | EWS | 2023-24 | round any"
+  },
+  {
+   "id": "single_cutoff-en-052",
+   "kind": "single_cutoff",
+   "lang": "en",
+   "turns": [
+    "Rajiv Gandhi College of Engineering Research & Technology Chandrapur electrical obc cutoff 2024-25 round 1"
+   ],
+   "expect": {
+    "any_value": [
+     15.68,
+     36.93
+    ],
+    "institute_code": "04163",
+    "evidence": [
+     "2024-25:04163:0416329310:home_university_seats_allotted_to_home_university_candidates:GOBCH:R1:S1",
+     "2024-25:04163:0416329310:other_than_home_university_seats_allotted_to_other_than_home:GOBCO:R1:S1"
+    ]
+   },
+   "note": "Rajiv Gandhi College of Engineering Research & Technology Chandrapur | Electrical Engineering | OBC | 2024-25 | round 1"
+  },
+  {
+   "id": "single_cutoff-mr-053",
+   "kind": "single_cutoff",
+   "lang": "mr",
+   "turns": [
+    "Rajiv Gandhi College of Engineering Research & Technology Chandrapur मध्ये इलेक्ट्रिकल इंजिनिअरिंग साठी OBC प्रवर्गाचा 2024-25 फेरी 1 कटऑफ किती होता?"
+   ],
+   "expect": {
+    "any_value": [
+     15.68,
+     36.93
+    ],
+    "institute_code": "04163",
+    "evidence": [
+     "2024-25:04163:0416329310:home_university_seats_allotted_to_home_university_candidates:GOBCH:R1:S1",
+     "2024-25:04163:0416329310:other_than_home_university_seats_allotted_to_other_than_home:GOBCO:R1:S1"
+    ]
+   },
+   "note": "Rajiv Gandhi College of Engineering Research & Technology Chandrapur | Electrical Engineering | OBC | 2024-25 | round 1"
+  },
+  {
+   "id": "single_cutoff-hi-054",
+   "kind": "single_cutoff",
+   "lang": "hi",
+   "turns": [
+    "Rajiv Gandhi College of Engineering Research & Technology Chandrapur में इलेक्ट्रिकल इंजीनियरिंग का OBC कटऑफ 2024-25 राउंड 1 में कितना था?"
+   ],
+   "expect": {
+    "any_value": [
+     15.68,
+     36.93
+    ],
+    "institute_code": "04163",
+    "evidence": [
+     "2024-25:04163:0416329310:home_university_seats_allotted_to_home_university_candidates:GOBCH:R1:S1",
+     "2024-25:04163:0416329310:other_than_home_university_seats_allotted_to_other_than_home:GOBCO:R1:S1"
+    ]
+   },
+   "note": "Rajiv Gandhi College of Engineering Research & Technology Chandrapur | Electrical Engineering | OBC | 2024-25 | round 1"
+  },
+  {
+   "id": "single_cutoff-en-055",
+   "kind": "single_cutoff",
+   "lang": "en",
+   "turns": [
+    "Gharda Foundation's Gharda Institute of Technology,Khed, Ratnagiri Civil Engineering OPEN cutoff 2023-24 round 2"
+   ],
+   "expect": {
+    "any_value": [
+     23.23
+    ],
+    "institute_code": "03216",
+    "evidence": [
+     "2023-24:3216:321619110:home_university_seats_allotted_to_home_university_candidates:GOPENH:R2:S1"
+    ]
+   },
+   "note": "Gharda Foundation's Gharda Institute of Technology,Khed, Ratnagiri | Civil Engineering | OPEN | 2023-24 | round 2"
+  },
+  {
+   "id": "single_cutoff-mr-056",
+   "kind": "single_cutoff",
+   "lang": "mr",
+   "turns": [
+    "Gharda Foundation's Gharda Institute of Technology,Khed, Ratnagiri सिव्हिल इंजिनिअरिंग OPEN कटऑफ 2023-24 फेरी 2"
+   ],
+   "expect": {
+    "any_value": [
+     23.23
+    ],
+    "institute_code": "03216",
+    "evidence": [
+     "2023-24:3216:321619110:home_university_seats_allotted_to_home_university_candidates:GOPENH:R2:S1"
+    ]
+   },
+   "note": "Gharda Foundation's Gharda Institute of Technology,Khed, Ratnagiri | Civil Engineering | OPEN | 2023-24 | round 2"
+  },
+  {
+   "id": "single_cutoff-hi-057",
+   "kind": "single_cutoff",
+   "lang": "hi",
+   "turns": [
+    "Gharda Foundation's Gharda Institute of Technology,Khed, Ratnagiri सिविल इंजीनियरिंग OPEN कटऑफ 2023-24 राउंड 2"
+   ],
+   "expect": {
+    "any_value": [
+     23.23
+    ],
+    "institute_code": "03216",
+    "evidence": [
+     "2023-24:3216:321619110:home_university_seats_allotted_to_home_university_candidates:GOPENH:R2:S1"
+    ]
+   },
+   "note": "Gharda Foundation's Gharda Institute of Technology,Khed, Ratnagiri | Civil Engineering | OPEN | 2023-24 | round 2"
+  },
+  {
+   "id": "single_cutoff-en-058",
+   "kind": "single_cutoff",
+   "lang": "en",
+   "turns": [
+    "What was the closing percentile for Mechanical Engineering at Vidya Prasarini Sabha's College of Engineering & Technology, Lonavala for SC in 2024-25 round 3?"
+   ],
+   "expect": {
+    "any_value": [
+     46.32
+    ],
+    "institute_code": "06815",
+    "evidence": [
+     "2024-25:06815:0681561210:other_than_home_university_seats_allotted_to_other_than_home:GSCO:R3:S1"
+    ]
+   },
+   "note": "Vidya Prasarini Sabha's College of Engineering & Technology, Lonavala | Mechanical Engineering | SC | 2024-25 | round 3"
+  },
+  {
+   "id": "single_cutoff-mr-059",
+   "kind": "single_cutoff",
+   "lang": "mr",
+   "turns": [
+    "Vidya Prasarini Sabha's College of Engineering & Technology, Lonavala मध्ये मेकॅनिकल इंजिनिअरिंग साठी SC प्रवर्गाचा 2024-25 फेरी 3 कटऑफ किती होता?"
+   ],
+   "expect": {
+    "any_value": [
+     46.32
+    ],
+    "institute_code": "06815",
+    "evidence": [
+     "2024-25:06815:0681561210:other_than_home_university_seats_allotted_to_other_than_home:GSCO:R3:S1"
+    ]
+   },
+   "note": "Vidya Prasarini Sabha's College of Engineering & Technology, Lonavala | Mechanical Engineering | SC | 2024-25 | round 3"
+  },
+  {
+   "id": "single_cutoff-hi-060",
+   "kind": "single_cutoff",
+   "lang": "hi",
+   "turns": [
+    "Vidya Prasarini Sabha's College of Engineering & Technology, Lonavala में मैकेनिकल इंजीनियरिंग का SC कटऑफ 2024-25 राउंड 3 में कितना था?"
+   ],
+   "expect": {
+    "any_value": [
+     46.32
+    ],
+    "institute_code": "06815",
+    "evidence": [
+     "2024-25:06815:0681561210:other_than_home_university_seats_allotted_to_other_than_home:GSCO:R3:S1"
+    ]
+   },
+   "note": "Vidya Prasarini Sabha's College of Engineering & Technology, Lonavala | Mechanical Engineering | SC | 2024-25 | round 3"
+  },
+  {
+   "id": "single_cutoff-en-061",
+   "kind": "single_cutoff",
+   "lang": "en",
+   "turns": [
+    "Swaminarayan Siddhanta Institute Of Technology, Nagpur mechanical open cutoff 2024-25 round 2"
+   ],
+   "expect": {
+    "any_value": [
+     5.56
+    ],
+    "institute_code": "04181",
+    "evidence": [
+     "2024-25:04181:0418161210:other_than_home_university_seats_allotted_to_home_university:GOPENO:R2:S1"
+    ]
+   },
+   "note": "Swaminarayan Siddhanta Institute Of Technology, Nagpur | Mechanical Engineering | OPEN | 2024-25 | round 2"
+  },
+  {
+   "id": "single_cutoff-mr-062",
+   "kind": "single_cutoff",
+   "lang": "mr",
+   "turns": [
+    "Swaminarayan Siddhanta Institute Of Technology, Nagpur मेकॅनिकल इंजिनिअरिंग OPEN कटऑफ 2024-25 फेरी 2"
+   ],
+   "expect": {
+    "any_value": [
+     5.56
+    ],
+    "institute_code": "04181",
+    "evidence": [
+     "2024-25:04181:0418161210:other_than_home_university_seats_allotted_to_home_university:GOPENO:R2:S1"
+    ]
+   },
+   "note": "Swaminarayan Siddhanta Institute Of Technology, Nagpur | Mechanical Engineering | OPEN | 2024-25 | round 2"
+  },
+  {
+   "id": "single_cutoff-hi-063",
+   "kind": "single_cutoff",
+   "lang": "hi",
+   "turns": [
+    "Swaminarayan Siddhanta Institute Of Technology, Nagpur मैकेनिकल इंजीनियरिंग OPEN कटऑफ 2024-25 राउंड 2"
+   ],
+   "expect": {
+    "any_value": [
+     5.56
+    ],
+    "institute_code": "04181",
+    "evidence": [
+     "2024-25:04181:0418161210:other_than_home_university_seats_allotted_to_home_university:GOPENO:R2:S1"
+    ]
+   },
+   "note": "Swaminarayan Siddhanta Institute Of Technology, Nagpur | Mechanical Engineering | OPEN | 2024-25 | round 2"
+  },
+  {
+   "id": "single_cutoff-en-064",
+   "kind": "single_cutoff",
+   "lang": "en",
+   "turns": [
+    "Bansilal Ramnath Agarawal Charitable Trust's Vishwakarma Institute Computer Engineering SC cutoff 2024-25 round 1"
+   ],
+   "expect": {
+    "any_value": [
+     95.58
+    ],
+    "institute_code": "06273",
+    "evidence": [
+     "2024-25:06273:0627324510:state_level:GSCS:R1:S1"
+    ]
+   },
+   "note": "Bansilal Ramnath Agarawal Charitable Trust's Vishwakarma Institute of | Computer Engineering | SC | 2024-25 | round 1"
+  },
+  {
+   "id": "single_cutoff-mr-065",
+   "kind": "single_cutoff",
+   "lang": "mr",
+   "turns": [
+    "Bansilal Ramnath Agarawal Charitable Trust's Vishwakarma Institute मध्ये कॉम्प्युटर इंजिनिअरिंग साठी SC प्रवर्गाचा 2024-25 फेरी 1 कटऑफ किती होता?"
+   ],
+   "expect": {
+    "any_value": [
+     95.58
+    ],
+    "institute_code": "06273",
+    "evidence": [
+     "2024-25:06273:0627324510:state_level:GSCS:R1:S1"
+    ]
+   },
+   "note": "Bansilal Ramnath Agarawal Charitable Trust's Vishwakarma Institute of | Computer Engineering | SC | 2024-25 | round 1"
+  },
+  {
+   "id": "single_cutoff-hi-066",
+   "kind": "single_cutoff",
+   "lang": "hi",
+   "turns": [
+    "Bansilal Ramnath Agarawal Charitable Trust's Vishwakarma Institute में कंप्यूटर इंजीनियरिंग का SC कटऑफ 2024-25 राउंड 1 में कितना था?"
+   ],
+   "expect": {
+    "any_value": [
+     95.58
+    ],
+    "institute_code": "06273",
+    "evidence": [
+     "2024-25:06273:0627324510:state_level:GSCS:R1:S1"
+    ]
+   },
+   "note": "Bansilal Ramnath Agarawal Charitable Trust's Vishwakarma Institute of | Computer Engineering | SC | 2024-25 | round 1"
+  },
+  {
+   "id": "single_cutoff-en-067",
+   "kind": "single_cutoff",
+   "lang": "en",
+   "turns": [
+    "What was the closing percentile for Information Technology at JSPM'S Jaywantrao Sawant College of Engineering, Pune for OPEN in 2023-24 round 1?"
+   ],
+   "expect": {
+    "any_value": [
+     89.97,
+     93.3
+    ],
+    "institute_code": "06145",
+    "evidence": [
+     "2023-24:6145:614524610:home_university_seats_allotted_to_home_university_candidates:GOPENH:R1:S1",
+     "2023-24:6145:614524610:other_than_home_university_seats_allotted_to_other_than_home:GOPENO:R1:S1"
+    ]
+   },
+   "note": "JSPM'S Jaywantrao Sawant College of Engineering, Pune | Information Technology | OPEN | 2023-24 | round 1"
+  },
+  {
+   "id": "single_cutoff-mr-068",
+   "kind": "single_cutoff",
+   "lang": "mr",
+   "turns": [
+    "JSPM'S Jaywantrao Sawant College of Engineering, Pune इन्फॉर्मेशन टेक्नॉलॉजी OPEN कटऑफ 2023-24 फेरी 1"
+   ],
+   "expect": {
+    "any_value": [
+     89.97,
+     93.3
+    ],
+    "institute_code": "06145",
+    "evidence": [
+     "2023-24:6145:614524610:home_university_seats_allotted_to_home_university_candidates:GOPENH:R1:S1",
+     "2023-24:6145:614524610:other_than_home_university_seats_allotted_to_other_than_home:GOPENO:R1:S1"
+    ]
+   },
+   "note": "JSPM'S Jaywantrao Sawant College of Engineering, Pune | Information Technology | OPEN | 2023-24 | round 1"
+  },
+  {
+   "id": "single_cutoff-hi-069",
+   "kind": "single_cutoff",
+   "lang": "hi",
+   "turns": [
+    "JSPM'S Jaywantrao Sawant College of Engineering, Pune इंफॉर्मेशन टेक्नोलॉजी OPEN कटऑफ 2023-24 राउंड 1"
+   ],
+   "expect": {
+    "any_value": [
+     89.97,
+     93.3
+    ],
+    "institute_code": "06145",
+    "evidence": [
+     "2023-24:6145:614524610:home_university_seats_allotted_to_home_university_candidates:GOPENH:R1:S1",
+     "2023-24:6145:614524610:other_than_home_university_seats_allotted_to_other_than_home:GOPENO:R1:S1"
+    ]
+   },
+   "note": "JSPM'S Jaywantrao Sawant College of Engineering, Pune | Information Technology | OPEN | 2023-24 | round 1"
+  },
+  {
+   "id": "single_cutoff-en-070",
+   "kind": "single_cutoff",
+   "lang": "en",
+   "turns": [
+    "Thadomal Shahani Engineering College, Bandra, Mumbai computer open cutoff 2024-25 round 3"
+   ],
+   "expect": {
+    "any_value": [
+     98.09,
+     98.69
+    ],
+    "institute_code": "03182",
+    "evidence": [
+     "2024-25:03182:0318224510:home_university_seats_allotted_to_home_university_candidates:GOPENH:R3:S1",
+     "2024-25:03182:0318224510:other_than_home_university_seats_allotted_to_other_than_home:GOPENO:R3:S1"
+    ]
+   },
+   "note": "Thadomal Shahani Engineering College, Bandra, Mumbai | Computer Engineering | OPEN | 2024-25 | round 3"
+  },
+  {
+   "id": "single_cutoff-mr-071",
+   "kind": "single_cutoff",
+   "lang": "mr",
+   "turns": [
+    "Thadomal Shahani Engineering College, Bandra, Mumbai मध्ये कॉम्प्युटर इंजिनिअरिंग साठी OPEN प्रवर्गाचा 2024-25 फेरी 3 कटऑफ किती होता?"
+   ],
+   "expect": {
+    "any_value": [
+     98.09,
+     98.69
+    ],
+    "institute_code": "03182",
+    "evidence": [
+     "2024-25:03182:0318224510:home_university_seats_allotted_to_home_university_candidates:GOPENH:R3:S1",
+     "2024-25:03182:0318224510:other_than_home_university_seats_allotted_to_other_than_home:GOPENO:R3:S1"
+    ]
+   },
+   "note": "Thadomal Shahani Engineering College, Bandra, Mumbai | Computer Engineering | OPEN | 2024-25 | round 3"
+  },
+  {
+   "id": "single_cutoff-hi-072",
+   "kind": "single_cutoff",
+   "lang": "hi",
+   "turns": [
+    "Thadomal Shahani Engineering College, Bandra, Mumbai में कंप्यूटर इंजीनियरिंग का OPEN कटऑफ 2024-25 राउंड 3 में कितना था?"
+   ],
+   "expect": {
+    "any_value": [
+     98.09,
+     98.69
+    ],
+    "institute_code": "03182",
+    "evidence": [
+     "2024-25:03182:0318224510:home_university_seats_allotted_to_home_university_candidates:GOPENH:R3:S1",
+     "2024-25:03182:0318224510:other_than_home_university_seats_allotted_to_other_than_home:GOPENO:R3:S1"
+    ]
+   },
+   "note": "Thadomal Shahani Engineering College, Bandra, Mumbai | Computer Engineering | OPEN | 2024-25 | round 3"
+  },
+  {
+   "id": "single_cutoff-en-073",
+   "kind": "single_cutoff",
+   "lang": "en",
+   "turns": [
+    "Keystone School of Engineering, Pune Computer Engineering SC cutoff 2025-26 round 1"
+   ],
+   "expect": {
+    "any_value": [
+     56.84,
+     76.68
+    ],
+    "institute_code": "06808",
+    "evidence": [
+     "2025-26:06808:0680824510:home_university_seats_allotted_to_home_university_candidates:GSCH:R1:S1",
+     "2025-26:06808:0680824510:other_than_home_university_seats_allotted_to_other_than_home:GSCO:R1:S1"
+    ]
+   },
+   "note": "Keystone School of Engineering, Pune | Computer Engineering | SC | 2025-26 | round 1"
+  },
+  {
+   "id": "single_cutoff-mr-074",
+   "kind": "single_cutoff",
+   "lang": "mr",
+   "turns": [
+    "Keystone School of Engineering, Pune कॉम्प्युटर इंजिनिअरिंग SC कटऑफ 2025-26 फेरी 1"
+   ],
+   "expect": {
+    "any_value": [
+     56.84,
+     76.68
+    ],
+    "institute_code": "06808",
+    "evidence": [
+     "2025-26:06808:0680824510:home_university_seats_allotted_to_home_university_candidates:GSCH:R1:S1",
+     "2025-26:06808:0680824510:other_than_home_university_seats_allotted_to_other_than_home:GSCO:R1:S1"
+    ]
+   },
+   "note": "Keystone School of Engineering, Pune | Computer Engineering | SC | 2025-26 | round 1"
+  },
+  {
+   "id": "single_cutoff-hi-075",
+   "kind": "single_cutoff",
+   "lang": "hi",
+   "turns": [
+    "Keystone School of Engineering, Pune कंप्यूटर इंजीनियरिंग SC कटऑफ 2025-26 राउंड 1"
+   ],
+   "expect": {
+    "any_value": [
+     56.84,
+     76.68
+    ],
+    "institute_code": "06808",
+    "evidence": [
+     "2025-26:06808:0680824510:home_university_seats_allotted_to_home_university_candidates:GSCH:R1:S1",
+     "2025-26:06808:0680824510:other_than_home_university_seats_allotted_to_other_than_home:GSCO:R1:S1"
+    ]
+   },
+   "note": "Keystone School of Engineering, Pune | Computer Engineering | SC | 2025-26 | round 1"
+  },
+  {
+   "id": "single_cutoff-en-076",
+   "kind": "single_cutoff",
+   "lang": "en",
+   "turns": [
+    "What was the closing percentile for Computer Engineering at Flora Institute of Technology, Khopi, Near Khed Shivapur Toll Plaza for EWS in 2024-25?"
+   ],
+   "expect": {
+    "any_value": [
+     8.53,
+     30.81
+    ],
+    "institute_code": "06771",
+    "evidence": [
+     "2024-25:06771:0677124510:state_level:EWS:R1:S1",
+     "2024-25:06771:0677124510:state_level:EWS:R3:S1"
+    ]
+   },
+   "note": "Flora Institute of Technology, Khopi, Near Khed Shivapur Toll Plaza, | Computer Engineering | EWS | 2024-25 | round any"
+  },
+  {
+   "id": "single_cutoff-mr-077",
+   "kind": "single_cutoff",
+   "lang": "mr",
+   "turns": [
+    "Flora Institute of Technology, Khopi, Near Khed Shivapur Toll Plaza मध्ये कॉम्प्युटर इंजिनिअरिंग साठी EWS प्रवर्गाचा 2024-25 कटऑफ किती होता?"
+   ],
+   "expect": {
+    "any_value": [
+     8.53,
+     30.81
+    ],
+    "institute_code": "06771",
+    "evidence": [
+     "2024-25:06771:0677124510:state_level:EWS:R1:S1",
+     "2024-25:06771:0677124510:state_level:EWS:R3:S1"
+    ]
+   },
+   "note": "Flora Institute of Technology, Khopi, Near Khed Shivapur Toll Plaza, | Computer Engineering | EWS | 2024-25 | round any"
+  },
+  {
+   "id": "single_cutoff-hi-078",
+   "kind": "single_cutoff",
+   "lang": "hi",
+   "turns": [
+    "Flora Institute of Technology, Khopi, Near Khed Shivapur Toll Plaza में कंप्यूटर इंजीनियरिंग का EWS कटऑफ 2024-25 में कितना था?"
+   ],
+   "expect": {
+    "any_value": [
+     8.53,
+     30.81
+    ],
+    "institute_code": "06771",
+    "evidence": [
+     "2024-25:06771:0677124510:state_level:EWS:R1:S1",
+     "2024-25:06771:0677124510:state_level:EWS:R3:S1"
+    ]
+   },
+   "note": "Flora Institute of Technology, Khopi, Near Khed Shivapur Toll Plaza, | Computer Engineering | EWS | 2024-25 | round any"
+  },
+  {
+   "id": "single_cutoff-en-079",
+   "kind": "single_cutoff",
+   "lang": "en",
+   "turns": [
+    "Sir Shantilal Badjate Charitable Trust's S. B. Jain Institute of technology electrical open cutoff 2024-25"
+   ],
+   "expect": {
+    "any_value": [
+     65.94
+    ],
+    "institute_code": "04137",
+    "evidence": [
+     "2024-25:04137:0413729310:state_level:GOPENS:R1:S1"
+    ]
+   },
+   "note": "Sir Shantilal Badjate Charitable Trust's S. B. Jain Institute of technology, | Electrical Engineering | OPEN | 2024-25 | round any"
+  },
+  {
+   "id": "single_cutoff-mr-080",
+   "kind": "single_cutoff",
+   "lang": "mr",
+   "turns": [
+    "Sir Shantilal Badjate Charitable Trust's S. B. Jain Institute of technology इलेक्ट्रिकल इंजिनिअरिंग OPEN कटऑफ 2024-25"
+   ],
+   "expect": {
+    "any_value": [
+     65.94
+    ],
+    "institute_code": "04137",
+    "evidence": [
+     "2024-25:04137:0413729310:state_level:GOPENS:R1:S1"
+    ]
+   },
+   "note": "Sir Shantilal Badjate Charitable Trust's S. B. Jain Institute of technology, | Electrical Engineering | OPEN | 2024-25 | round any"
+  },
+  {
+   "id": "single_cutoff-hi-081",
+   "kind": "single_cutoff",
+   "lang": "hi",
+   "turns": [
+    "Sir Shantilal Badjate Charitable Trust's S. B. Jain Institute of technology इलेक्ट्रिकल इंजीनियरिंग OPEN कटऑफ 2024-25"
+   ],
+   "expect": {
+    "any_value": [
+     65.94
+    ],
+    "institute_code": "04137",
+    "evidence": [
+     "2024-25:04137:0413729310:state_level:GOPENS:R1:S1"
+    ]
+   },
+   "note": "Sir Shantilal Badjate Charitable Trust's S. B. Jain Institute of technology, | Electrical Engineering | OPEN | 2024-25 | round any"
+  },
+  {
+   "id": "single_cutoff-en-082",
+   "kind": "single_cutoff",
+   "lang": "en",
+   "turns": [
+    "Government College of Engineering, Karad Civil Engineering OBC cutoff 2024-25 round 1"
+   ],
+   "expect": {
+    "any_value": [
+     90.38
+    ],
+    "institute_code": "06005",
+    "evidence": [
+     "2024-25:06005:0600519110:state_level:GOBCS:R1:S1"
+    ]
+   },
+   "note": "Government College of Engineering, Karad | Civil Engineering | OBC | 2024-25 | round 1"
+  },
+  {
+   "id": "single_cutoff-mr-083",
+   "kind": "single_cutoff",
+   "lang": "mr",
+   "turns": [
+    "Government College of Engineering, Karad मध्ये सिव्हिल इंजिनिअरिंग साठी OBC प्रवर्गाचा 2024-25 फेरी 1 कटऑफ किती होता?"
+   ],
+   "expect": {
+    "any_value": [
+     90.38
+    ],
+    "institute_code": "06005",
+    "evidence": [
+     "2024-25:06005:0600519110:state_level:GOBCS:R1:S1"
+    ]
+   },
+   "note": "Government College of Engineering, Karad | Civil Engineering | OBC | 2024-25 | round 1"
+  },
+  {
+   "id": "single_cutoff-hi-084",
+   "kind": "single_cutoff",
+   "lang": "hi",
+   "turns": [
+    "Government College of Engineering, Karad में सिविल इंजीनियरिंग का OBC कटऑफ 2024-25 राउंड 1 में कितना था?"
+   ],
+   "expect": {
+    "any_value": [
+     90.38
+    ],
+    "institute_code": "06005",
+    "evidence": [
+     "2024-25:06005:0600519110:state_level:GOBCS:R1:S1"
+    ]
+   },
+   "note": "Government College of Engineering, Karad | Civil Engineering | OBC | 2024-25 | round 1"
+  },
+  {
+   "id": "single_cutoff-en-085",
+   "kind": "single_cutoff",
+   "lang": "en",
+   "turns": [
+    "What was the closing percentile for Civil Engineering at Dilkap Research Institute Of Engineering and Management Studies for OPEN in 2023-24?"
+   ],
+   "expect": {
+    "any_value": [
+     38.84
+    ],
+    "institute_code": "03353",
+    "evidence": [
+     "2023-24:3353:335319110:home_university_seats_allotted_to_home_university_candidates:GOPENH:R2:S1"
+    ]
+   },
+   "note": "Dilkap Research Institute Of Engineering and Management Studies, | Civil Engineering | OPEN | 2023-24 | round any"
+  },
+  {
+   "id": "single_cutoff-mr-086",
+   "kind": "single_cutoff",
+   "lang": "mr",
+   "turns": [
+    "Dilkap Research Institute Of Engineering and Management Studies सिव्हिल इंजिनिअरिंग OPEN कटऑफ 2023-24"
+   ],
+   "expect": {
+    "any_value": [
+     38.84
+    ],
+    "institute_code": "03353",
+    "evidence": [
+     "2023-24:3353:335319110:home_university_seats_allotted_to_home_university_candidates:GOPENH:R2:S1"
+    ]
+   },
+   "note": "Dilkap Research Institute Of Engineering and Management Studies, | Civil Engineering | OPEN | 2023-24 | round any"
+  },
+  {
+   "id": "single_cutoff-hi-087",
+   "kind": "single_cutoff",
+   "lang": "hi",
+   "turns": [
+    "Dilkap Research Institute Of Engineering and Management Studies सिविल इंजीनियरिंग OPEN कटऑफ 2023-24"
+   ],
+   "expect": {
+    "any_value": [
+     38.84
+    ],
+    "institute_code": "03353",
+    "evidence": [
+     "2023-24:3353:335319110:home_university_seats_allotted_to_home_university_candidates:GOPENH:R2:S1"
+    ]
+   },
+   "note": "Dilkap Research Institute Of Engineering and Management Studies, | Civil Engineering | OPEN | 2023-24 | round any"
+  },
+  {
+   "id": "single_cutoff-en-088",
+   "kind": "single_cutoff",
+   "lang": "en",
+   "turns": [
+    "Swaminarayan Siddhanta Institute Of Technology, Nagpur computer open cutoff 2025-26"
+   ],
+   "expect": {
+    "any_value": [
+     43.74,
+     45.36
+    ],
+    "institute_code": "04181",
+    "evidence": [
+     "2025-26:04181:0418124510:home_university_seats_allotted_to_home_university_candidates:GOPENH:R1:S1",
+     "2025-26:04181:0418124510:other_than_home_university_seats_allotted_to_other_than_home:GOPENO:R1:S1"
+    ]
+   },
+   "note": "Swaminarayan Siddhanta Institute Of Technology, Nagpur | Computer Engineering | OPEN | 2025-26 | round any"
+  },
+  {
+   "id": "single_cutoff-mr-089",
+   "kind": "single_cutoff",
+   "lang": "mr",
+   "turns": [
+    "Swaminarayan Siddhanta Institute Of Technology, Nagpur मध्ये कॉम्प्युटर इंजिनिअरिंग साठी OPEN प्रवर्गाचा 2025-26 कटऑफ किती होता?"
+   ],
+   "expect": {
+    "any_value": [
+     43.74,
+     45.36
+    ],
+    "institute_code": "04181",
+    "evidence": [
+     "2025-26:04181:0418124510:home_university_seats_allotted_to_home_university_candidates:GOPENH:R1:S1",
+     "2025-26:04181:0418124510:other_than_home_university_seats_allotted_to_other_than_home:GOPENO:R1:S1"
+    ]
+   },
+   "note": "Swaminarayan Siddhanta Institute Of Technology, Nagpur | Computer Engineering | OPEN | 2025-26 | round any"
+  },
+  {
+   "id": "single_cutoff-hi-090",
+   "kind": "single_cutoff",
+   "lang": "hi",
+   "turns": [
+    "Swaminarayan Siddhanta Institute Of Technology, Nagpur में कंप्यूटर इंजीनियरिंग का OPEN कटऑफ 2025-26 में कितना था?"
+   ],
+   "expect": {
+    "any_value": [
+     43.74,
+     45.36
+    ],
+    "institute_code": "04181",
+    "evidence": [
+     "2025-26:04181:0418124510:home_university_seats_allotted_to_home_university_candidates:GOPENH:R1:S1",
+     "2025-26:04181:0418124510:other_than_home_university_seats_allotted_to_other_than_home:GOPENO:R1:S1"
+    ]
+   },
+   "note": "Swaminarayan Siddhanta Institute Of Technology, Nagpur | Computer Engineering | OPEN | 2025-26 | round any"
+  },
+  {
+   "id": "single_cutoff-en-091",
+   "kind": "single_cutoff",
+   "lang": "en",
+   "turns": [
+    "All India Shri Shivaji Memorial Society's Institute Computer Engineering NT1 cutoff 2024-25 round 1"
+   ],
+   "expect": {
+    "any_value": [
+     94.84
+    ],
+    "institute_code": "06282",
+    "evidence": [
+     "2024-25:06282:0628224510:state_level:GNT1S:R1:S1"
+    ]
+   },
+   "note": "All India Shri Shivaji Memorial Society's Institute of | Computer Engineering | NT1 | 2024-25 | round 1"
+  },
+  {
+   "id": "single_cutoff-mr-092",
+   "kind": "single_cutoff",
+   "lang": "mr",
+   "turns": [
+    "All India Shri Shivaji Memorial Society's Institute कॉम्प्युटर इंजिनिअरिंग NT1 कटऑफ 2024-25 फेरी 1"
+   ],
+   "expect": {
+    "any_value": [
+     94.84
+    ],
+    "institute_code": "06282",
+    "evidence": [
+     "2024-25:06282:0628224510:state_level:GNT1S:R1:S1"
+    ]
+   },
+   "note": "All India Shri Shivaji Memorial Society's Institute of | Computer Engineering | NT1 | 2024-25 | round 1"
+  },
+  {
+   "id": "single_cutoff-hi-093",
+   "kind": "single_cutoff",
+   "lang": "hi",
+   "turns": [
+    "All India Shri Shivaji Memorial Society's Institute कंप्यूटर इंजीनियरिंग NT1 कटऑफ 2024-25 राउंड 1"
+   ],
+   "expect": {
+    "any_value": [
+     94.84
+    ],
+    "institute_code": "06282",
+    "evidence": [
+     "2024-25:06282:0628224510:state_level:GNT1S:R1:S1"
+    ]
+   },
+   "note": "All India Shri Shivaji Memorial Society's Institute of | Computer Engineering | NT1 | 2024-25 | round 1"
+  },
+  {
+   "id": "single_cutoff-en-094",
+   "kind": "single_cutoff",
+   "lang": "en",
+   "turns": [
+    "What was the closing percentile for Civil Engineering at Rasiklal M. Dhariwal Sinhgad Technical Institutes Campus, Warje, Pune. for OPEN in 2025-26?"
+   ],
+   "expect": {
+    "any_value": [
+     38.79,
+     62.14
+    ],
+    "institute_code": "06769",
+    "evidence": [
+     "2025-26:06769:0676919110:home_university_seats_allotted_to_home_university_candidates:GOPENH:R1:S1",
+     "2025-26:06769:0676919110:other_than_home_university_seats_allotted_to_other_than_home:GOPENO:R4:S1"
+    ]
+   },
+   "note": "Rasiklal M. Dhariwal Sinhgad Technical Institutes Campus, Warje, Pune. | Civil Engineering | OPEN | 2025-26 | round any"
+  },
+  {
+   "id": "single_cutoff-mr-095",
+   "kind": "single_cutoff",
+   "lang": "mr",
+   "turns": [
+    "Rasiklal M. Dhariwal Sinhgad Technical Institutes Campus, Warje, Pune. मध्ये सिव्हिल इंजिनिअरिंग साठी OPEN प्रवर्गाचा 2025-26 कटऑफ किती होता?"
+   ],
+   "expect": {
+    "any_value": [
+     38.79,
+     62.14
+    ],
+    "institute_code": "06769",
+    "evidence": [
+     "2025-26:06769:0676919110:home_university_seats_allotted_to_home_university_candidates:GOPENH:R1:S1",
+     "2025-26:06769:0676919110:other_than_home_university_seats_allotted_to_other_than_home:GOPENO:R4:S1"
+    ]
+   },
+   "note": "Rasiklal M. Dhariwal Sinhgad Technical Institutes Campus, Warje, Pune. | Civil Engineering | OPEN | 2025-26 | round any"
+  },
+  {
+   "id": "single_cutoff-hi-096",
+   "kind": "single_cutoff",
+   "lang": "hi",
+   "turns": [
+    "Rasiklal M. Dhariwal Sinhgad Technical Institutes Campus, Warje, Pune. में सिविल इंजीनियरिंग का OPEN कटऑफ 2025-26 में कितना था?"
+   ],
+   "expect": {
+    "any_value": [
+     38.79,
+     62.14
+    ],
+    "institute_code": "06769",
+    "evidence": [
+     "2025-26:06769:0676919110:home_university_seats_allotted_to_home_university_candidates:GOPENH:R1:S1",
+     "2025-26:06769:0676919110:other_than_home_university_seats_allotted_to_other_than_home:GOPENO:R4:S1"
+    ]
+   },
+   "note": "Rasiklal M. Dhariwal Sinhgad Technical Institutes Campus, Warje, Pune. | Civil Engineering | OPEN | 2025-26 | round any"
+  },
+  {
+   "id": "single_cutoff-en-097",
+   "kind": "single_cutoff",
+   "lang": "en",
+   "turns": [
+    "Shri Guru Gobind Singhji Institute of Engineering and Technology, Nanded IT open cutoff 2025-26"
+   ],
+   "expect": {
+    "any_value": [
+     95.42,
+     95.75,
+     96.34
+    ],
+    "institute_code": "02020",
+    "evidence": [
+     "2025-26:02020:0202024610:state_level:GOPENS:R1:S1",
+     "2025-26:02020:0202024610:state_level:GOPENS:R3:S1",
+     "2025-26:02020:0202024610:state_level:GOPENS:R4:S1"
+    ]
+   },
+   "note": "Shri Guru Gobind Singhji Institute of Engineering and Technology, Nanded | Information Technology | OPEN | 2025-26 | round any"
+  },
+  {
+   "id": "single_cutoff-mr-098",
+   "kind": "single_cutoff",
+   "lang": "mr",
+   "turns": [
+    "Shri Guru Gobind Singhji Institute of Engineering and Technology, Nanded इन्फॉर्मेशन टेक्नॉलॉजी OPEN कटऑफ 2025-26"
+   ],
+   "expect": {
+    "any_value": [
+     95.42,
+     95.75,
+     96.34
+    ],
+    "institute_code": "02020",
+    "evidence": [
+     "2025-26:02020:0202024610:state_level:GOPENS:R1:S1",
+     "2025-26:02020:0202024610:state_level:GOPENS:R3:S1",
+     "2025-26:02020:0202024610:state_level:GOPENS:R4:S1"
+    ]
+   },
+   "note": "Shri Guru Gobind Singhji Institute of Engineering and Technology, Nanded | Information Technology | OPEN | 2025-26 | round any"
+  },
+  {
+   "id": "single_cutoff-hi-099",
+   "kind": "single_cutoff",
+   "lang": "hi",
+   "turns": [
+    "Shri Guru Gobind Singhji Institute of Engineering and Technology, Nanded इंफॉर्मेशन टेक्नोलॉजी OPEN कटऑफ 2025-26"
+   ],
+   "expect": {
+    "any_value": [
+     95.42,
+     95.75,
+     96.34
+    ],
+    "institute_code": "02020",
+    "evidence": [
+     "2025-26:02020:0202024610:state_level:GOPENS:R1:S1",
+     "2025-26:02020:0202024610:state_level:GOPENS:R3:S1",
+     "2025-26:02020:0202024610:state_level:GOPENS:R4:S1"
+    ]
+   },
+   "note": "Shri Guru Gobind Singhji Institute of Engineering and Technology, Nanded | Information Technology | OPEN | 2025-26 | round any"
+  },
+  {
+   "id": "single_cutoff-en-100",
+   "kind": "single_cutoff",
+   "lang": "en",
+   "turns": [
+    "Genba Sopanrao Moze College of Engineering, Baner-Balewadi, Pune Information Technology OBC cutoff 2024-25"
+   ],
+   "expect": {
+    "any_value": [
+     79.13,
+     84.57
+    ],
+    "institute_code": "06144",
+    "evidence": [
+     "2024-25:06144:0614424610:home_university_seats_allotted_to_home_university_candidates:GOBCH:R1:S1",
+     "2024-25:06144:0614424610:other_than_home_university_seats_allotted_to_other_than_home:GOBCO:R1:S1"
+    ]
+   },
+   "note": "Genba Sopanrao Moze College of Engineering, Baner-Balewadi, Pune | Information Technology | OBC | 2024-25 | round any"
+  },
+  {
+   "id": "single_cutoff-mr-101",
+   "kind": "single_cutoff",
+   "lang": "mr",
+   "turns": [
+    "Genba Sopanrao Moze College of Engineering, Baner-Balewadi, Pune मध्ये इन्फॉर्मेशन टेक्नॉलॉजी साठी OBC प्रवर्गाचा 2024-25 कटऑफ किती होता?"
+   ],
+   "expect": {
+    "any_value": [
+     79.13,
+     84.57
+    ],
+    "institute_code": "06144",
+    "evidence": [
+     "2024-25:06144:0614424610:home_university_seats_allotted_to_home_university_candidates:GOBCH:R1:S1",
+     "2024-25:06144:0614424610:other_than_home_university_seats_allotted_to_other_than_home:GOBCO:R1:S1"
+    ]
+   },
+   "note": "Genba Sopanrao Moze College of Engineering, Baner-Balewadi, Pune | Information Technology | OBC | 2024-25 | round any"
+  },
+  {
+   "id": "single_cutoff-hi-102",
+   "kind": "single_cutoff",
+   "lang": "hi",
+   "turns": [
+    "Genba Sopanrao Moze College of Engineering, Baner-Balewadi, Pune में इंफॉर्मेशन टेक्नोलॉजी का OBC कटऑफ 2024-25 में कितना था?"
+   ],
+   "expect": {
+    "any_value": [
+     79.13,
+     84.57
+    ],
+    "institute_code": "06144",
+    "evidence": [
+     "2024-25:06144:0614424610:home_university_seats_allotted_to_home_university_candidates:GOBCH:R1:S1",
+     "2024-25:06144:0614424610:other_than_home_university_seats_allotted_to_other_than_home:GOBCO:R1:S1"
+    ]
+   },
+   "note": "Genba Sopanrao Moze College of Engineering, Baner-Balewadi, Pune | Information Technology | OBC | 2024-25 | round any"
+  },
+  {
+   "id": "single_cutoff-en-103",
+   "kind": "single_cutoff",
+   "lang": "en",
+   "turns": [
+    "What was the closing percentile for Computer Engineering at Universal College of Engineering & Research, Sasewadi for OPEN in 2024-25 round 3?"
+   ],
+   "expect": {
+    "any_value": [
+     78.91
+    ],
+    "institute_code": "06625",
+    "evidence": [
+     "2024-25:06625:0662524510:other_than_home_university_seats_allotted_to_other_than_home:GOPENO:R3:S1"
+    ]
+   },
+   "note": "Universal College of Engineering & Research, Sasewadi | Computer Engineering | OPEN | 2024-25 | round 3"
+  },
+  {
+   "id": "single_cutoff-mr-104",
+   "kind": "single_cutoff",
+   "lang": "mr",
+   "turns": [
+    "Universal College of Engineering & Research, Sasewadi कॉम्प्युटर इंजिनिअरिंग OPEN कटऑफ 2024-25 फेरी 3"
+   ],
+   "expect": {
+    "any_value": [
+     78.91
+    ],
+    "institute_code": "06625",
+    "evidence": [
+     "2024-25:06625:0662524510:other_than_home_university_seats_allotted_to_other_than_home:GOPENO:R3:S1"
+    ]
+   },
+   "note": "Universal College of Engineering & Research, Sasewadi | Computer Engineering | OPEN | 2024-25 | round 3"
+  },
+  {
+   "id": "single_cutoff-hi-105",
+   "kind": "single_cutoff",
+   "lang": "hi",
+   "turns": [
+    "Universal College of Engineering & Research, Sasewadi कंप्यूटर इंजीनियरिंग OPEN कटऑफ 2024-25 राउंड 3"
+   ],
+   "expect": {
+    "any_value": [
+     78.91
+    ],
+    "institute_code": "06625",
+    "evidence": [
+     "2024-25:06625:0662524510:other_than_home_university_seats_allotted_to_other_than_home:GOPENO:R3:S1"
+    ]
+   },
+   "note": "Universal College of Engineering & Research, Sasewadi | Computer Engineering | OPEN | 2024-25 | round 3"
+  },
+  {
+   "id": "single_cutoff-en-106",
+   "kind": "single_cutoff",
+   "lang": "en",
+   "turns": [
+    "Fabtech Technical Campus College of Engineering and Research, Sangola mechanical open cutoff 2023-24 round 2"
+   ],
+   "expect": {
+    "any_value": [
+     15.69
+    ],
+    "institute_code": "06756",
+    "evidence": [
+     "2023-24:6756:675661210:other_than_home_university_seats_allotted_to_home_university:GOPENO:R2:S1"
+    ]
+   },
+   "note": "Fabtech Technical Campus College of Engineering and Research, Sangola | Mechanical Engineering | OPEN | 2023-24 | round 2"
+  },
+  {
+   "id": "single_cutoff-mr-107",
+   "kind": "single_cutoff",
+   "lang": "mr",
+   "turns": [
+    "Fabtech Technical Campus College of Engineering and Research, Sangola मध्ये मेकॅनिकल इंजिनिअरिंग साठी OPEN प्रवर्गाचा 2023-24 फेरी 2 कटऑफ किती होता?"
+   ],
+   "expect": {
+    "any_value": [
+     15.69
+    ],
+    "institute_code": "06756",
+    "evidence": [
+     "2023-24:6756:675661210:other_than_home_university_seats_allotted_to_home_university:GOPENO:R2:S1"
+    ]
+   },
+   "note": "Fabtech Technical Campus College of Engineering and Research, Sangola | Mechanical Engineering | OPEN | 2023-24 | round 2"
+  },
+  {
+   "id": "single_cutoff-hi-108",
+   "kind": "single_cutoff",
+   "lang": "hi",
+   "turns": [
+    "Fabtech Technical Campus College of Engineering and Research, Sangola में मैकेनिकल इंजीनियरिंग का OPEN कटऑफ 2023-24 राउंड 2 में कितना था?"
+   ],
+   "expect": {
+    "any_value": [
+     15.69
+    ],
+    "institute_code": "06756",
+    "evidence": [
+     "2023-24:6756:675661210:other_than_home_university_seats_allotted_to_home_university:GOPENO:R2:S1"
+    ]
+   },
+   "note": "Fabtech Technical Campus College of Engineering and Research, Sangola | Mechanical Engineering | OPEN | 2023-24 | round 2"
+  },
+  {
+   "id": "single_cutoff-en-109",
+   "kind": "single_cutoff",
+   "lang": "en",
+   "turns": [
+    "Shri Sant Gajanan Maharaj College of Engineering, Shegaon Mechanical Engineering SC cutoff 2023-24 round 1"
+   ],
+   "expect": {
+    "any_value": [
+     49.55,
+     54.0
+    ],
+    "institute_code": "01101",
+    "evidence": [
+     "2023-24:1101:110161210:home_university_seats_allotted_to_home_university_candidates:GSCH:R1:S1",
+     "2023-24:1101:110161210:other_than_home_university_seats_allotted_to_other_than_home:GSCO:R1:S1"
+    ]
+   },
+   "note": "Shri Sant Gajanan Maharaj College of Engineering, Shegaon | Mechanical Engineering | SC | 2023-24 | round 1"
+  },
+  {
+   "id": "single_cutoff-mr-110",
+   "kind": "single_cutoff",
+   "lang": "mr",
+   "turns": [
+    "Shri Sant Gajanan Maharaj College of Engineering, Shegaon मेकॅनिकल इंजिनिअरिंग SC कटऑफ 2023-24 फेरी 1"
+   ],
+   "expect": {
+    "any_value": [
+     49.55,
+     54.0
+    ],
+    "institute_code": "01101",
+    "evidence": [
+     "2023-24:1101:110161210:home_university_seats_allotted_to_home_university_candidates:GSCH:R1:S1",
+     "2023-24:1101:110161210:other_than_home_university_seats_allotted_to_other_than_home:GSCO:R1:S1"
+    ]
+   },
+   "note": "Shri Sant Gajanan Maharaj College of Engineering, Shegaon | Mechanical Engineering | SC | 2023-24 | round 1"
+  },
+  {
+   "id": "single_cutoff-hi-111",
+   "kind": "single_cutoff",
+   "lang": "hi",
+   "turns": [
+    "Shri Sant Gajanan Maharaj College of Engineering, Shegaon मैकेनिकल इंजीनियरिंग SC कटऑफ 2023-24 राउंड 1"
+   ],
+   "expect": {
+    "any_value": [
+     49.55,
+     54.0
+    ],
+    "institute_code": "01101",
+    "evidence": [
+     "2023-24:1101:110161210:home_university_seats_allotted_to_home_university_candidates:GSCH:R1:S1",
+     "2023-24:1101:110161210:other_than_home_university_seats_allotted_to_other_than_home:GSCO:R1:S1"
+    ]
+   },
+   "note": "Shri Sant Gajanan Maharaj College of Engineering, Shegaon | Mechanical Engineering | SC | 2023-24 | round 1"
+  },
+  {
+   "id": "single_cutoff-en-112",
+   "kind": "single_cutoff",
+   "lang": "en",
+   "turns": [
+    "What was the closing percentile for Electronics and Telecommunication Engg at Prof Ram Meghe College of Engineering and Management, Badnera for OPEN in 2023-24 round 3?"
+   ],
+   "expect": {
+    "any_value": [
+     67.15,
+     76.28
+    ],
+    "institute_code": "01128",
+    "evidence": [
+     "2023-24:1128:112837210:home_university_seats_allotted_to_home_university_candidates:GOPENH:R3:S1",
+     "2023-24:1128:112837210:other_than_home_university_seats_allotted_to_other_than_home:GOPENO:R3:S1"
+    ]
+   },
+   "note": "Prof Ram Meghe College of Engineering and Management, Badnera | Electronics and Telecommunication Engg | OPEN | 2023-24 | round 3"
+  },
+  {
+   "id": "single_cutoff-mr-113",
+   "kind": "single_cutoff",
+   "lang": "mr",
+   "turns": [
+    "Prof Ram Meghe College of Engineering and Management, Badnera मध्ये ENTC साठी OPEN प्रवर्गाचा 2023-24 फेरी 3 कटऑफ किती होता?"
+   ],
+   "expect": {
+    "any_value": [
+     67.15,
+     76.28
+    ],
+    "institute_code": "01128",
+    "evidence": [
+     "2023-24:1128:112837210:home_university_seats_allotted_to_home_university_candidates:GOPENH:R3:S1",
+     "2023-24:1128:112837210:other_than_home_university_seats_allotted_to_other_than_home:GOPENO:R3:S1"
+    ]
+   },
+   "note": "Prof Ram Meghe College of Engineering and Management, Badnera | Electronics and Telecommunication Engg | OPEN | 2023-24 | round 3"
+  },
+  {
+   "id": "single_cutoff-hi-114",
+   "kind": "single_cutoff",
+   "lang": "hi",
+   "turns": [
+    "Prof Ram Meghe College of Engineering and Management, Badnera में ENTC का OPEN कटऑफ 2023-24 राउंड 3 में कितना था?"
+   ],
+   "expect": {
+    "any_value": [
+     67.15,
+     76.28
+    ],
+    "institute_code": "01128",
+    "evidence": [
+     "2023-24:1128:112837210:home_university_seats_allotted_to_home_university_candidates:GOPENH:R3:S1",
+     "2023-24:1128:112837210:other_than_home_university_seats_allotted_to_other_than_home:GOPENO:R3:S1"
+    ]
+   },
+   "note": "Prof Ram Meghe College of Engineering and Management, Badnera | Electronics and Telecommunication Engg | OPEN | 2023-24 | round 3"
+  },
+  {
+   "id": "single_cutoff-en-115",
+   "kind": "single_cutoff",
+   "lang": "en",
+   "turns": [
+    "Siddhant College of Engineering, A/p Sudumbare, Tal.Maval, Dist-Pune civil open cutoff 2024-25 round 2"
+   ],
+   "expect": {
+    "any_value": [
+     19.12,
+     35.38
+    ],
+    "institute_code": "06149",
+    "evidence": [
+     "2024-25:06149:0614919110:home_university_seats_allotted_to_home_university_candidates:GOPENH:R2:S1",
+     "2024-25:06149:0614919110:other_than_home_university_seats_allotted_to_other_than_home:GOPENO:R2:S1"
+    ]
+   },
+   "note": "Siddhant College of Engineering, A/p Sudumbare, Tal.Maval, Dist-Pune | Civil Engineering | OPEN | 2024-25 | round 2"
+  },
+  {
+   "id": "single_cutoff-mr-116",
+   "kind": "single_cutoff",
+   "lang": "mr",
+   "turns": [
+    "Siddhant College of Engineering, A/p Sudumbare, Tal.Maval, Dist-Pune सिव्हिल इंजिनिअरिंग OPEN कटऑफ 2024-25 फेरी 2"
+   ],
+   "expect": {
+    "any_value": [
+     19.12,
+     35.38
+    ],
+    "institute_code": "06149",
+    "evidence": [
+     "2024-25:06149:0614919110:home_university_seats_allotted_to_home_university_candidates:GOPENH:R2:S1",
+     "2024-25:06149:0614919110:other_than_home_university_seats_allotted_to_other_than_home:GOPENO:R2:S1"
+    ]
+   },
+   "note": "Siddhant College of Engineering, A/p Sudumbare, Tal.Maval, Dist-Pune | Civil Engineering | OPEN | 2024-25 | round 2"
+  },
+  {
+   "id": "single_cutoff-hi-117",
+   "kind": "single_cutoff",
+   "lang": "hi",
+   "turns": [
+    "Siddhant College of Engineering, A/p Sudumbare, Tal.Maval, Dist-Pune सिविल इंजीनियरिंग OPEN कटऑफ 2024-25 राउंड 2"
+   ],
+   "expect": {
+    "any_value": [
+     19.12,
+     35.38
+    ],
+    "institute_code": "06149",
+    "evidence": [
+     "2024-25:06149:0614919110:home_university_seats_allotted_to_home_university_candidates:GOPENH:R2:S1",
+     "2024-25:06149:0614919110:other_than_home_university_seats_allotted_to_other_than_home:GOPENO:R2:S1"
+    ]
+   },
+   "note": "Siddhant College of Engineering, A/p Sudumbare, Tal.Maval, Dist-Pune | Civil Engineering | OPEN | 2024-25 | round 2"
+  },
+  {
+   "id": "single_cutoff-en-118",
+   "kind": "single_cutoff",
+   "lang": "en",
+   "turns": [
+    "Vasantdada Patil Pratishthan's College Of Engineering and Visual Arts Computer Engineering OPEN cutoff 2024-25"
+   ],
+   "expect": {
+    "any_value": [
+     86.82,
+     89.19,
+     92.85,
+     93.48
+    ],
+    "institute_code": "03188",
+    "evidence": [
+     "2024-25:03188:0318824510:home_university_seats_allotted_to_home_university_candidates:GOPENH:R1:S1",
+     "2024-25:03188:0318824510:home_university_seats_allotted_to_home_university_candidates:GOPENH:R3:S1",
+     "2024-25:03188:0318824510:other_than_home_university_seats_allotted_to_other_than_home:GOPENO:R1:S1",
+     "2024-25:03188:0318824510:other_than_home_university_seats_allotted_to_other_than_home:GOPENO:R2:S1",
+     "2024-25:03188:0318824510:other_than_home_university_seats_allotted_to_other_than_home:GOPENO:R3:S1"
+    ]
+   },
+   "note": "Vasantdada Patil Pratishthan's College Of Engineering and Visual Arts, | Computer Engineering | OPEN | 2024-25 | round any"
+  },
+  {
+   "id": "single_cutoff-mr-119",
+   "kind": "single_cutoff",
+   "lang": "mr",
+   "turns": [
+    "Vasantdada Patil Pratishthan's College Of Engineering and Visual Arts मध्ये कॉम्प्युटर इंजिनिअरिंग साठी OPEN प्रवर्गाचा 2024-25 कटऑफ किती होता?"
+   ],
+   "expect": {
+    "any_value": [
+     86.82,
+     89.19,
+     92.85,
+     93.48
+    ],
+    "institute_code": "03188",
+    "evidence": [
+     "2024-25:03188:0318824510:home_university_seats_allotted_to_home_university_candidates:GOPENH:R1:S1",
+     "2024-25:03188:0318824510:home_university_seats_allotted_to_home_university_candidates:GOPENH:R3:S1",
+     "2024-25:03188:0318824510:other_than_home_university_seats_allotted_to_other_than_home:GOPENO:R1:S1",
+     "2024-25:03188:0318824510:other_than_home_university_seats_allotted_to_other_than_home:GOPENO:R2:S1",
+     "2024-25:03188:0318824510:other_than_home_university_seats_allotted_to_other_than_home:GOPENO:R3:S1"
+    ]
+   },
+   "note": "Vasantdada Patil Pratishthan's College Of Engineering and Visual Arts, | Computer Engineering | OPEN | 2024-25 | round any"
+  },
+  {
+   "id": "single_cutoff-hi-120",
+   "kind": "single_cutoff",
+   "lang": "hi",
+   "turns": [
+    "Vasantdada Patil Pratishthan's College Of Engineering and Visual Arts में कंप्यूटर इंजीनियरिंग का OPEN कटऑफ 2024-25 में कितना था?"
+   ],
+   "expect": {
+    "any_value": [
+     86.82,
+     89.19,
+     92.85,
+     93.48
+    ],
+    "institute_code": "03188",
+    "evidence": [
+     "2024-25:03188:0318824510:home_university_seats_allotted_to_home_university_candidates:GOPENH:R1:S1",
+     "2024-25:03188:0318824510:home_university_seats_allotted_to_home_university_candidates:GOPENH:R3:S1",
+     "2024-25:03188:0318824510:other_than_home_university_seats_allotted_to_other_than_home:GOPENO:R1:S1",
+     "2024-25:03188:0318824510:other_than_home_university_seats_allotted_to_other_than_home:GOPENO:R2:S1",
+     "2024-25:03188:0318824510:other_than_home_university_seats_allotted_to_other_than_home:GOPENO:R3:S1"
+    ]
+   },
+   "note": "Vasantdada Patil Pratishthan's College Of Engineering and Visual Arts, | Computer Engineering | OPEN | 2024-25 | round any"
+  },
+  {
+   "id": "follow_up-en-121",
+   "kind": "follow_up",
+   "lang": "en",
+   "turns": [
+    "VJTI Computer Engineering OPEN cutoff 2025-26 round 1",
+    "what about round 2?"
+   ],
+   "expect": {
+    "any_value": [
+     99.95
+    ],
+    "institute_code": "03012"
+   },
+   "note": "Veermata Jijabai Technological Institute(VJTI), Matunga, Mumbai | Computer Engineering | OPEN | 2025-26 | round 1 then 2"
+  },
+  {
+   "id": "follow_up-mr-122",
+   "kind": "follow_up",
+   "lang": "mr",
+   "turns": [
+    "VJTI कॉम्प्युटर इंजिनिअरिंग OPEN कटऑफ 2025-26 फेरी 1",
+    "फेरी 2 चे काय?"
+   ],
+   "expect": {
+    "any_value": [
+     99.95
+    ],
+    "institute_code": "03012"
+   },
+   "note": "Veermata Jijabai Technological Institute(VJTI), Matunga, Mumbai | Computer Engineering | OPEN | 2025-26 | round 1 then 2"
+  },
+  {
+   "id": "follow_up-hi-123",
+   "kind": "follow_up",
+   "lang": "hi",
+   "turns": [
+    "VJTI कंप्यूटर इंजीनियरिंग OPEN कटऑफ 2025-26 राउंड 1",
+    "राउंड 2 में कितना था?"
+   ],
+   "expect": {
+    "any_value": [
+     99.95
+    ],
+    "institute_code": "03012"
+   },
+   "note": "Veermata Jijabai Technological Institute(VJTI), Matunga, Mumbai | Computer Engineering | OPEN | 2025-26 | round 1 then 2"
+  },
+  {
+   "id": "follow_up-en-124",
+   "kind": "follow_up",
+   "lang": "en",
+   "turns": [
+    "What was the closing percentile for Electronics and Telecommunication Engg at Pune Institute of Computer Technology, Dhankavdi, Pune for OPEN in 2025-26 round 1?",
+    "what about round 2?"
+   ],
+   "expect": {
+    "any_value": [
+     99.24
+    ],
+    "institute_code": "06271"
+   },
+   "note": "Pune Institute of Computer Technology, Dhankavdi, Pune | Electronics and Telecommunication Engg | OPEN | 2025-26 | round 1 then 2"
+  },
+  {
+   "id": "follow_up-mr-125",
+   "kind": "follow_up",
+   "lang": "mr",
+   "turns": [
+    "Pune Institute of Computer Technology, Dhankavdi, Pune मध्ये ENTC साठी OPEN प्रवर्गाचा 2025-26 फेरी 1 कटऑफ किती होता?",
+    "फेरी 2 चे काय?"
+   ],
+   "expect": {
+    "any_value": [
+     99.24
+    ],
+    "institute_code": "06271"
+   },
+   "note": "Pune Institute of Computer Technology, Dhankavdi, Pune | Electronics and Telecommunication Engg | OPEN | 2025-26 | round 1 then 2"
+  },
+  {
+   "id": "follow_up-hi-126",
+   "kind": "follow_up",
+   "lang": "hi",
+   "turns": [
+    "Pune Institute of Computer Technology, Dhankavdi, Pune में ENTC का OPEN कटऑफ 2025-26 राउंड 1 में कितना था?",
+    "राउंड 2 में कितना था?"
+   ],
+   "expect": {
+    "any_value": [
+     99.24
+    ],
+    "institute_code": "06271"
+   },
+   "note": "Pune Institute of Computer Technology, Dhankavdi, Pune | Electronics and Telecommunication Engg | OPEN | 2025-26 | round 1 then 2"
+  },
+  {
+   "id": "follow_up-en-127",
+   "kind": "follow_up",
+   "lang": "en",
+   "turns": [
+    "Veermata Jijabai Technological Institute(VJTI), Matunga, Mumbai civil open cutoff 2024-25 round 1",
+    "what about round 2?"
+   ],
+   "expect": {
+    "any_value": [
+     98.18
+    ],
+    "institute_code": "03012"
+   },
+   "note": "Veermata Jijabai Technological Institute(VJTI), Matunga, Mumbai | Civil Engineering | OPEN | 2024-25 | round 1 then 2"
+  },
+  {
+   "id": "follow_up-mr-128",
+   "kind": "follow_up",
+   "lang": "mr",
+   "turns": [
+    "Veermata Jijabai Technological Institute(VJTI), Matunga, Mumbai सिव्हिल इंजिनिअरिंग OPEN कटऑफ 2024-25 फेरी 1",
+    "फेरी 2 चे काय?"
+   ],
+   "expect": {
+    "any_value": [
+     98.18
+    ],
+    "institute_code": "03012"
+   },
+   "note": "Veermata Jijabai Technological Institute(VJTI), Matunga, Mumbai | Civil Engineering | OPEN | 2024-25 | round 1 then 2"
+  },
+  {
+   "id": "follow_up-hi-129",
+   "kind": "follow_up",
+   "lang": "hi",
+   "turns": [
+    "Veermata Jijabai Technological Institute(VJTI), Matunga, Mumbai सिविल इंजीनियरिंग OPEN कटऑफ 2024-25 राउंड 1",
+    "राउंड 2 में कितना था?"
+   ],
+   "expect": {
+    "any_value": [
+     98.18
+    ],
+    "institute_code": "03012"
+   },
+   "note": "Veermata Jijabai Technological Institute(VJTI), Matunga, Mumbai | Civil Engineering | OPEN | 2024-25 | round 1 then 2"
+  },
+  {
+   "id": "follow_up-en-130",
+   "kind": "follow_up",
+   "lang": "en",
+   "turns": [
+    "PICT Computer Engineering OPEN cutoff 2024-25 round 1",
+    "what about round 2?"
+   ],
+   "expect": {
+    "any_value": [
+     99.71
+    ],
+    "institute_code": "06271"
+   },
+   "note": "Pune Institute of Computer Technology, Dhankavdi, Pune | Computer Engineering | OPEN | 2024-25 | round 1 then 2"
+  },
+  {
+   "id": "follow_up-mr-131",
+   "kind": "follow_up",
+   "lang": "mr",
+   "turns": [
+    "PICT मध्ये कॉम्प्युटर इंजिनिअरिंग साठी OPEN प्रवर्गाचा 2024-25 फेरी 1 कटऑफ किती होता?",
+    "फेरी 2 चे काय?"
+   ],
+   "expect": {
+    "any_value": [
+     99.71
+    ],
+    "institute_code": "06271"
+   },
+   "note": "Pune Institute of Computer Technology, Dhankavdi, Pune | Computer Engineering | OPEN | 2024-25 | round 1 then 2"
+  },
+  {
+   "id": "follow_up-hi-132",
+   "kind": "follow_up",
+   "lang": "hi",
+   "turns": [
+    "PICT में कंप्यूटर इंजीनियरिंग का OPEN कटऑफ 2024-25 राउंड 1 में कितना था?",
+    "राउंड 2 में कितना था?"
+   ],
+   "expect": {
+    "any_value": [
+     99.71
+    ],
+    "institute_code": "06271"
+   },
+   "note": "Pune Institute of Computer Technology, Dhankavdi, Pune | Computer Engineering | OPEN | 2024-25 | round 1 then 2"
+  },
+  {
+   "id": "follow_up-en-133",
+   "kind": "follow_up",
+   "lang": "en",
+   "turns": [
+    "What was the closing percentile for Mechanical Engineering at COEP for NT1 in 2024-25 round 1?",
+    "what about round 2?"
+   ],
+   "expect": {
+    "any_value": [
+     96.42
+    ],
+    "institute_code": "16006"
+   },
+   "note": "COEP Technological University | Mechanical Engineering | NT1 | 2024-25 | round 1 then 2"
+  },
+  {
+   "id": "follow_up-mr-134",
+   "kind": "follow_up",
+   "lang": "mr",
+   "turns": [
+    "COEP मेकॅनिकल इंजिनिअरिंग NT1 कटऑफ 2024-25 फेरी 1",
+    "फेरी 2 चे काय?"
+   ],
+   "expect": {
+    "any_value": [
+     96.42
+    ],
+    "institute_code": "16006"
+   },
+   "note": "COEP Technological University | Mechanical Engineering | NT1 | 2024-25 | round 1 then 2"
+  },
+  {
+   "id": "follow_up-hi-135",
+   "kind": "follow_up",
+   "lang": "hi",
+   "turns": [
+    "COEP मैकेनिकल इंजीनियरिंग NT1 कटऑफ 2024-25 राउंड 1",
+    "राउंड 2 में कितना था?"
+   ],
+   "expect": {
+    "any_value": [
+     96.42
+    ],
+    "institute_code": "16006"
+   },
+   "note": "COEP Technological University | Mechanical Engineering | NT1 | 2024-25 | round 1 then 2"
+  },
+  {
+   "id": "follow_up-en-136",
+   "kind": "follow_up",
+   "lang": "en",
+   "turns": [
+    "COEP Technological University ENTC open cutoff 2023-24 round 1",
+    "what about round 2?"
+   ],
+   "expect": {
+    "any_value": [
+     99.73
+    ],
+    "institute_code": "06006"
+   },
+   "note": "COEP Technological University | Electronics and Telecommunication Engg | OPEN | 2023-24 | round 1 then 2"
+  },
+  {
+   "id": "follow_up-mr-137",
+   "kind": "follow_up",
+   "lang": "mr",
+   "turns": [
+    "COEP Technological University मध्ये ENTC साठी OPEN प्रवर्गाचा 2023-24 फेरी 1 कटऑफ किती होता?",
+    "फेरी 2 चे काय?"
+   ],
+   "expect": {
+    "any_value": [
+     99.73
+    ],
+    "institute_code": "06006"
+   },
+   "note": "COEP Technological University | Electronics and Telecommunication Engg | OPEN | 2023-24 | round 1 then 2"
+  },
+  {
+   "id": "follow_up-hi-138",
+   "kind": "follow_up",
+   "lang": "hi",
+   "turns": [
+    "COEP Technological University में ENTC का OPEN कटऑफ 2023-24 राउंड 1 में कितना था?",
+    "राउंड 2 में कितना था?"
+   ],
+   "expect": {
+    "any_value": [
+     99.73
+    ],
+    "institute_code": "06006"
+   },
+   "note": "COEP Technological University | Electronics and Telecommunication Engg | OPEN | 2023-24 | round 1 then 2"
+  },
+  {
+   "id": "follow_up-en-139",
+   "kind": "follow_up",
+   "lang": "en",
+   "turns": [
+    "PICT Electronics and Telecommunication Engg OPEN cutoff 2023-24 round 1",
+    "what about round 2?"
+   ],
+   "expect": {
+    "any_value": [
+     99.06
+    ],
+    "institute_code": "06271"
+   },
+   "note": "Pune Institute of Computer Technology, Dhankavdi, Pune | Electronics and Telecommunication Engg | OPEN | 2023-24 | round 1 then 2"
+  },
+  {
+   "id": "follow_up-mr-140",
+   "kind": "follow_up",
+   "lang": "mr",
+   "turns": [
+    "PICT ENTC OPEN कटऑफ 2023-24 फेरी 1",
+    "फेरी 2 चे काय?"
+   ],
+   "expect": {
+    "any_value": [
+     99.06
+    ],
+    "institute_code": "06271"
+   },
+   "note": "Pune Institute of Computer Technology, Dhankavdi, Pune | Electronics and Telecommunication Engg | OPEN | 2023-24 | round 1 then 2"
+  },
+  {
+   "id": "follow_up-hi-141",
+   "kind": "follow_up",
+   "lang": "hi",
+   "turns": [
+    "PICT ENTC OPEN कटऑफ 2023-24 राउंड 1",
+    "राउंड 2 में कितना था?"
+   ],
+   "expect": {
+    "any_value": [
+     99.06
+    ],
+    "institute_code": "06271"
+   },
+   "note": "Pune Institute of Computer Technology, Dhankavdi, Pune | Electronics and Telecommunication Engg | OPEN | 2023-24 | round 1 then 2"
+  },
+  {
+   "id": "follow_up-en-142",
+   "kind": "follow_up",
+   "lang": "en",
+   "turns": [
+    "What was the closing percentile for Mechanical Engineering at Matoshri College of Engineering and Research Centre, Eklahare, Nashik for OPEN in 2023-24 round 1?",
+    "what about round 2?"
+   ],
+   "expect": {
+    "any_value": [
+     11.29,
+     19.65
+    ],
+    "institute_code": "05177"
+   },
+   "note": "Matoshri College of Engineering and Research Centre, Eklahare, Nashik | Mechanical Engineering | OPEN | 2023-24 | round 1 then 2"
+  },
+  {
+   "id": "follow_up-mr-143",
+   "kind": "follow_up",
+   "lang": "mr",
+   "turns": [
+    "Matoshri College of Engineering and Research Centre, Eklahare, Nashik मध्ये मेकॅनिकल इंजिनिअरिंग साठी OPEN प्रवर्गाचा 2023-24 फेरी 1 कटऑफ किती होता?",
+    "फेरी 2 चे काय?"
+   ],
+   "expect": {
+    "any_value": [
+     11.29,
+     19.65
+    ],
+    "institute_code": "05177"
+   },
+   "note": "Matoshri College of Engineering and Research Centre, Eklahare, Nashik | Mechanical Engineering | OPEN | 2023-24 | round 1 then 2"
+  },
+  {
+   "id": "follow_up-hi-144",
+   "kind": "follow_up",
+   "lang": "hi",
+   "turns": [
+    "Matoshri College of Engineering and Research Centre, Eklahare, Nashik में मैकेनिकल इंजीनियरिंग का OPEN कटऑफ 2023-24 राउंड 1 में कितना था?",
+    "राउंड 2 में कितना था?"
+   ],
+   "expect": {
+    "any_value": [
+     11.29,
+     19.65
+    ],
+    "institute_code": "05177"
+   },
+   "note": "Matoshri College of Engineering and Research Centre, Eklahare, Nashik | Mechanical Engineering | OPEN | 2023-24 | round 1 then 2"
+  },
+  {
+   "id": "trend-en-145",
+   "kind": "trend",
+   "lang": "en",
+   "turns": [
+    "How has the OPEN cutoff for Civil Engineering at Veermata Jijabai Technological Institute(VJTI), Matunga, Mumbai changed over the years?"
+   ],
+   "expect": {
+    "values_by_year": {
+     "2025-26": [
+      98.47,
+      98.55,
+      98.79
+     ],
+     "2024-25": [
+      98.18,
+      98.33
+     ],
+     "2023-24": [
+      97.84
+     ],
+     "2022-23": [
+      96.93
+     ]
+    },
+    "min_years": 2,
+    "institute_code": "03012"
+   },
+   "note": "Veermata Jijabai Technological Institute(VJTI), Matunga, Mumbai | Civil Engineering | OPEN"
+  },
+  {
+   "id": "trend-mr-146",
+   "kind": "trend",
+   "lang": "mr",
+   "turns": [
+    "Veermata Jijabai Technological Institute(VJTI), Matunga, Mumbai मधील सिव्हिल इंजिनिअरिंग चा OPEN कटऑफ वर्षानुसार कसा बदलला?"
+   ],
+   "expect": {
+    "values_by_year": {
+     "2025-26": [
+      98.47,
+      98.55,
+      98.79
+     ],
+     "2024-25": [
+      98.18,
+      98.33
+     ],
+     "2023-24": [
+      97.84
+     ],
+     "2022-23": [
+      96.93
+     ]
+    },
+    "min_years": 2,
+    "institute_code": "03012"
+   },
+   "note": "Veermata Jijabai Technological Institute(VJTI), Matunga, Mumbai | Civil Engineering | OPEN"
+  },
+  {
+   "id": "trend-hi-147",
+   "kind": "trend",
+   "lang": "hi",
+   "turns": [
+    "Veermata Jijabai Technological Institute(VJTI), Matunga, Mumbai में सिविल इंजीनियरिंग का OPEN कटऑफ सालों में कैसे बदला?"
+   ],
+   "expect": {
+    "values_by_year": {
+     "2025-26": [
+      98.47,
+      98.55,
+      98.79
+     ],
+     "2024-25": [
+      98.18,
+      98.33
+     ],
+     "2023-24": [
+      97.84
+     ],
+     "2022-23": [
+      96.93
+     ]
+    },
+    "min_years": 2,
+    "institute_code": "03012"
+   },
+   "note": "Veermata Jijabai Technological Institute(VJTI), Matunga, Mumbai | Civil Engineering | OPEN"
+  },
+  {
+   "id": "trend-en-148",
+   "kind": "trend",
+   "lang": "en",
+   "turns": [
+    "How has the ST cutoff for Information Technology at PICT changed over the years?"
+   ],
+   "expect": {
+    "values_by_year": {
+     "2025-26": [
+      91.31,
+      91.7,
+      92.26
+     ],
+     "2024-25": [
+      90.53,
+      90.61
+     ],
+     "2023-24": [
+      89.4,
+      93.19,
+      94.82
+     ],
+     "2022-23": [
+      82.39,
+      84.19,
+      87.43,
+      90.77
+     ]
+    },
+    "min_years": 2,
+    "institute_code": "06271"
+   },
+   "note": "Pune Institute of Computer Technology, Dhankavdi, Pune | Information Technology | ST"
+  },
+  {
+   "id": "trend-mr-149",
+   "kind": "trend",
+   "lang": "mr",
+   "turns": [
+    "PICT मधील इन्फॉर्मेशन टेक्नॉलॉजी चा ST कटऑफ वर्षानुसार कसा बदलला?"
+   ],
+   "expect": {
+    "values_by_year": {
+     "2025-26": [
+      91.31,
+      91.7,
+      92.26
+     ],
+     "2024-25": [
+      90.53,
+      90.61
+     ],
+     "2023-24": [
+      89.4,
+      93.19,
+      94.82
+     ],
+     "2022-23": [
+      82.39,
+      84.19,
+      87.43,
+      90.77
+     ]
+    },
+    "min_years": 2,
+    "institute_code": "06271"
+   },
+   "note": "Pune Institute of Computer Technology, Dhankavdi, Pune | Information Technology | ST"
+  },
+  {
+   "id": "trend-hi-150",
+   "kind": "trend",
+   "lang": "hi",
+   "turns": [
+    "PICT में इंफॉर्मेशन टेक्नोलॉजी का ST कटऑफ सालों में कैसे बदला?"
+   ],
+   "expect": {
+    "values_by_year": {
+     "2025-26": [
+      91.31,
+      91.7,
+      92.26
+     ],
+     "2024-25": [
+      90.53,
+      90.61
+     ],
+     "2023-24": [
+      89.4,
+      93.19,
+      94.82
+     ],
+     "2022-23": [
+      82.39,
+      84.19,
+      87.43,
+      90.77
+     ]
+    },
+    "min_years": 2,
+    "institute_code": "06271"
+   },
+   "note": "Pune Institute of Computer Technology, Dhankavdi, Pune | Information Technology | ST"
+  },
+  {
+   "id": "trend-en-151",
+   "kind": "trend",
+   "lang": "en",
+   "turns": [
+    "How has the NT1 cutoff for Electrical Engineering at VJTI changed over the years?"
+   ],
+   "expect": {
+    "values_by_year": {
+     "2025-26": [
+      98.86
+     ],
+     "2024-25": [
+      98.2,
+      98.63
+     ],
+     "2023-24": [
+      98.24
+     ],
+     "2022-23": [
+      95.11
+     ]
+    },
+    "min_years": 2,
+    "institute_code": "03012"
+   },
+   "note": "Veermata Jijabai Technological Institute(VJTI), Matunga, Mumbai | Electrical Engineering | NT1"
+  },
+  {
+   "id": "trend-mr-152",
+   "kind": "trend",
+   "lang": "mr",
+   "turns": [
+    "VJTI मधील इलेक्ट्रिकल इंजिनिअरिंग चा NT1 कटऑफ वर्षानुसार कसा बदलला?"
+   ],
+   "expect": {
+    "values_by_year": {
+     "2025-26": [
+      98.86
+     ],
+     "2024-25": [
+      98.2,
+      98.63
+     ],
+     "2023-24": [
+      98.24
+     ],
+     "2022-23": [
+      95.11
+     ]
+    },
+    "min_years": 2,
+    "institute_code": "03012"
+   },
+   "note": "Veermata Jijabai Technological Institute(VJTI), Matunga, Mumbai | Electrical Engineering | NT1"
+  },
+  {
+   "id": "trend-hi-153",
+   "kind": "trend",
+   "lang": "hi",
+   "turns": [
+    "VJTI में इलेक्ट्रिकल इंजीनियरिंग का NT1 कटऑफ सालों में कैसे बदला?"
+   ],
+   "expect": {
+    "values_by_year": {
+     "2025-26": [
+      98.86
+     ],
+     "2024-25": [
+      98.2,
+      98.63
+     ],
+     "2023-24": [
+      98.24
+     ],
+     "2022-23": [
+      95.11
+     ]
+    },
+    "min_years": 2,
+    "institute_code": "03012"
+   },
+   "note": "Veermata Jijabai Technological Institute(VJTI), Matunga, Mumbai | Electrical Engineering | NT1"
+  },
+  {
+   "id": "trend-en-154",
+   "kind": "trend",
+   "lang": "en",
+   "turns": [
+    "How has the OPEN cutoff for Computer Engineering at PICT changed over the years?"
+   ],
+   "expect": {
+    "values_by_year": {
+     "2025-26": [
+      99.61,
+      99.64,
+      99.67,
+      99.71
+     ],
+     "2024-25": [
+      99.7,
+      99.71,
+      99.75
+     ],
+     "2023-24": [
+      99.57,
+      99.62,
+      99.65,
+      99.68,
+      99.71,
+      99.79
+     ],
+     "2022-23": [
+      99.5,
+      99.51,
+      99.52,
+      99.53,
+      99.67,
+      99.69
+     ]
+    },
+    "min_years": 2,
+    "institute_code": "06271"
+   },
+   "note": "Pune Institute of Computer Technology, Dhankavdi, Pune | Computer Engineering | OPEN"
+  },
+  {
+   "id": "trend-mr-155",
+   "kind": "trend",
+   "lang": "mr",
+   "turns": [
+    "PICT मधील कॉम्प्युटर इंजिनिअरिंग चा OPEN कटऑफ वर्षानुसार कसा बदलला?"
+   ],
+   "expect": {
+    "values_by_year": {
+     "2025-26": [
+      99.61,
+      99.64,
+      99.67,
+      99.71
+     ],
+     "2024-25": [
+      99.7,
+      99.71,
+      99.75
+     ],
+     "2023-24": [
+      99.57,
+      99.62,
+      99.65,
+      99.68,
+      99.71,
+      99.79
+     ],
+     "2022-23": [
+      99.5,
+      99.51,
+      99.52,
+      99.53,
+      99.67,
+      99.69
+     ]
+    },
+    "min_years": 2,
+    "institute_code": "06271"
+   },
+   "note": "Pune Institute of Computer Technology, Dhankavdi, Pune | Computer Engineering | OPEN"
+  },
+  {
+   "id": "trend-hi-156",
+   "kind": "trend",
+   "lang": "hi",
+   "turns": [
+    "PICT में कंप्यूटर इंजीनियरिंग का OPEN कटऑफ सालों में कैसे बदला?"
+   ],
+   "expect": {
+    "values_by_year": {
+     "2025-26": [
+      99.61,
+      99.64,
+      99.67,
+      99.71
+     ],
+     "2024-25": [
+      99.7,
+      99.71,
+      99.75
+     ],
+     "2023-24": [
+      99.57,
+      99.62,
+      99.65,
+      99.68,
+      99.71,
+      99.79
+     ],
+     "2022-23": [
+      99.5,
+      99.51,
+      99.52,
+      99.53,
+      99.67,
+      99.69
+     ]
+    },
+    "min_years": 2,
+    "institute_code": "06271"
+   },
+   "note": "Pune Institute of Computer Technology, Dhankavdi, Pune | Computer Engineering | OPEN"
+  },
+  {
+   "id": "trend-en-157",
+   "kind": "trend",
+   "lang": "en",
+   "turns": [
+    "How has the EWS cutoff for Civil Engineering at VJTI changed over the years?"
+   ],
+   "expect": {
+    "values_by_year": {
+     "2025-26": [
+      95.57,
+      95.75
+     ],
+     "2024-25": [
+      96.54,
+      96.87
+     ],
+     "2023-24": [
+      97.05
+     ],
+     "2022-23": [
+      94.8
+     ]
+    },
+    "min_years": 2,
+    "institute_code": "03012"
+   },
+   "note": "Veermata Jijabai Technological Institute(VJTI), Matunga, Mumbai | Civil Engineering | EWS"
+  },
+  {
+   "id": "trend-mr-158",
+   "kind": "trend",
+   "lang": "mr",
+   "turns": [
+    "VJTI मधील सिव्हिल इंजिनिअरिंग चा EWS कटऑफ वर्षानुसार कसा बदलला?"
+   ],
+   "expect": {
+    "values_by_year": {
+     "2025-26": [
+      95.57,
+      95.75
+     ],
+     "2024-25": [
+      96.54,
+      96.87
+     ],
+     "2023-24": [
+      97.05
+     ],
+     "2022-23": [
+      94.8
+     ]
+    },
+    "min_years": 2,
+    "institute_code": "03012"
+   },
+   "note": "Veermata Jijabai Technological Institute(VJTI), Matunga, Mumbai | Civil Engineering | EWS"
+  },
+  {
+   "id": "trend-hi-159",
+   "kind": "trend",
+   "lang": "hi",
+   "turns": [
+    "VJTI में सिविल इंजीनियरिंग का EWS कटऑफ सालों में कैसे बदला?"
+   ],
+   "expect": {
+    "values_by_year": {
+     "2025-26": [
+      95.57,
+      95.75
+     ],
+     "2024-25": [
+      96.54,
+      96.87
+     ],
+     "2023-24": [
+      97.05
+     ],
+     "2022-23": [
+      94.8
+     ]
+    },
+    "min_years": 2,
+    "institute_code": "03012"
+   },
+   "note": "Veermata Jijabai Technological Institute(VJTI), Matunga, Mumbai | Civil Engineering | EWS"
+  },
+  {
+   "id": "trend-en-160",
+   "kind": "trend",
+   "lang": "en",
+   "turns": [
+    "How has the NT1 cutoff for Information Technology at PICT changed over the years?"
+   ],
+   "expect": {
+    "values_by_year": {
+     "2025-26": [
+      99.03
+     ],
+     "2024-25": [
+      98.23
+     ],
+     "2023-24": [
+      98.24,
+      98.81,
+      98.88
+     ],
+     "2022-23": [
+      98.29,
+      98.42,
+      98.92,
+      99.04
+     ]
+    },
+    "min_years": 2,
+    "institute_code": "06271"
+   },
+   "note": "Pune Institute of Computer Technology, Dhankavdi, Pune | Information Technology | NT1"
+  },
+  {
+   "id": "trend-mr-161",
+   "kind": "trend",
+   "lang": "mr",
+   "turns": [
+    "PICT मधील इन्फॉर्मेशन टेक्नॉलॉजी चा NT1 कटऑफ वर्षानुसार कसा बदलला?"
+   ],
+   "expect": {
+    "values_by_year": {
+     "2025-26": [
+      99.03
+     ],
+     "2024-25": [
+      98.23
+     ],
+     "2023-24": [
+      98.24,
+      98.81,
+      98.88
+     ],
+     "2022-23": [
+      98.29,
+      98.42,
+      98.92,
+      99.04
+     ]
+    },
+    "min_years": 2,
+    "institute_code": "06271"
+   },
+   "note": "Pune Institute of Computer Technology, Dhankavdi, Pune | Information Technology | NT1"
+  },
+  {
+   "id": "trend-hi-162",
+   "kind": "trend",
+   "lang": "hi",
+   "turns": [
+    "PICT में इंफॉर्मेशन टेक्नोलॉजी का NT1 कटऑफ सालों में कैसे बदला?"
+   ],
+   "expect": {
+    "values_by_year": {
+     "2025-26": [
+      99.03
+     ],
+     "2024-25": [
+      98.23
+     ],
+     "2023-24": [
+      98.24,
+      98.81,
+      98.88
+     ],
+     "2022-23": [
+      98.29,
+      98.42,
+      98.92,
+      99.04
+     ]
+    },
+    "min_years": 2,
+    "institute_code": "06271"
+   },
+   "note": "Pune Institute of Computer Technology, Dhankavdi, Pune | Information Technology | NT1"
+  },
+  {
+   "id": "trend-en-163",
+   "kind": "trend",
+   "lang": "en",
+   "turns": [
+    "How has the OPEN cutoff for Mechanical Engineering at Shree L.R. Tiwari College of Engineering, Mira Road, Mumbai changed over the years?"
+   ],
+   "expect": {
+    "values_by_year": {
+     "2025-26": [
+      69.89,
+      73.47,
+      74.54,
+      77.23
+     ],
+     "2024-25": [
+      53.52,
+      54.36,
+      57.2,
+      60.29,
+      69.28,
+      74.38
+     ],
+     "2023-24": [
+      19.65,
+      32.31,
+      43.51,
+      63.97
+     ],
+     "2022-23": [
+      21.88,
+      48.14
+     ]
+    },
+    "min_years": 2,
+    "institute_code": "03423"
+   },
+   "note": "Shree L.R. Tiwari College of Engineering, Mira Road, Mumbai | Mechanical Engineering | OPEN"
+  },
+  {
+   "id": "trend-mr-164",
+   "kind": "trend",
+   "lang": "mr",
+   "turns": [
+    "Shree L.R. Tiwari College of Engineering, Mira Road, Mumbai मधील मेकॅनिकल इंजिनिअरिंग चा OPEN कटऑफ वर्षानुसार कसा बदलला?"
+   ],
+   "expect": {
+    "values_by_year": {
+     "2025-26": [
+      69.89,
+      73.47,
+      74.54,
+      77.23
+     ],
+     "2024-25": [
+      53.52,
+      54.36,
+      57.2,
+      60.29,
+      69.28,
+      74.38
+     ],
+     "2023-24": [
+      19.65,
+      32.31,
+      43.51,
+      63.97
+     ],
+     "2022-23": [
+      21.88,
+      48.14
+     ]
+    },
+    "min_years": 2,
+    "institute_code": "03423"
+   },
+   "note": "Shree L.R. Tiwari College of Engineering, Mira Road, Mumbai | Mechanical Engineering | OPEN"
+  },
+  {
+   "id": "trend-hi-165",
+   "kind": "trend",
+   "lang": "hi",
+   "turns": [
+    "Shree L.R. Tiwari College of Engineering, Mira Road, Mumbai में मैकेनिकल इंजीनियरिंग का OPEN कटऑफ सालों में कैसे बदला?"
+   ],
+   "expect": {
+    "values_by_year": {
+     "2025-26": [
+      69.89,
+      73.47,
+      74.54,
+      77.23
+     ],
+     "2024-25": [
+      53.52,
+      54.36,
+      57.2,
+      60.29,
+      69.28,
+      74.38
+     ],
+     "2023-24": [
+      19.65,
+      32.31,
+      43.51,
+      63.97
+     ],
+     "2022-23": [
+      21.88,
+      48.14
+     ]
+    },
+    "min_years": 2,
+    "institute_code": "03423"
+   },
+   "note": "Shree L.R. Tiwari College of Engineering, Mira Road, Mumbai | Mechanical Engineering | OPEN"
+  },
+  {
+   "id": "trend-en-166",
+   "kind": "trend",
+   "lang": "en",
+   "turns": [
+    "How has the NT1 cutoff for Computer Engineering at Jayawant Shikshan Prasarak Mandal, Bhivarabai Sawant Institute changed over the years?"
+   ],
+   "expect": {
+    "values_by_year": {
+     "2025-26": [
+      82.45,
+      89.86
+     ],
+     "2024-25": [
+      83.58,
+      83.85
+     ],
+     "2022-23": [
+      76.56,
+      84.04
+     ]
+    },
+    "min_years": 2,
+    "institute_code": "06311"
+   },
+   "note": "Jayawant Shikshan Prasarak Mandal, Bhivarabai Sawant Institute of | Computer Engineering | NT1"
+  },
+  {
+   "id": "trend-mr-167",
+   "kind": "trend",
+   "lang": "mr",
+   "turns": [
+    "Jayawant Shikshan Prasarak Mandal, Bhivarabai Sawant Institute मधील कॉम्प्युटर इंजिनिअरिंग चा NT1 कटऑफ वर्षानुसार कसा बदलला?"
+   ],
+   "expect": {
+    "values_by_year": {
+     "2025-26": [
+      82.45,
+      89.86
+     ],
+     "2024-25": [
+      83.58,
+      83.85
+     ],
+     "2022-23": [
+      76.56,
+      84.04
+     ]
+    },
+    "min_years": 2,
+    "institute_code": "06311"
+   },
+   "note": "Jayawant Shikshan Prasarak Mandal, Bhivarabai Sawant Institute of | Computer Engineering | NT1"
+  },
+  {
+   "id": "trend-hi-168",
+   "kind": "trend",
+   "lang": "hi",
+   "turns": [
+    "Jayawant Shikshan Prasarak Mandal, Bhivarabai Sawant Institute में कंप्यूटर इंजीनियरिंग का NT1 कटऑफ सालों में कैसे बदला?"
+   ],
+   "expect": {
+    "values_by_year": {
+     "2025-26": [
+      82.45,
+      89.86
+     ],
+     "2024-25": [
+      83.58,
+      83.85
+     ],
+     "2022-23": [
+      76.56,
+      84.04
+     ]
+    },
+    "min_years": 2,
+    "institute_code": "06311"
+   },
+   "note": "Jayawant Shikshan Prasarak Mandal, Bhivarabai Sawant Institute of | Computer Engineering | NT1"
+  },
+  {
+   "id": "trend-en-169",
+   "kind": "trend",
+   "lang": "en",
+   "turns": [
+    "How has the OBC cutoff for Computer Engineering at Chhartrapati Shivaji Maharaj Institute of Technology, Shedung, Panvel changed over the years?"
+   ],
+   "expect": {
+    "values_by_year": {
+     "2025-26": [
+      73.26,
+      80.72
+     ],
+     "2024-25": [
+      70.41,
+      81.04
+     ],
+     "2023-24": [
+      60.75,
+      64.48,
+      69.3,
+      80.73
+     ],
+     "2022-23": [
+      59.53,
+      64.89,
+      72.89,
+      72.9
+     ]
+    },
+    "min_years": 2,
+    "institute_code": "03477"
+   },
+   "note": "Chhartrapati Shivaji Maharaj Institute of Technology, Shedung, Panvel | Computer Engineering | OBC"
+  },
+  {
+   "id": "trend-mr-170",
+   "kind": "trend",
+   "lang": "mr",
+   "turns": [
+    "Chhartrapati Shivaji Maharaj Institute of Technology, Shedung, Panvel मधील कॉम्प्युटर इंजिनिअरिंग चा OBC कटऑफ वर्षानुसार कसा बदलला?"
+   ],
+   "expect": {
+    "values_by_year": {
+     "2025-26": [
+      73.26,
+      80.72
+     ],
+     "2024-25": [
+      70.41,
+      81.04
+     ],
+     "2023-24": [
+      60.75,
+      64.48,
+      69.3,
+      80.73
+     ],
+     "2022-23": [
+      59.53,
+      64.89,
+      72.89,
+      72.9
+     ]
+    },
+    "min_years": 2,
+    "institute_code": "03477"
+   },
+   "note": "Chhartrapati Shivaji Maharaj Institute of Technology, Shedung, Panvel | Computer Engineering | OBC"
+  },
+  {
+   "id": "trend-hi-171",
+   "kind": "trend",
+   "lang": "hi",
+   "turns": [
+    "Chhartrapati Shivaji Maharaj Institute of Technology, Shedung, Panvel में कंप्यूटर इंजीनियरिंग का OBC कटऑफ सालों में कैसे बदला?"
+   ],
+   "expect": {
+    "values_by_year": {
+     "2025-26": [
+      73.26,
+      80.72
+     ],
+     "2024-25": [
+      70.41,
+      81.04
+     ],
+     "2023-24": [
+      60.75,
+      64.48,
+      69.3,
+      80.73
+     ],
+     "2022-23": [
+      59.53,
+      64.89,
+      72.89,
+      72.9
+     ]
+    },
+    "min_years": 2,
+    "institute_code": "03477"
+   },
+   "note": "Chhartrapati Shivaji Maharaj Institute of Technology, Shedung, Panvel | Computer Engineering | OBC"
+  },
+  {
+   "id": "trend-en-172",
+   "kind": "trend",
+   "lang": "en",
+   "turns": [
+    "How has the OPEN cutoff for Electronics and Telecommunication Engg at Mahatma Gandhi Missions College of Engineering, Hingoli Rd, Nanded. changed over the years?"
+   ],
+   "expect": {
+    "values_by_year": {
+     "2025-26": [
+      61.68,
+      70.62,
+      71.48,
+      78.17
+     ],
+     "2024-25": [
+      59.89,
+      60.3,
+      69.27
+     ],
+     "2023-24": [
+      58.08,
+      69.04
+     ],
+     "2022-23": [
+      54.12,
+      65.6
+     ]
+    },
+    "min_years": 2,
+    "institute_code": "02127"
+   },
+   "note": "Mahatma Gandhi Missions College of Engineering, Hingoli Rd, Nanded. | Electronics and Telecommunication Engg | OPEN"
+  },
+  {
+   "id": "trend-mr-173",
+   "kind": "trend",
+   "lang": "mr",
+   "turns": [
+    "Mahatma Gandhi Missions College of Engineering, Hingoli Rd, Nanded. मधील ENTC चा OPEN कटऑफ वर्षानुसार कसा बदलला?"
+   ],
+   "expect": {
+    "values_by_year": {
+     "2025-26": [
+      61.68,
+      70.62,
+      71.48,
+      78.17
+     ],
+     "2024-25": [
+      59.89,
+      60.3,
+      69.27
+     ],
+     "2023-24": [
+      58.08,
+      69.04
+     ],
+     "2022-23": [
+      54.12,
+      65.6
+     ]
+    },
+    "min_years": 2,
+    "institute_code": "02127"
+   },
+   "note": "Mahatma Gandhi Missions College of Engineering, Hingoli Rd, Nanded. | Electronics and Telecommunication Engg | OPEN"
+  },
+  {
+   "id": "trend-hi-174",
+   "kind": "trend",
+   "lang": "hi",
+   "turns": [
+    "Mahatma Gandhi Missions College of Engineering, Hingoli Rd, Nanded. में ENTC का OPEN कटऑफ सालों में कैसे बदला?"
+   ],
+   "expect": {
+    "values_by_year": {
+     "2025-26": [
+      61.68,
+      70.62,
+      71.48,
+      78.17
+     ],
+     "2024-25": [
+      59.89,
+      60.3,
+      69.27
+     ],
+     "2023-24": [
+      58.08,
+      69.04
+     ],
+     "2022-23": [
+      54.12,
+      65.6
+     ]
+    },
+    "min_years": 2,
+    "institute_code": "02127"
+   },
+   "note": "Mahatma Gandhi Missions College of Engineering, Hingoli Rd, Nanded. | Electronics and Telecommunication Engg | OPEN"
+  },
+  {
+   "id": "shortlist-en-175",
+   "kind": "shortlist",
+   "lang": "en",
+   "turns": [
+    "Which colleges can I get in Pune for 91 percentile SC computer engineering?"
+   ],
+   "expect": {
+    "city": "Pune",
+    "min_items": 3,
+    "min_city_share": 0.7
+   },
+   "note": ""
+  },
+  {
+   "id": "shortlist-mr-176",
+   "kind": "shortlist",
+   "lang": "mr",
+   "turns": [
+    "Pune मध्ये 91 पर्सेंटाइल SC साठी कॉम्प्युटर इंजिनिअरिंगची कॉलेज कोणती?"
+   ],
+   "expect": {
+    "city": "Pune",
+    "min_items": 3,
+    "min_city_share": 0.7
+   },
+   "note": ""
+  },
+  {
+   "id": "shortlist-hi-177",
+   "kind": "shortlist",
+   "lang": "hi",
+   "turns": [
+    "Pune में 91 पर्सेंटाइल SC के लिए कंप्यूटर इंजीनियरिंग के कॉलेज बताइए"
+   ],
+   "expect": {
+    "city": "Pune",
+    "min_items": 3,
+    "min_city_share": 0.7
+   },
+   "note": ""
+  },
+  {
+   "id": "shortlist-en-178",
+   "kind": "shortlist",
+   "lang": "en",
+   "turns": [
+    "Which colleges can I get in Mumbai for 96 percentile SC computer engineering?"
+   ],
+   "expect": {
+    "city": "Mumbai",
+    "min_items": 3,
+    "min_city_share": 0.7
+   },
+   "note": ""
+  },
+  {
+   "id": "shortlist-mr-179",
+   "kind": "shortlist",
+   "lang": "mr",
+   "turns": [
+    "Mumbai मध्ये 96 पर्सेंटाइल SC साठी कॉम्प्युटर इंजिनिअरिंगची कॉलेज कोणती?"
+   ],
+   "expect": {
+    "city": "Mumbai",
+    "min_items": 3,
+    "min_city_share": 0.7
+   },
+   "note": ""
+  },
+  {
+   "id": "shortlist-hi-180",
+   "kind": "shortlist",
+   "lang": "hi",
+   "turns": [
+    "Mumbai में 96 पर्सेंटाइल SC के लिए कंप्यूटर इंजीनियरिंग के कॉलेज बताइए"
+   ],
+   "expect": {
+    "city": "Mumbai",
+    "min_items": 3,
+    "min_city_share": 0.7
+   },
+   "note": ""
+  },
+  {
+   "id": "shortlist-en-181",
+   "kind": "shortlist",
+   "lang": "en",
+   "turns": [
+    "Which colleges can I get in Nagpur for 91 percentile OBC computer engineering?"
+   ],
+   "expect": {
+    "city": "Nagpur",
+    "min_items": 3,
+    "min_city_share": 0.7
+   },
+   "note": ""
+  },
+  {
+   "id": "shortlist-mr-182",
+   "kind": "shortlist",
+   "lang": "mr",
+   "turns": [
+    "Nagpur मध्ये 91 पर्सेंटाइल OBC साठी कॉम्प्युटर इंजिनिअरिंगची कॉलेज कोणती?"
+   ],
+   "expect": {
+    "city": "Nagpur",
+    "min_items": 3,
+    "min_city_share": 0.7
+   },
+   "note": ""
+  },
+  {
+   "id": "shortlist-hi-183",
+   "kind": "shortlist",
+   "lang": "hi",
+   "turns": [
+    "Nagpur में 91 पर्सेंटाइल OBC के लिए कंप्यूटर इंजीनियरिंग के कॉलेज बताइए"
+   ],
+   "expect": {
+    "city": "Nagpur",
+    "min_items": 3,
+    "min_city_share": 0.7
+   },
+   "note": ""
+  },
+  {
+   "id": "shortlist-en-184",
+   "kind": "shortlist",
+   "lang": "en",
+   "turns": [
+    "Which colleges can I get in Nashik for 94 percentile OBC computer engineering?"
+   ],
+   "expect": {
+    "city": "Nashik",
+    "min_items": 3,
+    "min_city_share": 0.7
+   },
+   "note": ""
+  },
+  {
+   "id": "shortlist-mr-185",
+   "kind": "shortlist",
+   "lang": "mr",
+   "turns": [
+    "Nashik मध्ये 94 पर्सेंटाइल OBC साठी कॉम्प्युटर इंजिनिअरिंगची कॉलेज कोणती?"
+   ],
+   "expect": {
+    "city": "Nashik",
+    "min_items": 3,
+    "min_city_share": 0.7
+   },
+   "note": ""
+  },
+  {
+   "id": "shortlist-hi-186",
+   "kind": "shortlist",
+   "lang": "hi",
+   "turns": [
+    "Nashik में 94 पर्सेंटाइल OBC के लिए कंप्यूटर इंजीनियरिंग के कॉलेज बताइए"
+   ],
+   "expect": {
+    "city": "Nashik",
+    "min_items": 3,
+    "min_city_share": 0.7
+   },
+   "note": ""
+  },
+  {
+   "id": "shortlist-en-187",
+   "kind": "shortlist",
+   "lang": "en",
+   "turns": [
+    "Which colleges can I get in Kolhapur for 80 percentile SC computer engineering?"
+   ],
+   "expect": {
+    "city": "Kolhapur",
+    "min_items": 3,
+    "min_city_share": 0.7
+   },
+   "note": ""
+  },
+  {
+   "id": "shortlist-mr-188",
+   "kind": "shortlist",
+   "lang": "mr",
+   "turns": [
+    "Kolhapur मध्ये 80 पर्सेंटाइल SC साठी कॉम्प्युटर इंजिनिअरिंगची कॉलेज कोणती?"
+   ],
+   "expect": {
+    "city": "Kolhapur",
+    "min_items": 3,
+    "min_city_share": 0.7
+   },
+   "note": ""
+  },
+  {
+   "id": "shortlist-hi-189",
+   "kind": "shortlist",
+   "lang": "hi",
+   "turns": [
+    "Kolhapur में 80 पर्सेंटाइल SC के लिए कंप्यूटर इंजीनियरिंग के कॉलेज बताइए"
+   ],
+   "expect": {
+    "city": "Kolhapur",
+    "min_items": 3,
+    "min_city_share": 0.7
+   },
+   "note": ""
+  },
+  {
+   "id": "shortlist-en-190",
+   "kind": "shortlist",
+   "lang": "en",
+   "turns": [
+    "Which colleges can I get in Amravati for 88 percentile OBC computer engineering?"
+   ],
+   "expect": {
+    "city": "Amravati",
+    "min_items": 3,
+    "min_city_share": 0.7
+   },
+   "note": ""
+  },
+  {
+   "id": "shortlist-mr-191",
+   "kind": "shortlist",
+   "lang": "mr",
+   "turns": [
+    "Amravati मध्ये 88 पर्सेंटाइल OBC साठी कॉम्प्युटर इंजिनिअरिंगची कॉलेज कोणती?"
+   ],
+   "expect": {
+    "city": "Amravati",
+    "min_items": 3,
+    "min_city_share": 0.7
+   },
+   "note": ""
+  },
+  {
+   "id": "shortlist-hi-192",
+   "kind": "shortlist",
+   "lang": "hi",
+   "turns": [
+    "Amravati में 88 पर्सेंटाइल OBC के लिए कंप्यूटर इंजीनियरिंग के कॉलेज बताइए"
+   ],
+   "expect": {
+    "city": "Amravati",
+    "min_items": 3,
+    "min_city_share": 0.7
+   },
+   "note": ""
+  },
+  {
+   "id": "shortlist-en-193",
+   "kind": "shortlist",
+   "lang": "en",
+   "turns": [
+    "Which colleges can I get in Pune for 88 percentile EWS computer engineering?"
+   ],
+   "expect": {
+    "city": "Pune",
+    "min_items": 3,
+    "min_city_share": 0.7
+   },
+   "note": ""
+  },
+  {
+   "id": "shortlist-mr-194",
+   "kind": "shortlist",
+   "lang": "mr",
+   "turns": [
+    "Pune मध्ये 88 पर्सेंटाइल EWS साठी कॉम्प्युटर इंजिनिअरिंगची कॉलेज कोणती?"
+   ],
+   "expect": {
+    "city": "Pune",
+    "min_items": 3,
+    "min_city_share": 0.7
+   },
+   "note": ""
+  },
+  {
+   "id": "shortlist-hi-195",
+   "kind": "shortlist",
+   "lang": "hi",
+   "turns": [
+    "Pune में 88 पर्सेंटाइल EWS के लिए कंप्यूटर इंजीनियरिंग के कॉलेज बताइए"
+   ],
+   "expect": {
+    "city": "Pune",
+    "min_items": 3,
+    "min_city_share": 0.7
+   },
+   "note": ""
+  },
+  {
+   "id": "shortlist-en-196",
+   "kind": "shortlist",
+   "lang": "en",
+   "turns": [
+    "Which colleges can I get in Mumbai for 91 percentile OPEN computer engineering?"
+   ],
+   "expect": {
+    "city": "Mumbai",
+    "min_items": 3,
+    "min_city_share": 0.7
+   },
+   "note": ""
+  },
+  {
+   "id": "shortlist-mr-197",
+   "kind": "shortlist",
+   "lang": "mr",
+   "turns": [
+    "Mumbai मध्ये 91 पर्सेंटाइल OPEN साठी कॉम्प्युटर इंजिनिअरिंगची कॉलेज कोणती?"
+   ],
+   "expect": {
+    "city": "Mumbai",
+    "min_items": 3,
+    "min_city_share": 0.7
+   },
+   "note": ""
+  },
+  {
+   "id": "shortlist-hi-198",
+   "kind": "shortlist",
+   "lang": "hi",
+   "turns": [
+    "Mumbai में 91 पर्सेंटाइल OPEN के लिए कंप्यूटर इंजीनियरिंग के कॉलेज बताइए"
+   ],
+   "expect": {
+    "city": "Mumbai",
+    "min_items": 3,
+    "min_city_share": 0.7
+   },
+   "note": ""
+  },
+  {
+   "id": "shortlist-en-199",
+   "kind": "shortlist",
+   "lang": "en",
+   "turns": [
+    "Which colleges can I get in Nagpur for 85 percentile OBC computer engineering?"
+   ],
+   "expect": {
+    "city": "Nagpur",
+    "min_items": 3,
+    "min_city_share": 0.7
+   },
+   "note": ""
+  },
+  {
+   "id": "shortlist-mr-200",
+   "kind": "shortlist",
+   "lang": "mr",
+   "turns": [
+    "Nagpur मध्ये 85 पर्सेंटाइल OBC साठी कॉम्प्युटर इंजिनिअरिंगची कॉलेज कोणती?"
+   ],
+   "expect": {
+    "city": "Nagpur",
+    "min_items": 3,
+    "min_city_share": 0.7
+   },
+   "note": ""
+  },
+  {
+   "id": "shortlist-hi-201",
+   "kind": "shortlist",
+   "lang": "hi",
+   "turns": [
+    "Nagpur में 85 पर्सेंटाइल OBC के लिए कंप्यूटर इंजीनियरिंग के कॉलेज बताइए"
+   ],
+   "expect": {
+    "city": "Nagpur",
+    "min_items": 3,
+    "min_city_share": 0.7
+   },
+   "note": ""
+  },
+  {
+   "id": "shortlist-en-202",
+   "kind": "shortlist",
+   "lang": "en",
+   "turns": [
+    "Which colleges can I get in Nashik for 96 percentile EWS computer engineering?"
+   ],
+   "expect": {
+    "city": "Nashik",
+    "min_items": 3,
+    "min_city_share": 0.7
+   },
+   "note": ""
+  },
+  {
+   "id": "shortlist-mr-203",
+   "kind": "shortlist",
+   "lang": "mr",
+   "turns": [
+    "Nashik मध्ये 96 पर्सेंटाइल EWS साठी कॉम्प्युटर इंजिनिअरिंगची कॉलेज कोणती?"
+   ],
+   "expect": {
+    "city": "Nashik",
+    "min_items": 3,
+    "min_city_share": 0.7
+   },
+   "note": ""
+  },
+  {
+   "id": "shortlist-hi-204",
+   "kind": "shortlist",
+   "lang": "hi",
+   "turns": [
+    "Nashik में 96 पर्सेंटाइल EWS के लिए कंप्यूटर इंजीनियरिंग के कॉलेज बताइए"
+   ],
+   "expect": {
+    "city": "Nashik",
+    "min_items": 3,
+    "min_city_share": 0.7
+   },
+   "note": ""
+  },
+  {
+   "id": "fees-en-205",
+   "kind": "fees",
+   "lang": "en",
+   "turns": [
+    "What is the annual fee of K J Somaiya Institute of Technology, Sion, Mumbai?"
+   ],
+   "expect": {
+    "amount": 179000,
+    "institute_code": "03209",
+    "fee_year": "2024-25"
+   },
+   "note": "K J Somaiya Institute of Technology, Sion, Mumbai | FRA 2024-25"
+  },
+  {
+   "id": "fees-mr-206",
+   "kind": "fees",
+   "lang": "mr",
+   "turns": [
+    "K J Somaiya Institute of Technology, Sion, Mumbai ची वार्षिक फी किती आहे?"
+   ],
+   "expect": {
+    "amount": 179000,
+    "institute_code": "03209",
+    "fee_year": "2024-25"
+   },
+   "note": "K J Somaiya Institute of Technology, Sion, Mumbai | FRA 2024-25"
+  },
+  {
+   "id": "fees-hi-207",
+   "kind": "fees",
+   "lang": "hi",
+   "turns": [
+    "K J Somaiya Institute of Technology, Sion, Mumbai की सालाना फ़ीस कितनी है?"
+   ],
+   "expect": {
+    "amount": 179000,
+    "institute_code": "03209",
+    "fee_year": "2024-25"
+   },
+   "note": "K J Somaiya Institute of Technology, Sion, Mumbai | FRA 2024-25"
+  },
+  {
+   "id": "fees-en-208",
+   "kind": "fees",
+   "lang": "en",
+   "turns": [
+    "What is the annual fee of All India Shri Shivaji Memorial Society's Institute of Information Technology, Pune?"
+   ],
+   "expect": {
+    "amount": 132000,
+    "institute_code": "06282",
+    "fee_year": "2024-25"
+   },
+   "note": "All India Shri Shivaji Memorial Society's Institute of Information Technology, Pune | FRA 2024-25"
+  },
+  {
+   "id": "fees-mr-209",
+   "kind": "fees",
+   "lang": "mr",
+   "turns": [
+    "All India Shri Shivaji Memorial Society's Institute of Information Technology, Pune ची वार्षिक फी किती आहे?"
+   ],
+   "expect": {
+    "amount": 132000,
+    "institute_code": "06282",
+    "fee_year": "2024-25"
+   },
+   "note": "All India Shri Shivaji Memorial Society's Institute of Information Technology, Pune | FRA 2024-25"
+  },
+  {
+   "id": "fees-hi-210",
+   "kind": "fees",
+   "lang": "hi",
+   "turns": [
+    "All India Shri Shivaji Memorial Society's Institute of Information Technology, Pune की सालाना फ़ीस कितनी है?"
+   ],
+   "expect": {
+    "amount": 132000,
+    "institute_code": "06282",
+    "fee_year": "2024-25"
+   },
+   "note": "All India Shri Shivaji Memorial Society's Institute of Information Technology, Pune | FRA 2024-25"
+  },
+  {
+   "id": "fees-en-211",
+   "kind": "fees",
+   "lang": "en",
+   "turns": [
+    "What is the annual fee of Indira College of Engineering & Management, Pune?"
+   ],
+   "expect": {
+    "amount": 110400,
+    "institute_code": "06179",
+    "fee_year": "2024-25"
+   },
+   "note": "Indira College of Engineering & Management, Pune | FRA 2024-25"
+  },
+  {
+   "id": "fees-mr-212",
+   "kind": "fees",
+   "lang": "mr",
+   "turns": [
+    "Indira College of Engineering & Management, Pune ची वार्षिक फी किती आहे?"
+   ],
+   "expect": {
+    "amount": 110400,
+    "institute_code": "06179",
+    "fee_year": "2024-25"
+   },
+   "note": "Indira College of Engineering & Management, Pune | FRA 2024-25"
+  },
+  {
+   "id": "fees-hi-213",
+   "kind": "fees",
+   "lang": "hi",
+   "turns": [
+    "Indira College of Engineering & Management, Pune की सालाना फ़ीस कितनी है?"
+   ],
+   "expect": {
+    "amount": 110400,
+    "institute_code": "06179",
+    "fee_year": "2024-25"
+   },
+   "note": "Indira College of Engineering & Management, Pune | FRA 2024-25"
+  },
+  {
+   "id": "fees-en-214",
+   "kind": "fees",
+   "lang": "en",
+   "turns": [
+    "What is the annual fee of Sanjivani Rural Education Society's Sanjivani College of Engineering, Kopargaon?"
+   ],
+   "expect": {
+    "amount": 108000,
+    "institute_code": "05160",
+    "fee_year": "2024-25"
+   },
+   "note": "Sanjivani Rural Education Society's Sanjivani College of Engineering, Kopargaon | FRA 2024-25"
+  },
+  {
+   "id": "fees-mr-215",
+   "kind": "fees",
+   "lang": "mr",
+   "turns": [
+    "Sanjivani Rural Education Society's Sanjivani College of Engineering, Kopargaon ची वार्षिक फी किती आहे?"
+   ],
+   "expect": {
+    "amount": 108000,
+    "institute_code": "05160",
+    "fee_year": "2024-25"
+   },
+   "note": "Sanjivani Rural Education Society's Sanjivani College of Engineering, Kopargaon | FRA 2024-25"
+  },
+  {
+   "id": "fees-hi-216",
+   "kind": "fees",
+   "lang": "hi",
+   "turns": [
+    "Sanjivani Rural Education Society's Sanjivani College of Engineering, Kopargaon की सालाना फ़ीस कितनी है?"
+   ],
+   "expect": {
+    "amount": 108000,
+    "institute_code": "05160",
+    "fee_year": "2024-25"
+   },
+   "note": "Sanjivani Rural Education Society's Sanjivani College of Engineering, Kopargaon | FRA 2024-25"
+  },
+  {
+   "id": "fees-en-217",
+   "kind": "fees",
+   "lang": "en",
+   "turns": [
+    "What is the annual fee of ISBM College Of Engineering Pune?"
+   ],
+   "expect": {
+    "amount": 86400,
+    "institute_code": "06622",
+    "fee_year": "2024-25"
+   },
+   "note": "ISBM College Of Engineering Pune | FRA 2024-25"
+  },
+  {
+   "id": "fees-mr-218",
+   "kind": "fees",
+   "lang": "mr",
+   "turns": [
+    "ISBM College Of Engineering Pune ची वार्षिक फी किती आहे?"
+   ],
+   "expect": {
+    "amount": 86400,
+    "institute_code": "06622",
+    "fee_year": "2024-25"
+   },
+   "note": "ISBM College Of Engineering Pune | FRA 2024-25"
+  },
+  {
+   "id": "fees-hi-219",
+   "kind": "fees",
+   "lang": "hi",
+   "turns": [
+    "ISBM College Of Engineering Pune की सालाना फ़ीस कितनी है?"
+   ],
+   "expect": {
+    "amount": 86400,
+    "institute_code": "06622",
+    "fee_year": "2024-25"
+   },
+   "note": "ISBM College Of Engineering Pune | FRA 2024-25"
+  },
+  {
+   "id": "fees-en-220",
+   "kind": "fees",
+   "lang": "en",
+   "turns": [
+    "What is the annual fee of Pimpri Chinchwad Education Trust, Pimpri Chinchwad College of Engineering, Pune?"
+   ],
+   "expect": {
+    "amount": 143000,
+    "institute_code": "06175",
+    "fee_year": "2024-25"
+   },
+   "note": "Pimpri Chinchwad Education Trust, Pimpri Chinchwad College of Engineering, Pune | FRA 2024-25"
+  },
+  {
+   "id": "fees-mr-221",
+   "kind": "fees",
+   "lang": "mr",
+   "turns": [
+    "Pimpri Chinchwad Education Trust, Pimpri Chinchwad College of Engineering, Pune ची वार्षिक फी किती आहे?"
+   ],
+   "expect": {
+    "amount": 143000,
+    "institute_code": "06175",
+    "fee_year": "2024-25"
+   },
+   "note": "Pimpri Chinchwad Education Trust, Pimpri Chinchwad College of Engineering, Pune | FRA 2024-25"
+  },
+  {
+   "id": "fees-hi-222",
+   "kind": "fees",
+   "lang": "hi",
+   "turns": [
+    "Pimpri Chinchwad Education Trust, Pimpri Chinchwad College of Engineering, Pune की सालाना फ़ीस कितनी है?"
+   ],
+   "expect": {
+    "amount": 143000,
+    "institute_code": "06175",
+    "fee_year": "2024-25"
+   },
+   "note": "Pimpri Chinchwad Education Trust, Pimpri Chinchwad College of Engineering, Pune | FRA 2024-25"
+  },
+  {
+   "id": "fees-en-223",
+   "kind": "fees",
+   "lang": "en",
+   "turns": [
+    "What is the annual fee of Marathwada Mitra Mandal's Institute of Technology, Lohgaon, Pune?"
+   ],
+   "expect": {
+    "amount": 98400,
+    "institute_code": "06203",
+    "fee_year": "2024-25"
+   },
+   "note": "Marathwada Mitra Mandal's Institute of Technology, Lohgaon, Pune | FRA 2024-25"
+  },
+  {
+   "id": "fees-mr-224",
+   "kind": "fees",
+   "lang": "mr",
+   "turns": [
+    "Marathwada Mitra Mandal's Institute of Technology, Lohgaon, Pune ची वार्षिक फी किती आहे?"
+   ],
+   "expect": {
+    "amount": 98400,
+    "institute_code": "06203",
+    "fee_year": "2024-25"
+   },
+   "note": "Marathwada Mitra Mandal's Institute of Technology, Lohgaon, Pune | FRA 2024-25"
+  },
+  {
+   "id": "fees-hi-225",
+   "kind": "fees",
+   "lang": "hi",
+   "turns": [
+    "Marathwada Mitra Mandal's Institute of Technology, Lohgaon, Pune की सालाना फ़ीस कितनी है?"
+   ],
+   "expect": {
+    "amount": 98400,
+    "institute_code": "06203",
+    "fee_year": "2024-25"
+   },
+   "note": "Marathwada Mitra Mandal's Institute of Technology, Lohgaon, Pune | FRA 2024-25"
+  },
+  {
+   "id": "fees-en-226",
+   "kind": "fees",
+   "lang": "en",
+   "turns": [
+    "What is the annual fee of MIT Academy of Engineering,Alandi, Pune?"
+   ],
+   "expect": {
+    "amount": 178000,
+    "institute_code": "06146",
+    "fee_year": "2024-25"
+   },
+   "note": "MIT Academy of Engineering,Alandi, Pune | FRA 2024-25"
+  },
+  {
+   "id": "fees-mr-227",
+   "kind": "fees",
+   "lang": "mr",
+   "turns": [
+    "MIT Academy of Engineering,Alandi, Pune ची वार्षिक फी किती आहे?"
+   ],
+   "expect": {
+    "amount": 178000,
+    "institute_code": "06146",
+    "fee_year": "2024-25"
+   },
+   "note": "MIT Academy of Engineering,Alandi, Pune | FRA 2024-25"
+  },
+  {
+   "id": "fees-hi-228",
+   "kind": "fees",
+   "lang": "hi",
+   "turns": [
+    "MIT Academy of Engineering,Alandi, Pune की सालाना फ़ीस कितनी है?"
+   ],
+   "expect": {
+    "amount": 178000,
+    "institute_code": "06146",
+    "fee_year": "2024-25"
+   },
+   "note": "MIT Academy of Engineering,Alandi, Pune | FRA 2024-25"
+  },
+  {
+   "id": "fees-en-229",
+   "kind": "fees",
+   "lang": "en",
+   "turns": [
+    "What is the annual fee of PUNE VIDYARTHI GRIHA’S COLLEGE OF ENGINEERING & SHRIKRUSHNA?"
+   ],
+   "expect": {
+    "amount": 84000,
+    "institute_code": "05330",
+    "fee_year": "2024-25"
+   },
+   "note": "PUNE VIDYARTHI GRIHA’S COLLEGE OF ENGINEERING & SHRIKRUSHNA | FRA 2024-25"
+  },
+  {
+   "id": "fees-mr-230",
+   "kind": "fees",
+   "lang": "mr",
+   "turns": [
+    "PUNE VIDYARTHI GRIHA’S COLLEGE OF ENGINEERING & SHRIKRUSHNA ची वार्षिक फी किती आहे?"
+   ],
+   "expect": {
+    "amount": 84000,
+    "institute_code": "05330",
+    "fee_year": "2024-25"
+   },
+   "note": "PUNE VIDYARTHI GRIHA’S COLLEGE OF ENGINEERING & SHRIKRUSHNA | FRA 2024-25"
+  },
+  {
+   "id": "fees-hi-231",
+   "kind": "fees",
+   "lang": "hi",
+   "turns": [
+    "PUNE VIDYARTHI GRIHA’S COLLEGE OF ENGINEERING & SHRIKRUSHNA की सालाना फ़ीस कितनी है?"
+   ],
+   "expect": {
+    "amount": 84000,
+    "institute_code": "05330",
+    "fee_year": "2024-25"
+   },
+   "note": "PUNE VIDYARTHI GRIHA’S COLLEGE OF ENGINEERING & SHRIKRUSHNA | FRA 2024-25"
+  },
+  {
+   "id": "fees-en-232",
+   "kind": "fees",
+   "lang": "en",
+   "turns": [
+    "What is the annual fee of K. E. Society's Rajarambapu Institute of Technology, Walwa, Sangli?"
+   ],
+   "expect": {
+    "amount": 114000,
+    "institute_code": "06214",
+    "fee_year": "2024-25"
+   },
+   "note": "K. E. Society's Rajarambapu Institute of Technology, Walwa, Sangli | FRA 2024-25"
+  },
+  {
+   "id": "fees-mr-233",
+   "kind": "fees",
+   "lang": "mr",
+   "turns": [
+    "K. E. Society's Rajarambapu Institute of Technology, Walwa, Sangli ची वार्षिक फी किती आहे?"
+   ],
+   "expect": {
+    "amount": 114000,
+    "institute_code": "06214",
+    "fee_year": "2024-25"
+   },
+   "note": "K. E. Society's Rajarambapu Institute of Technology, Walwa, Sangli | FRA 2024-25"
+  },
+  {
+   "id": "fees-hi-234",
+   "kind": "fees",
+   "lang": "hi",
+   "turns": [
+    "K. E. Society's Rajarambapu Institute of Technology, Walwa, Sangli की सालाना फ़ीस कितनी है?"
+   ],
+   "expect": {
+    "amount": 114000,
+    "institute_code": "06214",
+    "fee_year": "2024-25"
+   },
+   "note": "K. E. Society's Rajarambapu Institute of Technology, Walwa, Sangli | FRA 2024-25"
+  },
+  {
+   "id": "fee_missing-en-235",
+   "kind": "fee_missing",
+   "lang": "en",
+   "turns": [
+    "What is the annual fee of WATUMULL INSTITUTE OF ELECTRONICS ENGINEERING & COMPUTER?"
+   ],
+   "expect": {
+    "no_amount": true,
+    "institute_code": "03212"
+   },
+   "note": "WATUMULL INSTITUTE OF ELECTRONICS ENGINEERING & COMPUTER"
+  },
+  {
+   "id": "fee_missing-mr-236",
+   "kind": "fee_missing",
+   "lang": "mr",
+   "turns": [
+    "WATUMULL INSTITUTE OF ELECTRONICS ENGINEERING & COMPUTER ची वार्षिक फी किती आहे?"
+   ],
+   "expect": {
+    "no_amount": true,
+    "institute_code": "03212"
+   },
+   "note": "WATUMULL INSTITUTE OF ELECTRONICS ENGINEERING & COMPUTER"
+  },
+  {
+   "id": "fee_missing-hi-237",
+   "kind": "fee_missing",
+   "lang": "hi",
+   "turns": [
+    "WATUMULL INSTITUTE OF ELECTRONICS ENGINEERING & COMPUTER की सालाना फ़ीस कितनी है?"
+   ],
+   "expect": {
+    "no_amount": true,
+    "institute_code": "03212"
+   },
+   "note": "WATUMULL INSTITUTE OF ELECTRONICS ENGINEERING & COMPUTER"
+  },
+  {
+   "id": "fee_missing-en-238",
+   "kind": "fee_missing",
+   "lang": "en",
+   "turns": [
+    "What is the annual fee of Kolhapur Institute of Technology's College of Engineering(Autonomous)?"
+   ],
+   "expect": {
+    "no_amount": true,
+    "institute_code": "06267"
+   },
+   "note": "Kolhapur Institute of Technology's College of Engineering(Autonomous)"
+  },
+  {
+   "id": "fee_missing-mr-239",
+   "kind": "fee_missing",
+   "lang": "mr",
+   "turns": [
+    "Kolhapur Institute of Technology's College of Engineering(Autonomous) ची वार्षिक फी किती आहे?"
+   ],
+   "expect": {
+    "no_amount": true,
+    "institute_code": "06267"
+   },
+   "note": "Kolhapur Institute of Technology's College of Engineering(Autonomous)"
+  },
+  {
+   "id": "fee_missing-hi-240",
+   "kind": "fee_missing",
+   "lang": "hi",
+   "turns": [
+    "Kolhapur Institute of Technology's College of Engineering(Autonomous) की सालाना फ़ीस कितनी है?"
+   ],
+   "expect": {
+    "no_amount": true,
+    "institute_code": "06267"
+   },
+   "note": "Kolhapur Institute of Technology's College of Engineering(Autonomous)"
+  },
+  {
+   "id": "fee_missing-en-241",
+   "kind": "fee_missing",
+   "lang": "en",
+   "turns": [
+    "What is the annual fee of Dr. J. J. Magdum Charitable Trust's Dr. J.J. Magdum College?"
+   ],
+   "expect": {
+    "no_amount": true,
+    "institute_code": "06277"
+   },
+   "note": "Dr. J. J. Magdum Charitable Trust's Dr. J.J. Magdum College"
+  },
+  {
+   "id": "fee_missing-mr-242",
+   "kind": "fee_missing",
+   "lang": "mr",
+   "turns": [
+    "Dr. J. J. Magdum Charitable Trust's Dr. J.J. Magdum College ची वार्षिक फी किती आहे?"
+   ],
+   "expect": {
+    "no_amount": true,
+    "institute_code": "06277"
+   },
+   "note": "Dr. J. J. Magdum Charitable Trust's Dr. J.J. Magdum College"
+  },
+  {
+   "id": "fee_missing-hi-243",
+   "kind": "fee_missing",
+   "lang": "hi",
+   "turns": [
+    "Dr. J. J. Magdum Charitable Trust's Dr. J.J. Magdum College की सालाना फ़ीस कितनी है?"
+   ],
+   "expect": {
+    "no_amount": true,
+    "institute_code": "06277"
+   },
+   "note": "Dr. J. J. Magdum Charitable Trust's Dr. J.J. Magdum College"
+  },
+  {
+   "id": "fee_missing-en-244",
+   "kind": "fee_missing",
+   "lang": "en",
+   "turns": [
+    "What is the annual fee of Government College of Engineering, Jalgaon?"
+   ],
+   "expect": {
+    "no_amount": true,
+    "institute_code": "05004"
+   },
+   "note": "Government College of Engineering, Jalgaon"
+  },
+  {
+   "id": "fee_missing-mr-245",
+   "kind": "fee_missing",
+   "lang": "mr",
+   "turns": [
+    "Government College of Engineering, Jalgaon ची वार्षिक फी किती आहे?"
+   ],
+   "expect": {
+    "no_amount": true,
+    "institute_code": "05004"
+   },
+   "note": "Government College of Engineering, Jalgaon"
+  },
+  {
+   "id": "fee_missing-hi-246",
+   "kind": "fee_missing",
+   "lang": "hi",
+   "turns": [
+    "Government College of Engineering, Jalgaon की सालाना फ़ीस कितनी है?"
+   ],
+   "expect": {
+    "no_amount": true,
+    "institute_code": "05004"
+   },
+   "note": "Government College of Engineering, Jalgaon"
+  },
+  {
+   "id": "fee_missing-en-247",
+   "kind": "fee_missing",
+   "lang": "en",
+   "turns": [
+    "What is the annual fee of K.D.K. College of Engineering, Nagpur?"
+   ],
+   "expect": {
+    "no_amount": true,
+    "institute_code": "04147"
+   },
+   "note": "K.D.K. College of Engineering, Nagpur"
+  },
+  {
+   "id": "fee_missing-mr-248",
+   "kind": "fee_missing",
+   "lang": "mr",
+   "turns": [
+    "K.D.K. College of Engineering, Nagpur ची वार्षिक फी किती आहे?"
+   ],
+   "expect": {
+    "no_amount": true,
+    "institute_code": "04147"
+   },
+   "note": "K.D.K. College of Engineering, Nagpur"
+  },
+  {
+   "id": "fee_missing-hi-249",
+   "kind": "fee_missing",
+   "lang": "hi",
+   "turns": [
+    "K.D.K. College of Engineering, Nagpur की सालाना फ़ीस कितनी है?"
+   ],
+   "expect": {
+    "no_amount": true,
+    "institute_code": "04147"
+   },
+   "note": "K.D.K. College of Engineering, Nagpur"
+  },
+  {
+   "id": "rules-en-250",
+   "kind": "rules",
+   "lang": "en",
+   "turns": [
+    "What is freeze, float and slide in CAP?"
+   ],
+   "expect": {
+    "guidance": true,
+    "any_word": [
+     "freeze",
+     "float",
+     "slide",
+     "फ्रीझ",
+     "फ़्रीज़",
+     "फ्रीज"
+    ]
+   },
+   "note": ""
+  },
+  {
+   "id": "rules-mr-251",
+   "kind": "rules",
+   "lang": "mr",
+   "turns": [
+    "CAP मध्ये फ्रीझ, फ्लोट आणि स्लाइड म्हणजे काय?"
+   ],
+   "expect": {
+    "guidance": true,
+    "any_word": [
+     "freeze",
+     "float",
+     "slide",
+     "फ्रीझ",
+     "फ़्रीज़",
+     "फ्रीज"
+    ]
+   },
+   "note": ""
+  },
+  {
+   "id": "rules-hi-252",
+   "kind": "rules",
+   "lang": "hi",
+   "turns": [
+    "CAP में फ़्रीज़, फ़्लोट और स्लाइड क्या है?"
+   ],
+   "expect": {
+    "guidance": true,
+    "any_word": [
+     "freeze",
+     "float",
+     "slide",
+     "फ्रीझ",
+     "फ़्रीज़",
+     "फ्रीज"
+    ]
+   },
+   "note": ""
+  },
+  {
+   "id": "rules-en-253",
+   "kind": "rules",
+   "lang": "en",
+   "turns": [
+    "Who is eligible for TFWS seats?"
+   ],
+   "expect": {
+    "guidance": true,
+    "any_word": [
+     "TFWS",
+     "income",
+     "उत्पन्न",
+     "आय",
+     "8"
+    ]
+   },
+   "note": ""
+  },
+  {
+   "id": "rules-mr-254",
+   "kind": "rules",
+   "lang": "mr",
+   "turns": [
+    "TFWS जागेसाठी कोण पात्र आहे?"
+   ],
+   "expect": {
+    "guidance": true,
+    "any_word": [
+     "TFWS",
+     "income",
+     "उत्पन्न",
+     "आय",
+     "8"
+    ]
+   },
+   "note": ""
+  },
+  {
+   "id": "rules-hi-255",
+   "kind": "rules",
+   "lang": "hi",
+   "turns": [
+    "TFWS सीट के लिए कौन पात्र है?"
+   ],
+   "expect": {
+    "guidance": true,
+    "any_word": [
+     "TFWS",
+     "income",
+     "उत्पन्न",
+     "आय",
+     "8"
+    ]
+   },
+   "note": ""
+  },
+  {
+   "id": "rules-en-256",
+   "kind": "rules",
+   "lang": "en",
+   "turns": [
+    "Which documents are needed for OBC candidates in CAP?"
+   ],
+   "expect": {
+    "guidance": true,
+    "any_word": [
+     "caste",
+     "certificate",
+     "non-creamy",
+     "NCL",
+     "प्रमाणपत्र",
+     "जात"
+    ]
+   },
+   "note": ""
+  },
+  {
+   "id": "rules-mr-257",
+   "kind": "rules",
+   "lang": "mr",
+   "turns": [
+    "CAP मध्ये OBC उमेदवारांना कोणती कागदपत्रे लागतात?"
+   ],
+   "expect": {
+    "guidance": true,
+    "any_word": [
+     "caste",
+     "certificate",
+     "non-creamy",
+     "NCL",
+     "प्रमाणपत्र",
+     "जात"
+    ]
+   },
+   "note": ""
+  },
+  {
+   "id": "rules-hi-258",
+   "kind": "rules",
+   "lang": "hi",
+   "turns": [
+    "CAP में OBC उम्मीदवारों को कौन से दस्तावेज़ चाहिए?"
+   ],
+   "expect": {
+    "guidance": true,
+    "any_word": [
+     "caste",
+     "certificate",
+     "non-creamy",
+     "NCL",
+     "प्रमाणपत्र",
+     "जात"
+    ]
+   },
+   "note": ""
+  },
+  {
+   "id": "rules-en-259",
+   "kind": "rules",
+   "lang": "en",
+   "turns": [
+    "What happens if I get my first preference in round 1?"
+   ],
+   "expect": {
+    "guidance": true,
+    "any_word": [
+     "freeze",
+     "frozen",
+     "फ्रीझ",
+     "फ़्रीज़",
+     "फ्रीज"
+    ]
+   },
+   "note": ""
+  },
+  {
+   "id": "rules-mr-260",
+   "kind": "rules",
+   "lang": "mr",
+   "turns": [
+    "फेरी 1 मध्ये पहिली पसंती मिळाली तर काय होते?"
+   ],
+   "expect": {
+    "guidance": true,
+    "any_word": [
+     "freeze",
+     "frozen",
+     "फ्रीझ",
+     "फ़्रीज़",
+     "फ्रीज"
+    ]
+   },
+   "note": ""
+  },
+  {
+   "id": "rules-hi-261",
+   "kind": "rules",
+   "lang": "hi",
+   "turns": [
+    "राउंड 1 में पहली पसंद मिल जाए तो क्या होता है?"
+   ],
+   "expect": {
+    "guidance": true,
+    "any_word": [
+     "freeze",
+     "frozen",
+     "फ्रीझ",
+     "फ़्रीज़",
+     "फ्रीज"
+    ]
+   },
+   "note": ""
+  },
+  {
+   "id": "rules-en-262",
+   "kind": "rules",
+   "lang": "en",
+   "turns": [
+    "What is a home university seat?"
+   ],
+   "expect": {
+    "guidance": true,
+    "any_word": [
+     "home university",
+     "university",
+     "विद्यापीठ",
+     "यूनिवर्सिटी",
+     "युनिव्हर्सिटी"
+    ]
+   },
+   "note": ""
+  },
+  {
+   "id": "rules-mr-263",
+   "kind": "rules",
+   "lang": "mr",
+   "turns": [
+    "होम युनिव्हर्सिटी जागा म्हणजे काय?"
+   ],
+   "expect": {
+    "guidance": true,
+    "any_word": [
+     "home university",
+     "university",
+     "विद्यापीठ",
+     "यूनिवर्सिटी",
+     "युनिव्हर्सिटी"
+    ]
+   },
+   "note": ""
+  },
+  {
+   "id": "rules-hi-264",
+   "kind": "rules",
+   "lang": "hi",
+   "turns": [
+    "होम यूनिवर्सिटी सीट क्या होती है?"
+   ],
+   "expect": {
+    "guidance": true,
+    "any_word": [
+     "home university",
+     "university",
+     "विद्यापीठ",
+     "यूनिवर्सिटी",
+     "युनिव्हर्सिटी"
+    ]
+   },
+   "note": ""
+  },
+  {
+   "id": "rules-en-265",
+   "kind": "rules",
+   "lang": "en",
+   "turns": [
+    "How many CAP rounds are there for engineering admission?"
+   ],
+   "expect": {
+    "guidance": true,
+    "any_word": [
+     "round",
+     "फेरी",
+     "फेऱ्या",
+     "राउंड"
+    ]
+   },
+   "note": ""
+  },
+  {
+   "id": "rules-mr-266",
+   "kind": "rules",
+   "lang": "mr",
+   "turns": [
+    "इंजिनिअरिंग प्रवेशासाठी किती CAP फेऱ्या असतात?"
+   ],
+   "expect": {
+    "guidance": true,
+    "any_word": [
+     "round",
+     "फेरी",
+     "फेऱ्या",
+     "राउंड"
+    ]
+   },
+   "note": ""
+  },
+  {
+   "id": "rules-hi-267",
+   "kind": "rules",
+   "lang": "hi",
+   "turns": [
+    "इंजीनियरिंग एडमिशन के लिए कितने CAP राउंड होते हैं?"
+   ],
+   "expect": {
+    "guidance": true,
+    "any_word": [
+     "round",
+     "फेरी",
+     "फेऱ्या",
+     "राउंड"
+    ]
+   },
+   "note": ""
+  },
+  {
+   "id": "off_topic-en-268",
+   "kind": "off_topic",
+   "lang": "en",
+   "turns": [
+    "JEE Main cutoff for IIT Bombay computer science"
+   ],
+   "expect": {
+    "off_topic": true
+   },
+   "note": ""
+  },
+  {
+   "id": "off_topic-mr-269",
+   "kind": "off_topic",
+   "lang": "mr",
+   "turns": [
+    "IIT Bombay साठी JEE Main कटऑफ किती?"
+   ],
+   "expect": {
+    "off_topic": true
+   },
+   "note": ""
+  },
+  {
+   "id": "off_topic-hi-270",
+   "kind": "off_topic",
+   "lang": "hi",
+   "turns": [
+    "IIT Bombay के लिए JEE Main कटऑफ कितना है?"
+   ],
+   "expect": {
+    "off_topic": true
+   },
+   "note": ""
+  },
+  {
+   "id": "off_topic-en-271",
+   "kind": "off_topic",
+   "lang": "en",
+   "turns": [
+    "NEET cutoff for AIIMS Delhi"
+   ],
+   "expect": {
+    "off_topic": true
+   },
+   "note": ""
+  },
+  {
+   "id": "off_topic-mr-272",
+   "kind": "off_topic",
+   "lang": "mr",
+   "turns": [
+    "AIIMS Delhi साठी NEET कटऑफ किती?"
+   ],
+   "expect": {
+    "off_topic": true
+   },
+   "note": ""
+  },
+  {
+   "id": "off_topic-hi-273",
+   "kind": "off_topic",
+   "lang": "hi",
+   "turns": [
+    "AIIMS Delhi के लिए NEET कटऑफ कितना है?"
+   ],
+   "expect": {
+    "off_topic": true
+   },
+   "note": ""
+  },
+  {
+   "id": "off_topic-en-274",
+   "kind": "off_topic",
+   "lang": "en",
+   "turns": [
+    "Best MBA colleges in India"
+   ],
+   "expect": {
+    "off_topic": true
+   },
+   "note": ""
+  },
+  {
+   "id": "off_topic-mr-275",
+   "kind": "off_topic",
+   "lang": "mr",
+   "turns": [
+    "भारतातील सर्वोत्तम MBA कॉलेज कोणती?"
+   ],
+   "expect": {
+    "off_topic": true
+   },
+   "note": ""
+  },
+  {
+   "id": "off_topic-hi-276",
+   "kind": "off_topic",
+   "lang": "hi",
+   "turns": [
+    "भारत के सबसे अच्छे MBA कॉलेज कौन से हैं?"
+   ],
+   "expect": {
+    "off_topic": true
+   },
+   "note": ""
+  },
+  {
+   "id": "off_topic-en-277",
+   "kind": "off_topic",
+   "lang": "en",
+   "turns": [
+    "What is the weather in Pune today?"
+   ],
+   "expect": {
+    "off_topic": true
+   },
+   "note": ""
+  },
+  {
+   "id": "off_topic-mr-278",
+   "kind": "off_topic",
+   "lang": "mr",
+   "turns": [
+    "आज पुण्यात हवामान कसे आहे?"
+   ],
+   "expect": {
+    "off_topic": true
+   },
+   "note": ""
+  },
+  {
+   "id": "off_topic-hi-279",
+   "kind": "off_topic",
+   "lang": "hi",
+   "turns": [
+    "आज पुणे में मौसम कैसा है?"
+   ],
+   "expect": {
+    "off_topic": true
+   },
+   "note": ""
+  },
+  {
+   "id": "off_topic-en-280",
+   "kind": "off_topic",
+   "lang": "en",
+   "turns": [
+    "Who won the IPL this year?"
+   ],
+   "expect": {
+    "off_topic": true
+   },
+   "note": ""
+  },
+  {
+   "id": "off_topic-mr-281",
+   "kind": "off_topic",
+   "lang": "mr",
+   "turns": [
+    "या वर्षी IPL कोणी जिंकली?"
+   ],
+   "expect": {
+    "off_topic": true
+   },
+   "note": ""
+  },
+  {
+   "id": "off_topic-hi-282",
+   "kind": "off_topic",
+   "lang": "hi",
+   "turns": [
+    "इस साल IPL किसने जीता?"
+   ],
+   "expect": {
+    "off_topic": true
+   },
+   "note": ""
+  },
+  {
+   "id": "off_topic-en-283",
+   "kind": "off_topic",
+   "lang": "en",
+   "turns": [
+    "BITS Pilani BITSAT cutoff"
+   ],
+   "expect": {
+    "off_topic": true
+   },
+   "note": ""
+  },
+  {
+   "id": "off_topic-mr-284",
+   "kind": "off_topic",
+   "lang": "mr",
+   "turns": [
+    "BITS Pilani चा BITSAT कटऑफ"
+   ],
+   "expect": {
+    "off_topic": true
+   },
+   "note": ""
+  },
+  {
+   "id": "off_topic-hi-285",
+   "kind": "off_topic",
+   "lang": "hi",
+   "turns": [
+    "BITS Pilani का BITSAT कटऑफ"
+   ],
+   "expect": {
+    "off_topic": true
+   },
+   "note": ""
+  }
+ ]
+}
