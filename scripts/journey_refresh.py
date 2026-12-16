@@ -23,10 +23,10 @@ ROOT = Path(__file__).resolve().parents[1]
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
-from neev_backend.services.journey.journey_service import JourneyService, is_official_url  # noqa: E402
+from admiro_backend.services.journey.journey_service import JourneyService, is_official_url  # noqa: E402
 
 DEFAULT_URL = "https://cetcell.mahacet.org/"
-USER_AGENT = "NeevAI-JourneyBot/1.0 (+student information service; low frequency; honours robots.txt)"
+USER_AGENT = "Admiro-JourneyBot/1.0 (+student information service; low frequency; honours robots.txt)"
 _ANCHOR = re.compile(r"<a\s[^>]*href=[\"']([^\"']+)[\"'][^>]*>(.*?)</a>", re.I | re.S)
 
 
@@ -82,7 +82,7 @@ def main() -> int:
     ap.add_argument("--url", default=DEFAULT_URL)
     ap.add_argument("--force", action="store_true")
     a = ap.parse_args()
-    from neev_backend.container import container
+    from admiro_backend.container import container
     print(refresh(JourneyService(container.db_manager), a.year, a.url, a.force))
     return 0
 

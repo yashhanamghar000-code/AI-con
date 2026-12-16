@@ -1,12 +1,12 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 """
-Neev (नींव) API Server.
+Admiro API Server.
 
 FastAPI application assembly: configuration, middleware (request IDs, security
 headers, CORS, body limits, rate limiting, API versioning), error envelopes,
 observability (structured logs, Prometheus metrics, optional Sentry), health/
-readiness probes, domain routers and the neev-web SPA.
+readiness probes, domain routers and the admiro-web SPA.
 
 Run locally:   python scripts/api_server.py
 Production:    gunicorn -c gunicorn.conf.py scripts.api_server:app
@@ -23,7 +23,7 @@ from typing import Any, Dict, List, Optional
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
 SCRIPTS_DIR = PROJECT_ROOT / "scripts"
 AGENTS_DIR = SCRIPTS_DIR / "agents"
-FRONTEND_DIR = PROJECT_ROOT / "neev-web" / "dist"
+FRONTEND_DIR = PROJECT_ROOT / "admiro-web" / "dist"
 DB_PATH = PROJECT_ROOT / "ai_con_app.db"
 
 for p in (str(PROJECT_ROOT), str(SCRIPTS_DIR), str(AGENTS_DIR)):
@@ -36,35 +36,35 @@ from fastapi.responses import FileResponse, JSONResponse, PlainTextResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
-from neev_backend.config.settings import settings
-from neev_backend.core.logging_config import configure_logging
+from admiro_backend.config.settings import settings
+from admiro_backend.core.logging_config import configure_logging
 
 configure_logging(settings.LOG_LEVEL, settings.LOG_FORMAT)
-logger = logging.getLogger("neev.api")
+logger = logging.getLogger("admiro.api")
 
-from neev_backend.container import container
-from neev_backend.core import metrics
-from neev_backend.core.errors import install_error_handlers
-from neev_backend.core.exceptions import (
+from admiro_backend.container import container
+from admiro_backend.core import metrics
+from admiro_backend.core.errors import install_error_handlers
+from admiro_backend.core.exceptions import (
     AuthenticationError,
     AuthorizationError,
     ConflictError,
     EntityNotFoundError,
     ValidationError,
 )
-from neev_backend.core.middleware import (
+from admiro_backend.core.middleware import (
     ApiVersionMiddleware,
     BodySizeLimitMiddleware,
     RateLimitMiddleware,
     RequestContextMiddleware,
     SecurityHeadersMiddleware,
 )
-from neev_backend.core.security import GUEST_ID
-from neev_backend.api.schemas.auth_schemas import RegisterRequest, LoginRequest
-from neev_backend.api.schemas.onboarding_schemas import OnboardingSaveRequest
-from neev_backend.api.schemas.stream_schemas import StreamRecommendRequest
-from neev_backend.api.schemas.chat_schemas import ChatRequest
-from neev_backend.api.routes import (
+from admiro_backend.core.security import GUEST_ID
+from admiro_backend.api.schemas.auth_schemas import RegisterRequest, LoginRequest
+from admiro_backend.api.schemas.onboarding_schemas import OnboardingSaveRequest
+from admiro_backend.api.schemas.stream_schemas import StreamRecommendRequest
+from admiro_backend.api.schemas.chat_schemas import ChatRequest
+from admiro_backend.api.routes import (
     admin_router,
     auth_router,
     chat_router,
@@ -77,7 +77,7 @@ from neev_backend.api.routes import (
     admission_router,
     growth_router,
 )
-from neev_backend.api.dependencies import require_subscription
+from admiro_backend.api.dependencies import require_subscription
 
 # Backward-compatible re-exports
 from auth import (  # noqa: E402,F401
@@ -104,7 +104,7 @@ def _init_sentry() -> None:
         sentry_sdk.init(
             dsn=settings.SENTRY_DSN,
             environment=settings.ENVIRONMENT,
-            release=f"neev-api@{settings.APP_VERSION}",
+            release=f"admiro-api@{settings.APP_VERSION}",
             traces_sample_rate=settings.SENTRY_TRACES_SAMPLE_RATE,
             send_default_pii=False,
         )
@@ -121,7 +121,7 @@ _init_sentry()
 # ---------------------------------------------------------------------------
 @asynccontextmanager
 async def lifespan(_app: FastAPI):
-    logger.info("Neev API starting", extra={"environment": settings.ENVIRONMENT, "version": settings.APP_VERSION,
+    logger.info("Admiro API starting", extra={"environment": settings.ENVIRONMENT, "version": settings.APP_VERSION,
                                             "database": "postgresql" if container.db_manager.is_postgres else "sqlite",
                                             "cache": get_cache_service().backend})
     if not settings.is_production:
@@ -139,7 +139,7 @@ async def lifespan(_app: FastAPI):
             try:
                 container.chat_service.warm_up()
                 if settings.WHISPER_PRELOAD:
-                    from neev_backend.services.chat import speech_service
+                    from admiro_backend.services.chat import speech_service
                     speech_service.preload()
             except Exception as e:  # pragma: no cover - warm-up is best-effort
                 logger.warning("Startup warm-up failed: %s", e)
@@ -167,16 +167,16 @@ async def lifespan(_app: FastAPI):
     yield
     if alerts_stop is not None:
         alerts_stop.set()
-    logger.info("Neev API shutting down: draining in-flight chat jobs.")
+    logger.info("Admiro API shutting down: draining in-flight chat jobs.")
     try:
-        from neev_backend.services.chat.chat_service import _CHAT_EXECUTOR
+        from admiro_backend.services.chat.chat_service import _CHAT_EXECUTOR
         _CHAT_EXECUTOR.shutdown(wait=True, cancel_futures=True)
     except Exception as e:  # pragma: no cover
         logger.warning("Executor shutdown error: %s", e)
 
 
 app = FastAPI(
-    title="Neev AI College & Career Foundation API",
+    title="Admiro College & Career Foundation API",
     description="Evidence-grounded education counselling and student onboarding platform.",
     version=settings.APP_VERSION,
     lifespan=lifespan,
@@ -280,7 +280,7 @@ def health():
     return {
         "status": "healthy",
         "service": "AI-CON College Consultant",
-        "brand": "Neev (नींव) Career Foundation",
+        "brand": "Admiro",
         "version": settings.APP_VERSION,
         "environment": settings.ENVIRONMENT,
         "agents_loaded": bool(container.chat_service._orchestrator is not None),
@@ -310,7 +310,7 @@ def prometheus_metrics(authorization: Optional[str] = Header(None)):
         raise HTTPException(status_code=404, detail="Not found")
     if settings.METRICS_TOKEN and authorization != f"Bearer {settings.METRICS_TOKEN}":
         raise HTTPException(status_code=401, detail="Unauthorized")
-    metrics.set_gauge("neev_cache_hit_ratio", get_cache_service().get_stats()["hit_ratio"])
+    metrics.set_gauge("admiro_cache_hit_ratio", get_cache_service().get_stats()["hit_ratio"])
     return PlainTextResponse(metrics.render(), media_type="text/plain; version=0.0.4")
 
 
@@ -462,7 +462,7 @@ agent_manager = AgentManagerFacade(container.chat_service)
 
 
 # ---------------------------------------------------------------------------
-# neev-web SPA (in production, prefer serving dist/ from a CDN — see deploy/)
+# admiro-web SPA (in production, prefer serving dist/ from a CDN — see deploy/)
 # ---------------------------------------------------------------------------
 class ImmutableStaticFiles(StaticFiles):
     """Vite emits content-hashed filenames under /assets, so they can be cached forever."""
@@ -477,7 +477,7 @@ class ImmutableStaticFiles(StaticFiles):
 if FRONTEND_DIR.is_dir():
     assets_dir = FRONTEND_DIR / "assets"
     if assets_dir.is_dir():
-        app.mount("/assets", ImmutableStaticFiles(directory=str(assets_dir)), name="neev_assets")
+        app.mount("/assets", ImmutableStaticFiles(directory=str(assets_dir)), name="admiro_assets")
 
     @app.get("/favicon.svg", include_in_schema=False)
     def serve_favicon():
@@ -500,7 +500,7 @@ def serve_index():
     resp = _spa_index()
     if resp is not None:
         return resp
-    return {"service": "Neev AI College Consultant", "status": "online",
+    return {"service": "Admiro College Consultant", "status": "online",
             "documentation": "/docs" if settings.DOCS_ENABLED else None}
 
 

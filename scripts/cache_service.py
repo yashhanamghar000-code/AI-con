@@ -20,7 +20,7 @@ from typing import Any, Dict, Optional, Tuple
 
 logger = logging.getLogger("aicon.cache_service")
 
-KEY_PREFIX = os.environ.get("CACHE_KEY_PREFIX", "neev:")
+KEY_PREFIX = os.environ.get("CACHE_KEY_PREFIX", "admiro:")
 
 
 class _MemoryCache:

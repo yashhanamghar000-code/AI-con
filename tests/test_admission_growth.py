@@ -17,13 +17,13 @@ for p in (str(ROOT), str(ROOT / "scripts"), str(ROOT / "scripts" / "agents"), st
     if p not in sys.path:
         sys.path.insert(0, p)
 
-from neev_backend.config.settings import settings  # noqa: E402
-from neev_backend.container import container  # noqa: E402
-from neev_backend.services.admission import districts  # noqa: E402
-from neev_backend.services.admission.chance import chance_band, chance_percent  # noqa: E402
-from neev_backend.services.alerts.push_service import PushService  # noqa: E402
-from neev_backend.services.growth.whatsapp_service import WhatsAppService, format_answer  # noqa: E402
-from neev_backend.services.journey.journey_service import JourneyService  # noqa: E402
+from admiro_backend.config.settings import settings  # noqa: E402
+from admiro_backend.container import container  # noqa: E402
+from admiro_backend.services.admission import districts  # noqa: E402
+from admiro_backend.services.admission.chance import chance_band, chance_percent  # noqa: E402
+from admiro_backend.services.alerts.push_service import PushService  # noqa: E402
+from admiro_backend.services.growth.whatsapp_service import WhatsAppService, format_answer  # noqa: E402
+from admiro_backend.services.journey.journey_service import JourneyService  # noqa: E402
 from test_subscription_language_pdf import _Base  # noqa: E402
 
 DB = container.db_manager
@@ -325,7 +325,7 @@ class ReferralTests(_Base):
     def test_both_get_reward_once(self):
         a = self.register("refa")
         s = self.client.get("/api/referrals/me", headers=self.h(a)).json()
-        self.assertTrue(s["code"].startswith("NEEV"))
+        self.assertTrue(s["code"].startswith("ADMIRO"))
         self.assertIn("/signup?ref=", s["link"])
         r = self.client.post("/api/auth/register", json={"name": "Refb", "email": f"refb_{time.time_ns()}@example.com",
                                                           "password": "Passw0rd123", "referral_code": s["code"].lower()})
@@ -342,7 +342,7 @@ class ReferralTests(_Base):
 
     def test_bad_or_self_code_is_ignored(self):
         r = self.client.post("/api/auth/register", json={"name": "Refc", "email": f"refc_{time.time_ns()}@example.com",
-                                                          "password": "Passw0rd123", "referral_code": "NEEVXXXXX"})
+                                                          "password": "Passw0rd123", "referral_code": "ADMIROXXXXX"})
         self.assertEqual(r.status_code, 200)
 
 

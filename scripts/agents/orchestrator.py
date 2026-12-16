@@ -15,10 +15,10 @@ import sys
 from pathlib import Path
 from typing import Any, Callable, Dict, List, Optional, Set, Tuple
 
-_log = logging.getLogger("neev.orchestrator")
+_log = logging.getLogger("admiro.orchestrator")
 
 def _guardrails():
-    """Lazy import: importing ``neev_backend`` pulls in the app container, which needs ``scripts/`` on sys.path.
+    """Lazy import: importing ``admiro_backend`` pulls in the app container, which needs ``scripts/`` on sys.path.
 
     Keeping this out of module import time lets the orchestrator be imported standalone (tests, CLI tools).
     """
@@ -26,7 +26,7 @@ def _guardrails():
     for p in (str(root), str(root / "scripts")):
         if p not in sys.path:
             sys.path.append(p)
-    from neev_backend.services.chat import guardrails
+    from admiro_backend.services.chat import guardrails
     return guardrails
 
 
@@ -36,7 +36,7 @@ def _i18n():
     for p in (str(root), str(root / "scripts")):
         if p not in sys.path:
             sys.path.append(p)
-    from neev_backend.services.chat import i18n
+    from admiro_backend.services.chat import i18n
     return i18n
 
 # Support direct and relative imports
@@ -276,7 +276,7 @@ MAX_CUTOFF_ROWS = 40
 def _rank_cutoff_records(records: List[Dict[str, Any]], student_category: Optional[str]) -> List[Dict[str, Any]]:
     """Student's category (general seat) first, then other general seats, then special quotas; newest year first."""
     try:
-        from neev_backend.services.chat.i18n_answers import _CAT_CODE, _category_base
+        from admiro_backend.services.chat.i18n_answers import _CAT_CODE, _category_base
     except Exception:  # pragma: no cover - standalone use of the agents package
         return records
     mine = _category_base(student_category)

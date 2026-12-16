@@ -10,12 +10,12 @@ import unittest
 sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "..")))
 
 from scripts.api_server import app
-from neev_backend.api.routes.college_routes import search_colleges as route_search_colleges, compare_colleges, get_college_details
-from neev_backend.api.routes.onboarding_routes import get_student_profile
-from neev_backend.api.routes.chat_routes import send_chat_message
-from neev_backend.api.schemas.chat_schemas import ChatRequest
-from neev_backend.container import container
-from neev_backend.core.security import Principal
+from admiro_backend.api.routes.college_routes import search_colleges as route_search_colleges, compare_colleges, get_college_details
+from admiro_backend.api.routes.onboarding_routes import get_student_profile
+from admiro_backend.api.routes.chat_routes import send_chat_message
+from admiro_backend.api.schemas.chat_schemas import ChatRequest
+from admiro_backend.container import container
+from admiro_backend.core.security import Principal
 
 
 class TestUISeparationAndChatFormat(unittest.TestCase):

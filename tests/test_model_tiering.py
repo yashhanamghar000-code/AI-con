@@ -48,7 +48,7 @@ class DotenvLoader(unittest.TestCase):
     def test_inline_comments_stripped_and_quotes_kept(self):
         import os
         import tempfile
-        from neev_backend.config.settings import _load_dotenv
+        from admiro_backend.config.settings import _load_dotenv
         with tempfile.TemporaryDirectory() as d:
             f = Path(d) / ".env"
             f.write_text('ZZ_A=development          # note\nZZ_B=\nZZ_C=   # only comment\nZZ_D="a # b"\nZZ_E=x#y\n', encoding="utf-8")

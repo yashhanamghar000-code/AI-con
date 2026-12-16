@@ -9,8 +9,8 @@ for p in (ROOT, ROOT / "scripts"):
     if str(p) not in sys.path:
         sys.path.insert(0, str(p))
 
-from neev_backend.container import container  # noqa: E402
-from neev_backend.services.profile.profile_service import (  # noqa: E402
+from admiro_backend.container import container  # noqa: E402
+from admiro_backend.services.profile.profile_service import (  # noqa: E402
     ProfileUpdateError, apply_update, extract_update, missing_fields)
 
 

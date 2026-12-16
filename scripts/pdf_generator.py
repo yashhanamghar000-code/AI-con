@@ -10,7 +10,7 @@ Generates a shareable PDF admission report containing:
   - How to order the CAP option form, and statutory notes
 
 Marathi / Hindi text needs the bundled Noto fonts + HarfBuzz shaping (see
-neev_backend/services/reports/pdf_fonts.py); without them the report falls back to English.
+admiro_backend/services/reports/pdf_fonts.py); without them the report falls back to English.
 """
 from __future__ import annotations
 
@@ -33,7 +33,7 @@ from reportlab.platypus import (
 )
 
 try:
-    from neev_backend.services.reports.pdf_fonts import can_render_devanagari, mix, register
+    from admiro_backend.services.reports.pdf_fonts import can_render_devanagari, mix, register
 except Exception:  # pragma: no cover - standalone use without the backend package
     def register():
         return {"base": "Helvetica", "bold": "Helvetica-Bold", "deva": None, "deva_bold": None, "shaping": 0}
@@ -46,8 +46,8 @@ except Exception:  # pragma: no cover - standalone use without the backend packa
 
 
 LABELS: Dict[str, Dict[str, str]] = {
-    "title": {"en": "Neev AI — College Shortlist Report", "mr": "नीव AI — कॉलेज यादी अहवाल",
-              "hi": "नींव AI — कॉलेज सूची रिपोर्ट"},
+    "title": {"en": "Admiro — College Shortlist Report", "mr": "Admiro — कॉलेज यादी अहवाल",
+              "hi": "Admiro — कॉलेज सूची रिपोर्ट"},
     "subtitle": {"en": "Based on official MHT-CET CAP cutoffs · DTE Maharashtra",
                  "mr": "अधिकृत एमएचटी-सीईटी कॅप कटऑफवर आधारित · डीटीई महाराष्ट्र",
                  "hi": "आधिकारिक एमएचटी-सीईटी कैप कटऑफ पर आधारित · डीटीई महाराष्ट्र"},
@@ -159,7 +159,7 @@ def generate_college_list_pdf(
 
     buffer = io.BytesIO()
     doc = SimpleDocTemplate(buffer, pagesize=A4, rightMargin=28, leftMargin=28, topMargin=28, bottomMargin=28,
-                            title=_L("title", lang), author="Neev AI")
+                            title=_L("title", lang), author="Admiro")
     styles = getSampleStyleSheet()
 
     def style(name, **kw):

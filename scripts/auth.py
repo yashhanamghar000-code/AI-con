@@ -3,19 +3,19 @@
 Legacy authentication helpers (backward-compatible shim).
 
 Everything delegates to the production implementations in
-``neev_backend.services.auth`` so there is exactly one signing secret
+``admiro_backend.services.auth`` so there is exactly one signing secret
 (``settings.JWT_SECRET``, injected via env) and one password hashing scheme
-(salted PBKDF2-SHA256). New code should use ``neev_backend`` directly.
+(salted PBKDF2-SHA256). New code should use ``admiro_backend`` directly.
 """
 
 from typing import Any, Dict, Optional
 
 from fastapi import HTTPException, status
 
-from neev_backend.config.settings import settings
-from neev_backend.core.exceptions import AuthenticationError
-from neev_backend.services.auth.hasher import Pbkdf2PasswordHasher
-from neev_backend.services.auth.token_service import JwtTokenProvider
+from admiro_backend.config.settings import settings
+from admiro_backend.core.exceptions import AuthenticationError
+from admiro_backend.services.auth.hasher import Pbkdf2PasswordHasher
+from admiro_backend.services.auth.token_service import JwtTokenProvider
 
 JWT_SECRET = settings.JWT_SECRET
 JWT_ALGORITHM = settings.JWT_ALGORITHM

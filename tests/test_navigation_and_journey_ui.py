@@ -3,7 +3,7 @@ import re
 import unittest
 from pathlib import Path
 
-WEB = Path(__file__).resolve().parents[1] / "neev-web" / "src"
+WEB = Path(__file__).resolve().parents[1] / "admiro-web" / "src"
 
 
 def read(rel: str) -> str:
@@ -26,7 +26,7 @@ class Navigation(unittest.TestCase):
         self.assertIn("homeRoute", logo)
         self.assertIn("<Link", logo)               # client-side navigation, no full reload
         self.assertNotIn("<a href", logo)
-        self.assertIn('aria-label="Neev AI home"', logo)
+        self.assertIn('aria-label="Admiro home"', logo)
         self.assertIn("focus-visible", logo)
 
     def test_app_header_uses_default_logo_target(self):

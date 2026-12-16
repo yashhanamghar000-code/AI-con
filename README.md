@@ -1,15 +1,15 @@
-# Neev (नींव) — AI College & Career Guide for Maharashtra Engineering Admissions
+# Admiro — AI College & Career Guide for Maharashtra Engineering Admissions
 
-Neev helps students and parents through MHT-CET / CAP engineering admissions. It answers questions from
+Admiro helps students and parents through MHT-CET / CAP engineering admissions. It answers questions from
 **official CAP cutoff records and FRA/NIRF data**. It does not invent numbers and never promises admission.
 
 The project has three parts:
 
 | Part | Folder | Tech |
 |---|---|---|
-| Backend API + AI chatbot | `scripts/`, `neev_backend/` | Python 3.11, FastAPI, ChromaDB, scikit-learn, optional local LLM (Ollama) |
-| Website | `neev-web/` | React + Vite + Tailwind (served by the API in production) |
-| Mobile app | `neev-app/` | Expo / React Native (Android, iOS, web) |
+| Backend API + AI chatbot | `scripts/`, `admiro_backend/` | Python 3.11, FastAPI, ChromaDB, scikit-learn, optional local LLM (Ollama) |
+| Website | `admiro-web/` | React + Vite + Tailwind (served by the API in production) |
+| Mobile app | `admiro-app/` | Expo / React Native (Android, iOS, web) |
 
 For deploying it publicly, see **[DEPLOYMENT.md](DEPLOYMENT.md)**.
 
@@ -37,7 +37,7 @@ For deploying it publicly, see **[DEPLOYMENT.md](DEPLOYMENT.md)**.
   export all my data (`GET /api/auth/me/export`) and delete my account (`DELETE /api/auth/me`). Guests can use
   the chat without an account, and nothing a guest types is stored against them.
 
-### Chatbot safety guardrails (`neev_backend/services/chat/guardrails.py`)
+### Chatbot safety guardrails (`admiro_backend/services/chat/guardrails.py`)
 - **Input:** blocks prompt-injection and jailbreak attempts, and refuses malpractice (fake certificates, bribery,
   paper leaks, proxy candidates). Redirects off-topic requests and abuse. Masks Aadhaar, PAN, phone, email, card,
   bank and password details before anything is stored, logged or sent to the AI.
@@ -77,15 +77,15 @@ without a `JWT_SECRET`.
 
 ### 2. Website (port 5173)
 ```bash
-cd neev-web
+cd admiro-web
 npm install
 npm run dev                     # http://localhost:5173 (forwards /api to localhost:8000)
 ```
-Production build: `npm run build`. The API then serves `neev-web/dist` at `http://localhost:8000`.
+Production build: `npm run build`. The API then serves `admiro-web/dist` at `http://localhost:8000`.
 
 ### 3. Mobile app (Expo)
 ```bash
-cd neev-app
+cd admiro-app
 npm install
 npx expo start                  # scan the QR code with Expo Go, or press w for the web version
 ```
@@ -102,7 +102,7 @@ docker compose --profile edge up --build  # also Nginx on :80
 ### Tests
 ```bash
 python -m unittest discover -s tests -p "test_*.py"     # backend (set ENVIRONMENT=test)
-cd neev-web && npm run build                            # web typecheck + build
+cd admiro-web && npm run build                            # web typecheck + build
 ```
 
 ---
@@ -159,8 +159,8 @@ All admin actions are recorded in the `audit_events` table.
 scripts/api_server.py        FastAPI app entry point (production: gunicorn scripts.api_server:app)
 scripts/agents/              Chat pipeline: orchestrator, cutoff agent, college info (vector) agent, resolver
 scripts/*.py                 Recommendation, ROI, popularity, forecasting, PDF, DB, cache, data/ML tooling
-neev_backend/                Config, security, middleware, API routes, services (auth, chat + guardrails, journey…)
-neev-web/                    Website        neev-app/   Mobile app
+admiro_backend/                Config, security, middleware, API routes, services (auth, chat + guardrails, journey…)
+admiro-web/                    Website        admiro-app/   Mobile app
 cutoffs/  data/  vector_index/  model_artifacts/   Data, search index and ML models used at runtime
 training_data/               Datasets used by scripts/train_model.py and scripts/train_v2_model.py (retraining only)
 deploy/                      Nginx and Kubernetes configs     tests/   Automated tests

@@ -1,14 +1,14 @@
 # syntax=docker/dockerfile:1.7
-# Neev / AI-CON — production image
-#   docker build -t neev-api .
-#   docker run --env-file .env -p 8000:8000 neev-api
+# Admiro / AI-CON — production image
+#   docker build -t admiro-api .
+#   docker run --env-file .env -p 8000:8000 admiro-api
 
-# ---- Stage 1: build the neev-web SPA ----------------------------------------
+# ---- Stage 1: build the admiro-web SPA ----------------------------------------
 FROM node:20.18-alpine AS frontend-builder
-WORKDIR /app/neev-web
-COPY neev-web/package*.json ./
+WORKDIR /app/admiro-web
+COPY admiro-web/package*.json ./
 RUN npm ci --no-audit --no-fund
-COPY neev-web/ ./
+COPY admiro-web/ ./
 RUN npm run build
 
 # ---- Stage 2: Python runtime -----------------------------------------------
@@ -38,20 +38,20 @@ COPY requirements.txt requirements-prod.txt ./
 RUN pip install -c constraints.txt -r requirements.txt -r requirements-prod.txt
 
 # Unprivileged runtime user
-RUN groupadd --system --gid 10001 neev && useradd --system --uid 10001 --gid neev --home /app neev
+RUN groupadd --system --gid 10001 admiro && useradd --system --uid 10001 --gid admiro --home /app admiro
 
-COPY --chown=neev:neev scripts/ ./scripts/
-COPY --chown=neev:neev neev_backend/ ./neev_backend/
-COPY --chown=neev:neev model_artifacts/ ./model_artifacts/
-COPY --chown=neev:neev cutoffs/ ./cutoffs/
-COPY --chown=neev:neev data/ ./data/
-COPY --chown=neev:neev vector_index/ ./vector_index/
-COPY --chown=neev:neev gunicorn.conf.py ./
-COPY --from=frontend-builder --chown=neev:neev /app/neev-web/dist ./neev-web/dist
+COPY --chown=admiro:admiro scripts/ ./scripts/
+COPY --chown=admiro:admiro admiro_backend/ ./admiro_backend/
+COPY --chown=admiro:admiro model_artifacts/ ./model_artifacts/
+COPY --chown=admiro:admiro cutoffs/ ./cutoffs/
+COPY --chown=admiro:admiro data/ ./data/
+COPY --chown=admiro:admiro vector_index/ ./vector_index/
+COPY --chown=admiro:admiro gunicorn.conf.py ./
+COPY --from=frontend-builder --chown=admiro:admiro /app/admiro-web/dist ./admiro-web/dist
 
 # Pre-download the embedding model at build time (no network needed at runtime).
 RUN python -c "from sentence_transformers import SentenceTransformer; SentenceTransformer('sentence-transformers/all-MiniLM-L6-v2')" \
-    && chown -R neev:neev /app/.cache
+    && chown -R admiro:admiro /app/.cache
 
 # Speech-to-text model for voice questions (en/mr/hi). Override with --build-arg WHISPER_MODEL=base|medium,
 # or WHISPER_MODEL=none to skip (voice then falls back to on-device recognition only).
@@ -59,9 +59,9 @@ ARG WHISPER_MODEL=small
 ENV WHISPER_MODEL=${WHISPER_MODEL}
 RUN if [ "$WHISPER_MODEL" != "none" ]; then \
       python -c "import os; from faster_whisper import WhisperModel; WhisperModel(os.environ['WHISPER_MODEL'], device='cpu', compute_type='int8')"; \
-    fi && chown -R neev:neev /app/.cache
+    fi && chown -R admiro:admiro /app/.cache
 
-USER neev
+USER admiro
 EXPOSE 8000
 
 HEALTHCHECK --interval=30s --timeout=5s --start-period=60s --retries=3 \

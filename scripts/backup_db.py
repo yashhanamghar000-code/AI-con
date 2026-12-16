@@ -5,7 +5,7 @@ Database backup with retention and restore verification.
 
   python scripts/backup_db.py                 # backup to ./backups, keep 14 days
   python scripts/backup_db.py --keep-days 30 --out /mnt/backups
-  python scripts/backup_db.py --verify backups/neev-sqlite-20261209T120000Z.db
+  python scripts/backup_db.py --verify backups/admiro-sqlite-20261209T120000Z.db
 
 * SQLite: uses the online backup API (consistent snapshot while the app runs),
   then runs ``PRAGMA integrity_check`` on the copy.
@@ -46,7 +46,7 @@ def verify_sqlite(path: Path) -> bool:
 
 
 def backup_sqlite(src: Path, out_dir: Path) -> Path:
-    dest = out_dir / f"neev-sqlite-{_stamp()}.db"
+    dest = out_dir / f"admiro-sqlite-{_stamp()}.db"
     src_conn = sqlite3.connect(str(src))
     dst_conn = sqlite3.connect(str(dest))
     try:
@@ -60,7 +60,7 @@ def backup_sqlite(src: Path, out_dir: Path) -> Path:
 
 
 def backup_postgres(url: str, out_dir: Path) -> Path:
-    dest = out_dir / f"neev-pg-{_stamp()}.dump"
+    dest = out_dir / f"admiro-pg-{_stamp()}.dump"
     subprocess.run(["pg_dump", "--format=custom", "--no-owner", f"--file={dest}", url], check=True)
     subprocess.run(["pg_restore", "--list", str(dest)], check=True, stdout=subprocess.DEVNULL)
     print(f"[verify] {dest.name}: archive table of contents readable")
@@ -69,7 +69,7 @@ def backup_postgres(url: str, out_dir: Path) -> Path:
 
 def prune(out_dir: Path, keep_days: int) -> None:
     cutoff = time.time() - keep_days * 86400
-    for f in out_dir.glob("neev-*"):
+    for f in out_dir.glob("admiro-*"):
         if f.stat().st_mtime < cutoff:
             f.unlink()
             print(f"[prune] removed {f.name}")
@@ -80,7 +80,7 @@ def upload_s3(path: Path) -> None:
     if not bucket:
         return
     import boto3  # optional dependency
-    key = f"{os.environ.get('BACKUP_S3_PREFIX', 'neev/db')}/{path.name}"
+    key = f"{os.environ.get('BACKUP_S3_PREFIX', 'admiro/db')}/{path.name}"
     boto3.client("s3").upload_file(str(path), bucket, key, ExtraArgs={"ServerSideEncryption": "AES256"})
     print(f"[upload] s3://{bucket}/{key}")
 

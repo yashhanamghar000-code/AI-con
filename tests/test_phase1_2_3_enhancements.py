@@ -17,7 +17,7 @@ from scripts.cache_service import CacheService
 from scripts.cap_strategy_service import CAPStrategyService
 from scripts.college_comparison_service import CollegeComparisonService
 from scripts.query_intelligence import QueryIntelligenceParser
-try:  # legacy aicon_ui package was removed in 6f675b2 (replaced by neev-web + neev_backend)
+try:  # legacy aicon_ui package was removed in 6f675b2 (replaced by admiro-web + admiro_backend)
     from aicon_ui.app import (
         save_profile,
         get_profile,

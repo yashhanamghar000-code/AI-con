@@ -5,11 +5,11 @@ updates:
     schedule: { interval: weekly }
     open-pull-requests-limit: 5
   - package-ecosystem: npm
-    directory: "/neev-web"
+    directory: "/admiro-web"
     schedule: { interval: weekly }
     open-pull-requests-limit: 5
   - package-ecosystem: npm
-    directory: "/neev-app"
+    directory: "/admiro-app"
     schedule: { interval: weekly }
     open-pull-requests-limit: 5
   - package-ecosystem: docker

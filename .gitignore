@@ -30,11 +30,11 @@ share/python-wheels/
 *.egg
 
 # Mobile & Web Node builds
-neev-app/node_modules/
-neev-app/.expo/
-neev-app/dist/
-neev-web/node_modules/
-neev-web/dist/
+admiro-app/node_modules/
+admiro-app/.expo/
+admiro-app/dist/
+admiro-web/node_modules/
+admiro-web/dist/
 
 # Editor / IDE settings
 .vscode/

@@ -21,10 +21,10 @@ for p in (str(ROOT), str(ROOT / "scripts"), str(ROOT / "scripts" / "agents")):
 from fastapi.testclient import TestClient  # noqa: E402
 
 import scripts.api_server as api  # noqa: E402
-from neev_backend.config.settings import settings  # noqa: E402
-from neev_backend.container import container  # noqa: E402
-from neev_backend.services.chat import guardrails, i18n  # noqa: E402
-from neev_backend.services.subscription.subscription_service import SubscriptionService  # noqa: E402
+from admiro_backend.config.settings import settings  # noqa: E402
+from admiro_backend.container import container  # noqa: E402
+from admiro_backend.services.chat import guardrails, i18n  # noqa: E402
+from admiro_backend.services.subscription.subscription_service import SubscriptionService  # noqa: E402
 
 LOCKED_GET = ["/api/colleges/search?query=coep", "/api/colleges/compare?codes=06006", "/api/colleges/06006",
               "/api/journey/events", "/api/journey/checklist", "/api/chat/documents"]
@@ -485,8 +485,8 @@ class TestForecasterPerformance(unittest.TestCase):
 # ---------------------------------------------------------------------------
 # Frontend contracts (source-level): guards, connectivity and i18n wiring
 # ---------------------------------------------------------------------------
-APP = ROOT / "neev-app"
-WEB = ROOT / "neev-web" / "src"
+APP = ROOT / "admiro-app"
+WEB = ROOT / "admiro-web" / "src"
 
 
 def _src(path: Path) -> str:
@@ -550,7 +550,7 @@ class FrontendContractTests(unittest.TestCase):
             self.assertIn("language: opts.language", src)
             self.assertIn("uploaded_doc_id: opts.uploadedDocId", src)
         self.assertEqual(_src(APP / "lib" / "strings.ts"), _src(WEB / "lib" / "strings.ts"),
-                         "neev-web/src/lib/strings.ts must stay a copy of neev-app/lib/strings.ts")
+                         "admiro-web/src/lib/strings.ts must stay a copy of admiro-app/lib/strings.ts")
         strings = _src(APP / "lib" / "strings.ts")
         for label in ("'EN'", "'मराठी'", "'हिंदी'", "'en-IN'", "'mr-IN'", "'hi-IN'"):
             self.assertIn(label, strings)
@@ -580,7 +580,7 @@ class FrontendContractTests(unittest.TestCase):
         self.assertIn("LanguageSwitcher", landing)
 
     def test_csp_allows_razorpay_checkout(self):
-        from neev_backend.core.middleware import DEFAULT_CSP
+        from admiro_backend.core.middleware import DEFAULT_CSP
         self.assertIn("https://checkout.razorpay.com", DEFAULT_CSP)
         self.assertIn("frame-src https://api.razorpay.com", DEFAULT_CSP)
 

@@ -14,7 +14,7 @@ services:
       dockerfile: Dockerfile
     env_file: .env
     environment:
-      DATABASE_URL: postgresql://neev:${POSTGRES_PASSWORD:-neev_local_only}@postgres:5432/neev
+      DATABASE_URL: postgresql://admiro:${POSTGRES_PASSWORD:-admiro_local_only}@postgres:5432/admiro
       REDIS_URL: redis://redis:6379/0
       # Direct LAN access (API_BIND=0.0.0.0) has no proxy in front, so forwarded headers are not trusted then.
       TRUST_PROXY_HEADERS: "${TRUST_PROXY_HEADERS:-true}"
@@ -38,13 +38,13 @@ services:
   postgres:
     image: postgres:16-alpine
     environment:
-      POSTGRES_DB: neev
-      POSTGRES_USER: neev
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-neev_local_only}
+      POSTGRES_DB: admiro
+      POSTGRES_USER: admiro
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-admiro_local_only}
     volumes:
       - pgdata:/var/lib/postgresql/data
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U neev -d neev"]
+      test: ["CMD-SHELL", "pg_isready -U admiro -d admiro"]
       interval: 5s
       timeout: 3s
       retries: 10

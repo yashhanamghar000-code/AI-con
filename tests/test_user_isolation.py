@@ -22,9 +22,9 @@ for p in (str(ROOT), str(ROOT / "scripts"), str(ROOT / "scripts" / "agents")):
 from fastapi.testclient import TestClient  # noqa: E402
 
 import scripts.api_server as api  # noqa: E402
-from neev_backend.config.settings import settings  # noqa: E402
-from neev_backend.container import container  # noqa: E402
-from neev_backend.services.growth.whatsapp_service import LINK_MAX_FAILURES, WhatsAppService  # noqa: E402
+from admiro_backend.config.settings import settings  # noqa: E402
+from admiro_backend.container import container  # noqa: E402
+from admiro_backend.services.growth.whatsapp_service import LINK_MAX_FAILURES, WhatsAppService  # noqa: E402
 from tests.test_subscription_language_pdf import FAKE_SHORTLIST, SCORECARD  # noqa: E402
 
 DB = container.db_manager

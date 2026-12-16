@@ -1,10 +1,10 @@
 # -*- coding: utf-8 -*-
 """
-Load test for the Neev API (not part of the unit suite).
+Load test for the Admiro API (not part of the unit suite).
 
   pip install locust
   locust -f tests/load/locustfile.py --host http://localhost:8000
-  # headless: locust -f tests/load/locustfile.py --host https://staging.neev.example.in \
+  # headless: locust -f tests/load/locustfile.py --host https://staging.admiro.live \
   #           --users 50 --spawn-rate 5 --run-time 5m --headless --csv load
 
 Run against STAGING with RATE_LIMIT_*_PER_MIN raised (or from an allow-listed IP),

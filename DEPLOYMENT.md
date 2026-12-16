@@ -1,4 +1,7 @@
-# Deploying Neev publicly
+# Deploying Admiro publicly
+
+> **Domain:** `admiro.live` is registered but **not deployed yet**. The commands below use it; point its DNS at your
+> server (or Fly.io / Cloudflare) when you go live.
 
 This guide has three parts: what you need before going live (§1), where each piece can run for free (§2), and
 step-by-step instructions for the two recommended free setups (§3–§4). It ends with how to operate it once it's
@@ -17,8 +20,8 @@ live (§5–§7).
 - [ ] **Leave `ENVIRONMENT=production`.** That's also the default when it isn't set. Never deploy with `development` or
   `test`: those modes turn on demo logins, open API docs, and show password-reset tokens in API responses.
   Note that `docker-compose.yml` reads `.env`, and `.env.example` sets `development`, so change it in your server's `.env`.
-- [ ] **Set the public URLs:** `PUBLIC_APP_URL=https://your-domain`, `CORS_ORIGINS=https://your-domain`,
-  `TRUSTED_HOSTS=your-domain`. Keep `DOCS_ENABLED=false`.
+- [ ] **Set the public URLs:** `PUBLIC_APP_URL=https://admiro.live`, `CORS_ORIGINS=https://admiro.live`,
+  `TRUSTED_HOSTS=admiro.live`. Keep `DOCS_ENABLED=false`.
 - [ ] **Proxy settings.** If Nginx or Cloudflare sits in front of the app, set `TRUST_PROXY_HEADERS=true` and
   `TRUSTED_PROXY_HOPS` = the number of proxies you run (Nginx only = 1; Cloudflare → Nginx = 2).
   **Block port 8000 in the firewall** so the internet can only reach Nginx (80/443). Otherwise users could fake
@@ -30,10 +33,10 @@ live (§5–§7).
 - [ ] **Create your admin.** Register an account, run `python scripts/manage_roles.py promote you@example.com` on the
   server, then log in again (see README → Admin portal).
 - [ ] **Backups.** Schedule `python scripts/backup_db.py` nightly (§6), or turn on your database provider's backups.
-- [ ] **Mobile app:** build it with `EXPO_PUBLIC_API_URL=https://your-domain` (it must be HTTPS).
+- [ ] **Mobile app:** build it with `EXPO_PUBLIC_API_URL=https://admiro.live` (it must be HTTPS).
 - [ ] **Privacy Policy and Terms pages.** These are required under India's DPDP Act because you collect student data.
   They don't exist yet: write them and link them from sign-up and the site footer.
-- [ ] **Smoke test after deploying:** `curl https://your-domain/api/health` and `curl https://your-domain/api/ready`,
+- [ ] **Smoke test after deploying:** `curl https://admiro.live/api/health` and `curl https://admiro.live/api/ready`,
   then register, log in, ask the chatbot something, and download a PDF.
 
 ### Strongly recommended (known open issues from the security review)
@@ -62,17 +65,17 @@ Memory is the main limit. The API loads an embedding model, the search index and
 | **Backend API + website** | **Oracle Cloud "Always Free"** ARM VM (up to 4 cores / 24 GB RAM) | Best fit. Runs the whole Docker stack, including Postgres, Redis and Nginx. Needs a card for verification. Free ARM capacity is sometimes unavailable in a region, so try another region or retry. |
 | | **Hugging Face Spaces** (Docker, free CPU: 2 vCPU / 16 GB RAM) | No server to manage. Sleeps when idle (slow first request after that) and its disk is wiped on restart, so you need an external Postgres + Redis. |
 | | Google Cloud Run (free monthly allowance) | Works, but needs a billing account, and the slow cold starts (model loading) hurt. |
-| **Website only** (if hosted separately) | **Cloudflare Pages** (unlimited bandwidth) | Build `neev-web` with `VITE_API_BASE=https://api.your-domain` and add the Pages URL to `CORS_ORIGINS`. Vercel and Netlify also work (Vercel's free plan is for non-commercial use only). The simplest option is to skip this: the API already serves the website from the same domain. |
+| **Website only** (if hosted separately) | **Cloudflare Pages** (unlimited bandwidth) | Build `admiro-web` with `VITE_API_BASE=https://api.admiro.live` and add the Pages URL to `CORS_ORIGINS`. Vercel and Netlify also work (Vercel's free plan is for non-commercial use only). The simplest option is to skip this: the API already serves the website from the same domain. |
 | **PostgreSQL** | Self-hosted on the Oracle VM (in `docker-compose.yml`) · **Neon** free · **Supabase** free | Use `?sslmode=require` for hosted databases. Supabase pauses inactive free projects. |
 | **Redis** | Self-hosted on the Oracle VM (in compose) · **Upstash** free | Upstash URLs start with `rediss://`. |
 | **Domain + HTTPS + CDN + firewall** | **Cloudflare** free plan (DNS, TLS, caching, DDoS protection, basic rate limiting) | A real domain usually costs about ₹500–1,000 a year. Free alternatives: `*.pages.dev`, `*.hf.space`, or DuckDNS for a VM's IP. |
 | **Email** | **Brevo** (about 300 emails/day free) · **Resend** free | Set `SMTP_HOST`, `SMTP_PORT=587`, `SMTP_USER`, `SMTP_PASSWORD`, `EMAIL_FROM`. |
-| **LLM (optional)** | **Ollama** on the Oracle VM (`ollama pull qwen2.5:7b`, `OLLAMA_URL=http://host:11434`) | A 7B model on CPU is slow and can hit the 60 s chat timeout. Without an LLM the bot still works in evidence-only mode, so leave it off at launch. The model name is fixed to `qwen2.5:7b` in `neev_backend/services/chat/chat_service.py`. |
+| **LLM (optional)** | **Ollama** on the Oracle VM (`ollama pull qwen2.5:7b`, `OLLAMA_URL=http://host:11434`) | A 7B model on CPU is slow and can hit the 60 s chat timeout. Without an LLM the bot still works in evidence-only mode, so leave it off at launch. The model name is fixed to `qwen2.5:7b` in `admiro_backend/services/chat/chat_service.py`. |
 | **Mobile app** | **Expo EAS Build** (free monthly builds) · share the Android APK directly | Play Store costs $25 once; Apple App Store costs $99 a year (no free option). |
 | **CI + container registry** | **GitHub Actions** + **GHCR** | Already set up in `.github/workflows/ci.yml` (tests, build, vulnerability scan, push image on `main`). |
 | **Error tracking** | **Sentry** free developer plan | Set `SENTRY_DSN`. |
 | **Metrics and dashboards** | **Grafana Cloud** free | Scrape `/metrics` using `METRICS_TOKEN`. |
-| **Uptime alerts** | **UptimeRobot** free | Monitor `https://your-domain/api/health` every 5 minutes. |
+| **Uptime alerts** | **UptimeRobot** free | Monitor `https://admiro.live/api/health` every 5 minutes. |
 | **Off-site backups** | **Cloudflare R2** free tier · **Backblaze B2** free 10 GB | `backup_db.py` uploads to S3-compatible storage when `BACKUP_S3_BUCKET` is set. |
 
 ### Recommended free setups
@@ -98,7 +101,7 @@ Memory is the main limit. The API loads an embedding model, the search index and
    ```
 4. **Get the code and configure it:**
    ```bash
-   git clone <your-repo-url> neev && cd neev
+   git clone <your-repo-url> admiro && cd admiro
    cp .env.production.example .env
    nano .env
    ```
@@ -135,7 +138,7 @@ Memory is the main limit. The API loads an embedding model, the search index and
 3. **Push this repo to the Space.** The Space's own README needs this header so Hugging Face routes traffic to port 8000:
    ```yaml
    ---
-   title: Neev
+   title: Admiro
    sdk: docker
    app_port: 8000
    ---
@@ -156,15 +159,15 @@ Memory is the main limit. The API loads an embedding model, the search index and
 ---
 
 ## 5. Kubernetes (when you outgrow one server)
-Manifests are in `deploy/k8s/`. They expect managed Postgres and Redis, with their URLs in the `neev-secrets` Secret.
+Manifests are in `deploy/k8s/`. They expect managed Postgres and Redis, with their URLs in the `admiro-secrets` Secret.
 ```bash
 kubectl apply -f deploy/k8s/00-namespace-config.yaml
-kubectl -n neev create secret generic neev-secrets --from-env-file=.env.production
+kubectl -n admiro create secret generic admiro-secrets --from-env-file=.env.production
 kubectl apply -f deploy/k8s/10-api.yaml -f deploy/k8s/20-ingress.yaml
-kubectl -n neev rollout status deploy/neev-api
+kubectl -n admiro rollout status deploy/admiro-api
 # deploy a new image / roll back
-kubectl -n neev set image deploy/neev-api api=ghcr.io/<owner>/neev-api:<sha>
-kubectl -n neev rollout undo deploy/neev-api
+kubectl -n admiro set image deploy/admiro-api api=ghcr.io/<owner>/admiro-api:<sha>
+kubectl -n admiro rollout undo deploy/admiro-api
 ```
 Rolling updates have zero downtime: `maxUnavailable: 0`, a readiness gate on `/api/ready`, and graceful draining of
 in-flight chats. Database migrations run automatically at startup and only add things (tables, columns), so rolling
@@ -176,26 +179,26 @@ back to the previous image is safe.
 
 **Nightly backup** (cron on the VM):
 ```cron
-0 2 * * * cd /home/ubuntu/neev && docker compose exec -T api python scripts/backup_db.py --keep-days 14 >> backup.log 2>&1
+0 2 * * * cd /home/ubuntu/admiro && docker compose exec -T api python scripts/backup_db.py --keep-days 14 >> backup.log 2>&1
 ```
 For off-site copies, set `BACKUP_S3_BUCKET` and S3-compatible credentials (Cloudflare R2, Backblaze B2).
-Test a restore once a month: `pg_restore --clean --no-owner -d "$DATABASE_URL" neev-pg-<stamp>.dump`.
+Test a restore once a month: `pg_restore --clean --no-owner -d "$DATABASE_URL" admiro-pg-<stamp>.dump`.
 
 **Weekly cleanup of old guest sessions** (Postgres):
 ```cron
-0 3 * * 0 cd /home/ubuntu/neev && docker compose exec -T postgres psql -U neev -d neev -c "DELETE FROM conversation_sessions WHERE session_id LIKE 'anon:%' AND updated_at < NOW() - INTERVAL '7 days';"
+0 3 * * 0 cd /home/ubuntu/admiro && docker compose exec -T postgres psql -U admiro -d admiro -c "DELETE FROM conversation_sessions WHERE session_id LIKE 'anon:%' AND updated_at < NOW() - INTERVAL '7 days';"
 ```
 
 **Health and monitoring**
 | What | Where |
 |---|---|
 | Liveness / readiness | `GET /api/health`, `GET /api/ready` (returns 503 if the database or cache is down) |
-| Metrics | `GET /metrics` with `Authorization: Bearer $METRICS_TOKEN`. Watch `neev_http_requests_total`, `neev_chat_requests_total{status="timeout"}`, `neev_rate_limited_total` and `neev_guardrail_events_total` |
+| Metrics | `GET /metrics` with `Authorization: Bearer $METRICS_TOKEN`. Watch `admiro_http_requests_total`, `admiro_chat_requests_total{status="timeout"}`, `admiro_rate_limited_total` and `admiro_guardrail_events_total` |
 | Logs | `docker compose logs -f api`. Logs are JSON, and every line has a `request_id`, which users also see in error messages |
 | Errors | Sentry (when `SENTRY_DSN` is set) |
 
 Suggested alerts: more than 2 % of responses are 5xx for 10 minutes; chat p95 above 10 s; more than 2 % chat timeouts;
-a spike in `neev_rate_limited_total` (abuse).
+a spike in `admiro_rate_limited_total` (abuse).
 
 ---
 

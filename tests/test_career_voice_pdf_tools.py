@@ -23,14 +23,14 @@ for p in (str(ROOT), str(ROOT / "scripts"), str(ROOT / "scripts" / "agents"), st
 from fastapi.testclient import TestClient  # noqa: E402
 
 import scripts.api_server as api  # noqa: E402
-from neev_backend.config.settings import settings  # noqa: E402
-from neev_backend.core import metrics  # noqa: E402
-from neev_backend.services.career.career_service import CONTENT_DIR, CareerService  # noqa: E402
-from neev_backend.services.chat.chat_service import _is_self_contained  # noqa: E402
-from neev_backend.services.chat.suggestions import build_suggestions  # noqa: E402
-from neev_backend.services.documents import document_checker, ocr  # noqa: E402
-from neev_backend.services.documents.pdf_service import DocumentService, profile_suggestion  # noqa: E402
-from neev_backend.services.reports import pdf_fonts  # noqa: E402
+from admiro_backend.config.settings import settings  # noqa: E402
+from admiro_backend.core import metrics  # noqa: E402
+from admiro_backend.services.career.career_service import CONTENT_DIR, CareerService  # noqa: E402
+from admiro_backend.services.chat.chat_service import _is_self_contained  # noqa: E402
+from admiro_backend.services.chat.suggestions import build_suggestions  # noqa: E402
+from admiro_backend.services.documents import document_checker, ocr  # noqa: E402
+from admiro_backend.services.documents.pdf_service import DocumentService, profile_suggestion  # noqa: E402
+from admiro_backend.services.reports import pdf_fonts  # noqa: E402
 from test_subscription_language_pdf import SCORECARD, _Base, make_pdf  # noqa: E402
 
 APTITUDE = json.loads((CONTENT_DIR / "aptitude_questions.json").read_text(encoding="utf-8"))
@@ -163,7 +163,7 @@ class FastAnswerTests(_Profiled):
         self.assertEqual(self.client.get("/api/admin/performance", headers=self.h(data)).status_code, 403)
 
     def test_warm_up_runs_without_persisting(self):
-        from neev_backend.container import container
+        from admiro_backend.container import container
         steps = container.chat_service.warm_up()
         self.assertIn("total_ms", steps)
 
@@ -182,7 +182,7 @@ class VoiceTests(_Base):
         self.assertEqual(body["reason"], "disabled")
 
     def test_transcription_uses_language_hint_and_prompt(self):
-        from neev_backend.services.chat import speech_service
+        from admiro_backend.services.chat import speech_service
 
         class Seg:
             text = " मला पुण्यातील कॉलेज सांगा "

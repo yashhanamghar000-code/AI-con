@@ -12,7 +12,7 @@ for _p in (str(ROOT), str(ROOT / "scripts"), str(ROOT / "scripts" / "agents")):
     if _p not in sys.path:
         sys.path.insert(0, _p)
 
-from neev_backend.config.settings import Settings  # noqa: E402
+from admiro_backend.config.settings import Settings  # noqa: E402
 
 STRONG = "x" * 40
 
@@ -53,8 +53,8 @@ class EnvironmentFailClosedTests(unittest.TestCase):
 
 class AdminBootstrapTests(unittest.TestCase):
     def test_admin_emails_grants_nothing_but_user_ids_and_db_role_do(self):
-        from neev_backend.config.settings import settings
-        from neev_backend.container import container
+        from admiro_backend.config.settings import settings
+        from admiro_backend.container import container
         auth = container.auth_service
         email = f"boot_{uuid.uuid4().hex[:8]}@example.com"
         with mock.patch.object(settings, "ADMIN_EMAILS", [email]):

@@ -2,8 +2,8 @@
 apiVersion: networking.k8s.io/v1
 kind: Ingress
 metadata:
-  name: neev
-  namespace: neev
+  name: admiro
+  namespace: admiro
   annotations:
     cert-manager.io/cluster-issuer: letsencrypt
     # 11m for PDF/voice uploads; the API itself still caps every other route at MAX_REQUEST_BYTES (1 MB).
@@ -16,13 +16,13 @@ metadata:
 spec:
   ingressClassName: nginx
   tls:
-    - hosts: [neev.example.in]
-      secretName: neev-tls
+    - hosts: [admiro.live]
+      secretName: admiro-tls
   rules:
-    - host: neev.example.in
+    - host: admiro.live
       http:
         paths:
           - path: /
             pathType: Prefix
             backend:
-              service: { name: neev-api, port: { name: http } }
+              service: { name: admiro-api, port: { name: http } }

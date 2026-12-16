@@ -24,9 +24,9 @@ for p in (str(ROOT), str(ROOT / "scripts"), str(ROOT / "scripts" / "agents")):
 from fastapi.testclient import TestClient  # noqa: E402
 
 import scripts.api_server as api  # noqa: E402
-from neev_backend.config.settings import settings  # noqa: E402
-from neev_backend.services.chat import i18n  # noqa: E402
-from neev_backend.services.chat.i18n_answers import LINES  # noqa: E402
+from admiro_backend.config.settings import settings  # noqa: E402
+from admiro_backend.services.chat import i18n  # noqa: E402
+from admiro_backend.services.chat.i18n_answers import LINES  # noqa: E402
 
 # Acronyms, programme names and citation source words that may stay in Latin script.
 ALLOWED = {

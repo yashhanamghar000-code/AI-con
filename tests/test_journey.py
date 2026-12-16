@@ -10,8 +10,8 @@ for p in (ROOT, ROOT / "scripts"):
     if str(p) not in sys.path:
         sys.path.insert(0, str(p))
 
-from neev_backend.container import container  # noqa: E402
-from neev_backend.services.journey.journey_service import (  # noqa: E402
+from admiro_backend.container import container  # noqa: E402
+from admiro_backend.services.journey.journey_service import (  # noqa: E402
     JourneyError, JourneyService, classify_type, extract_dates, is_official_url)
 from scripts import journey_refresh  # noqa: E402
 

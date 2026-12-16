@@ -198,12 +198,12 @@ class TestFrontendAPIServer(unittest.TestCase):
         self.assertIn("total", search_res)
         self.assertIn(search_res["mode"], ("cutoffs", "directory", "empty"))
 
-    @unittest.skipUnless((FRONTEND_DIR / "index.html").is_file(), "neev-web not built (npm run build)")
+    @unittest.skipUnless((FRONTEND_DIR / "index.html").is_file(), "admiro-web not built (npm run build)")
     def test_frontend_assets_integrity(self):
-        # neev-web is a Vite SPA: index.html + content-hashed JS/CSS bundles under assets/
+        # admiro-web is a Vite SPA: index.html + content-hashed JS/CSS bundles under assets/
         index_text = (FRONTEND_DIR / "index.html").read_text(encoding="utf-8")
         self.assertIn('<div id="root">', index_text)
-        self.assertIn("Neev", index_text)
+        self.assertIn("Admiro", index_text)
         assets = list((FRONTEND_DIR / "assets").glob("index-*.js"))
         styles = list((FRONTEND_DIR / "assets").glob("index-*.css"))
         self.assertTrue(assets, "hashed JS bundle must exist")

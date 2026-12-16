@@ -1,6 +1,6 @@
 # Real-device test checklist
 
-Automated tests, browser tests and Expo web cover most of Neev, but some features only work on a real phone
+Automated tests, browser tests and Expo web cover most of Admiro, but some features only work on a real phone
 with real services. Run this list on **one Android phone and one iPhone** (a development build, not Expo Go,
 for push) before each release. Mark each line ✅ / ❌ and note the phone model and OS version.
 

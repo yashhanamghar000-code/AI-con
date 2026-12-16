@@ -14,9 +14,9 @@ backups/
 tests/
 *.md
 training_data/
-neev-app/
-neev-web/node_modules
-neev-web/dist
+admiro-app/
+admiro-web/node_modules
+admiro-web/dist
 # Secrets / local state must never be baked into images
 .env
 .env.*

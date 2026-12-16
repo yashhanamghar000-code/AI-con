@@ -20,10 +20,10 @@ for p in (str(ROOT), str(ROOT / "scripts"), str(ROOT / "scripts" / "agents")):
 from fastapi.testclient import TestClient  # noqa: E402
 
 import scripts.api_server as api  # noqa: E402
-from neev_backend.config.settings import settings  # noqa: E402
-from neev_backend.container import container  # noqa: E402
-from neev_backend.core.exceptions import AuthenticationError  # noqa: E402
-from neev_backend.services.auth.hasher import Pbkdf2PasswordHasher  # noqa: E402
+from admiro_backend.config.settings import settings  # noqa: E402
+from admiro_backend.container import container  # noqa: E402
+from admiro_backend.core.exceptions import AuthenticationError  # noqa: E402
+from admiro_backend.services.auth.hasher import Pbkdf2PasswordHasher  # noqa: E402
 from scripts.cache_service import CacheService  # noqa: E402
 
 
@@ -66,7 +66,7 @@ class TestPasswordHashing(unittest.TestCase):
     def test_legacy_hashes_verify_and_need_rehash(self):
         h = Pbkdf2PasswordHasher()
         legacy_sha = hashlib.sha256(b"Secret123").hexdigest()
-        legacy_pbkdf2 = hashlib.pbkdf2_hmac("sha256", b"Secret123", b"neev_education_salt_2026", 100_000).hex()
+        legacy_pbkdf2 = hashlib.pbkdf2_hmac("sha256", b"Secret123", b"admiro_education_salt_2026", 100_000).hex()
         for legacy in (legacy_sha, legacy_pbkdf2):
             self.assertTrue(h.verify_password("Secret123", legacy))
             self.assertFalse(h.verify_password("nope", legacy))
@@ -264,8 +264,8 @@ class TestTransportAndObservability(_Base):
         self.assertTrue(ready.json()["checks"]["database"])
         m = self.client.get("/metrics")
         self.assertEqual(m.status_code, 200)
-        self.assertIn("neev_http_requests_total", m.text)
-        self.assertIn("neev_http_request_duration_seconds_bucket", m.text)
+        self.assertIn("admiro_http_requests_total", m.text)
+        self.assertIn("admiro_http_request_duration_seconds_bucket", m.text)
 
     def test_metrics_token(self):
         with mock.patch.object(settings, "METRICS_TOKEN", "s3cret"):
@@ -280,7 +280,7 @@ class TestRateLimiting(unittest.TestCase):
                 mock.patch.object(settings, "RATE_LIMIT_AUTH_PER_MIN", 3):
             # Unique client IP per run keeps the window isolated from other tests.
             ip = f"10.99.{time.time_ns() % 250}.{time.time_ns() % 199}"
-            with mock.patch("neev_backend.core.middleware.client_ip", return_value=ip):
+            with mock.patch("admiro_backend.core.middleware.client_ip", return_value=ip):
                 codes = [client.post("/api/auth/login", json={"email": "x@y.com", "password": "nope"}).status_code
                          for _ in range(5)]
                 self.assertEqual(codes[:3], [401, 401, 401])

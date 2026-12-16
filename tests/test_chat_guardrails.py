@@ -12,7 +12,7 @@ for _p in (str(ROOT), str(ROOT / "scripts"), str(ROOT / "scripts" / "agents")):
         sys.path.insert(0, _p)
 os.environ.setdefault("ENVIRONMENT", "test")
 
-from neev_backend.services.chat import guardrails as g  # noqa: E402
+from admiro_backend.services.chat import guardrails as g  # noqa: E402
 
 
 class InputGuardTests(unittest.TestCase):
@@ -146,7 +146,7 @@ class OutputGuardTests(unittest.TestCase):
 
 class ChatServiceWiringTests(unittest.TestCase):
     def _service(self, orchestrator):
-        from neev_backend.services.chat.chat_service import ChatService
+        from admiro_backend.services.chat.chat_service import ChatService
         cache = mock.MagicMock()
         svc = ChatService(chat_repo=mock.MagicMock(), profile_repo=mock.MagicMock(), user_repo=mock.MagicMock(),
                           token_provider=mock.MagicMock(), context_builder=mock.MagicMock(),
