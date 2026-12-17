@@ -16,6 +16,7 @@ import {
   View,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { ChatToolCard } from '@/components/ChatToolCard';
 import { ConnectionBanner } from '@/components/ConnectionBanner';
 import { Theme, tierColors } from '@/constants/Theme';
 import { api, normalizeCollegeItem, session, type CollegeItem, type StructuredAnswer, type UploadedDoc } from '@/lib/api';
@@ -232,7 +233,9 @@ function FormattedAnswerCard({
         </View>
       )}
 
-      {showSections &&
+      {s.tool && <ChatToolCard tool={s.tool} />}
+
+      {showSections && !s.tool?.data &&
         s.sections.map((sec, idx) => <AnswerSection key={idx} heading={sec.heading} items={sec.items} />)}
 
       {colleges.length > 0 && (

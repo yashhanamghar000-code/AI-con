@@ -109,7 +109,15 @@ export type StructuredAnswer = {
   translation_note?: string;
   grounded_on_pdf?: boolean;
   document?: { doc_id: string; filename: string; page_count?: number; doc_type?: string } | null;
+  /** Set when chat ran one of the planner tools (simulator, 4-year cost, allotment advice). */
+  tool?: ChatTool | null;
 };
+
+export type ChatToolNeed = 'login' | 'subscription' | 'option_form' | 'percentile' | 'colleges' | 'income' | 'preference' | 'year' | 'input';
+export type ChatTool =
+  | { type: 'simulator'; needs: ChatToolNeed | null; data: SimResult | null; params?: Record<string, unknown>; link: string; lines: string[] }
+  | { type: 'cost'; needs: ChatToolNeed | null; data: CostResult | null; params?: Record<string, unknown>; link: string; lines: string[] }
+  | { type: 'allotment'; needs: ChatToolNeed | null; data: { allotment: AllotmentInput; advice: AllotmentAdvice } | null; params?: Record<string, unknown>; link: string; lines: string[] };
 
 export type ChatApiResponse = {
   success: boolean;

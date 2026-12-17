@@ -1,6 +1,6 @@
 # Admiro chat test results: latest
 
-Run 2026-12-17 10:09 · 309 questions · 115 passed (**37.2%**) · median 0.01s, p90 0.14s
+Run 2026-12-17 10:31 · 309 questions · 115 passed (**37.2%**) · median 0.01s, p90 0.14s
 
 | Question type | English | Marathi | Hindi | All | Questions |
 |---|---|---|---|---|---|

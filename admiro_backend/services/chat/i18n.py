@@ -183,6 +183,12 @@ _FOLLOW_UPS: Dict[str, Dict[str, List[str]]] = {
         "hi": ["6 साल का कटऑफ ट्रेंड दिखाइए", "ROI के हिसाब से रैंक कीजिए", "टॉप 2 विकल्पों की तुलना कीजिए",
                "मेरा ऑप्शन फॉर्म जाँचिए"],
     },
+    # Added after a shortlist: these two run the planner tools on the student's saved option form.
+    "shortlist_tools": {
+        "en": ["Simulate my CAP rounds", "4-year cost of my option form colleges"],
+        "mr": ["माझ्या CAP फेऱ्या सिम्युलेट करा", "माझ्या ऑप्शन फॉर्ममधील कॉलेजांचा 4 वर्षांचा खर्च"],
+        "hi": ["मेरे CAP राउंड सिम्युलेट करें", "मेरे ऑप्शन फॉर्म के कॉलेजों का 4 साल का खर्च"],
+    },
     "clarify": {
         "en": ["Suggest Pune Computer colleges for my percentile", "Compare COEP vs PICT for Computer Engineering",
                "Explain CAP Round 1 Freeze vs Float rules"],

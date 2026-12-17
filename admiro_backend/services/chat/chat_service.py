@@ -331,7 +331,7 @@ def _build_structured_answer(
 
     # Follow-up prompts tailored to response type
     if shortlist:
-        follow_ups = i18n.follow_ups("shortlist", lang)
+        follow_ups = i18n.follow_ups("shortlist", lang)[:3] + i18n.follow_ups("shortlist_tools", lang)
     elif status_val == "needs_clarification":
         follow_ups = i18n.follow_ups("clarify", lang)
     else:

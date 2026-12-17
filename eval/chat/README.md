@@ -34,3 +34,10 @@ Other problems found while building the scorer:
   engineering cutoff questions get a personalised shortlist instead of the cutoff.
 - A "no records found" answer can include raw text from the evidence (for example a stray
   "96.2552756" from another college).
+
+## Quick check in the normal test run
+
+`tests/test_chat_eval_subset.py` asks 41 questions from the test set that pass today (fees, missing
+fees, all 8 tool question types, off-topic, shortlists, rules, cutoffs, trends; English, Marathi and
+Hindi) and fails if any of them stops passing. It runs with the normal `pytest tests/` command
+(about 15 seconds). When a fix makes more questions pass, add their ids to `CASE_IDS` there.

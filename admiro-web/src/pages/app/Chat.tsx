@@ -2,6 +2,7 @@ import { motion } from 'framer-motion';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { AIAvatar, AITyping, Chip, IconButton, PromptChip, TierBadge } from '@/components/ui/atoms';
+import { ChatToolCard } from '@/components/app/ChatToolCard';
 import { Icon } from '@/components/ui/Icon';
 import { useStudent } from '@/lib/StudentContext';
 import { api, normalizeCollegeItem, session, type CollegeItem, type StructuredAnswer, type UploadedDoc } from '@/lib/api';
@@ -269,7 +270,9 @@ function FormattedAnswer({
         )}
 
         {/* Structured Sections (for non-shortlist or explanatory answers) */}
-        {(colleges.length === 0 || s.grounded_on_pdf) && s.sections.length > 0 && (
+        {s.tool && <ChatToolCard tool={s.tool} />}
+
+        {!s.tool?.data && (colleges.length === 0 || s.grounded_on_pdf) && s.sections.length > 0 && (
           <div className="mt-3 flex flex-col gap-2.5">
             {s.sections.map((sec, idx) => (
               <AnswerSection key={idx} heading={sec.heading} items={sec.items} />
