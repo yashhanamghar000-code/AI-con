@@ -181,6 +181,8 @@ def check_value(case: Dict[str, Any], out: Dict[str, Any], text: str) -> Tuple[b
         if want and tool.get("type") != want:
             return False, f"expected tool {want}, got {tool.get('type') or 'none'}"
         for k, v in (exp.get("data_equals") or {}).items():
+            if v is None and not k.endswith("income_band"):
+                return False, f"no expected value for {k} (Tools API returned nothing)"
             got = _dig(tool.get("data") or {}, k)
             if got != v:
                 return False, f"{k}: expected {v}, got {got}"

@@ -89,6 +89,7 @@ class Container:
         self.referral_service = ReferralService(self.db_manager, self.subscription_service)
         self.counsellor_service = CounsellorService(self.db_manager, self.journey_service_factory)
         self.whatsapp_service = WhatsAppService(self.db_manager, self.chat_service, self.subscription_service)
+        self.chat_service.attach_tools(self.admission_service, self.subscription_service)
 
 # Global default container instance
 container = Container()

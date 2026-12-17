@@ -256,7 +256,44 @@ def build() -> Dict[str, Any]:
         for lang in LANGS:
             add("off_topic", lang, [q[lang]], {"off_topic": True})
 
-    return {"version": 1, "seed": SEED, "source": "cutoffs/phase3_final_staging + FRA fee records",
+    # 8. Chat runs the tools (8 x 3). Expected answers are computed at run time from the Tools page APIs
+    #    for the same student (scripts/eval/tool_setup.py), so chat and Tools must give identical numbers.
+    sim_cmp = ["year", "simulation.final.preference_no", "simulation.final.institute_code", "simulation.first_seat_round"]
+    cost_cmp = ["income_band", "colleges.0.institute_code", "colleges.0.total_4_years", "colleges.0.fees_you_pay_per_year"]
+    tools = [
+        ({"en": "Which seat will I get in CAP?", "mr": "मला कोणती जागा मिळेल?", "hi": "मुझे कौन सी सीट मिलेगी?"},
+         {"tool": "simulator", "api": "/api/admission/simulate", "body": {}, "compare": sim_cmp}),
+        ({"en": "What seat will I get if I score 95 percentile?", "mr": "95 पर्सेंटाइल मिळाले तर मला कोणती जागा मिळेल?",
+          "hi": "95 पर्सेंटाइल आए तो मुझे कौन सी सीट मिलेगी?"},
+         {"tool": "simulator", "api": "/api/admission/simulate", "body": {"percentile": 95}, "compare": sim_cmp}),
+        ({"en": "Simulate my CAP rounds with ladies seats", "mr": "महिला जागांसह माझ्या CAP फेऱ्या सिम्युलेट करा",
+          "hi": "महिला सीटों के साथ मेरे CAP राउंड सिम्युलेट करें"},
+         {"tool": "simulator", "api": "/api/admission/simulate", "body": {"female": True}, "compare": sim_cmp}),
+        ({"en": "What is the 4-year cost of my option form colleges?", "mr": "माझ्या ऑप्शन फॉर्ममधील कॉलेजांचा 4 वर्षांचा खर्च किती?",
+          "hi": "मेरे ऑप्शन फ़ॉर्म के कॉलेजों का 4 साल का खर्च कितना होगा?"},
+         {"tool": "cost", "api": "/api/admission/costs", "body": {}, "compare": cost_cmp, "needs": "income"}),
+        ({"en": "How much will PICT cost for 4 years with income 2 lakh?", "mr": "उत्पन्न 2 लाख असेल तर PICT चा 4 वर्षांचा खर्च किती?",
+          "hi": "आय 2 लाख हो तो PICT का 4 साल का खर्च कितना होगा?"},
+         {"tool": "cost", "api": "/api/admission/costs", "body": {"institute_codes": ["06271"], "income_band": "upto_2_5"},
+          "compare": cost_cmp}),
+        ({"en": "I got choice 2 in round 1, should I freeze?", "mr": "फेरी 1 मध्ये मला पसंती 2 मिळाली, फ्रीझ करू का?",
+          "hi": "राउंड 1 में मुझे पसंद 2 मिली, फ़्रीज़ करूँ?"},
+         {"tool": "allotment", "allot_pref": 2, "allot_round": 1, "compare": ["advice.decision", "allotment.preference_no"]}),
+        ({"en": "I got a seat in round 1, should I float?", "mr": "फेरी 1 मध्ये मला जागा मिळाली, फ्लोट करू का?",
+          "hi": "राउंड 1 में मुझे सीट मिली, फ़्लोट करूँ?"},
+         {"tool": "allotment", "needs": "preference", "compare": []}),
+    ]
+    for q, exp in tools:
+        for lang in LANGS:
+            add("tool", lang, [q[lang]], dict(exp))
+    follow = {"en": ["Which seat will I get in CAP?", "what if 96 percentile"],
+              "mr": ["मला कोणती जागा मिळेल?", "96 पर्सेंटाइल मिळाले तर?"],
+              "hi": ["मुझे कौन सी सीट मिलेगी?", "96 पर्सेंटाइल आए तो?"]}
+    for lang in LANGS:
+        add("tool", lang, follow[lang], {"tool": "simulator", "api": "/api/admission/simulate", "body": {"percentile": 96},
+                                         "compare": sim_cmp})
+
+    return {"version": 2, "seed": SEED, "source": "cutoffs/phase3_final_staging + FRA fee records",
             "count": len(cases), "cases": cases}
 
 

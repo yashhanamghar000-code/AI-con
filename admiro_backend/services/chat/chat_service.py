@@ -395,6 +395,13 @@ class ChatService:
         self.document_service = document_service
         self._orchestrator_lock = threading.Lock()
         self._init_lock = threading.Lock()
+        self.tools = None
+
+    def attach_tools(self, admission_service, subscription_service) -> None:
+        """Let chat run the CAP simulator, 4-year cost and allotment advice (same code as the Tools pages)."""
+        from admiro_backend.services.chat.tools import ChatTools
+        self.tools = ChatTools(lambda: admission_service, lambda: subscription_service, lambda: self.cache,
+                               lambda: getattr(self.orchestrator, "entity_resolver", None))
 
     @property
     def cache(self):
@@ -578,6 +585,15 @@ class ChatService:
             student_context = dict(student_context or {"user_id": effective_uid})
             student_context["response_language"] = lang
 
+        if self.tools is not None and not pdf:
+            try:
+                tool_res = self.tools.answer(clean_query, pipeline_query, lang, effective_uid, is_authenticated, memory_sid)
+            except Exception:
+                tool_res = None
+                logger.exception("Chat tool failed; answering normally")
+            if tool_res:
+                return self._tool_reply(tool_res, effective_uid, is_authenticated, lang, profile_note, student_context)
+
         cache_key = None
         if (is_authenticated and not pdf and not profile_note and settings.CHAT_CACHE_TTL_SECONDS > 0
                 and _is_self_contained(pipeline_query)):
@@ -739,6 +755,26 @@ class ChatService:
             except Exception as e:  # cache is an optimisation only
                 logger.debug("answer cache set failed: %s", e)
         return result
+
+    def _tool_reply(self, tool_res: Dict[str, Any], uid: str, is_authenticated: bool, lang: str,
+                    profile_note: str, student_context: Optional[Dict[str, Any]]) -> Dict[str, Any]:
+        message = tool_res["message"]
+        if is_authenticated:
+            self.chat_repo.add_message(user_id=uid, role="assistant", content=message, status="answered",
+                                       matched_college=None, evidence=tool_res.get("evidence") or "")
+        metrics.inc("admiro_chat_requests_total", {"status": "answered", "intent": tool_res["intent"],
+                                                 "authenticated": str(is_authenticated).lower()})
+        if profile_note:
+            message = f"{profile_note}\n\n{message}"
+        return {
+            "profile_note": profile_note or None, "success": True, "status": "answered",
+            "intent": tool_res["intent"], "query_type": "tool", "matched_college": None, "total_matches": 0,
+            "candidates": [], "message": message, "structured_answer": tool_res["structured_answer"],
+            "raw_evidence": tool_res.get("evidence") or "", "offer_pdf": False, "pdf_url": None, "shortlist": [],
+            "student_context_applied": bool(student_context),
+            "personalized_for": student_context.get("name") if student_context else None,
+            "language": lang, "uploaded_doc_id": None, "cached": False, "elapsed_ms": 0,
+        }
 
     @staticmethod
     def _answer_cache_key(user_id: str, lang: str, query: str, student_context: Optional[Dict[str, Any]]) -> str:

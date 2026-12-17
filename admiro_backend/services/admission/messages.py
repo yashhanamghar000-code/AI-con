@@ -260,6 +260,54 @@ MSG = {
 }
 
 
+# ----------------------------------------------------------- tools answered in chat
+MSG.update({
+    "chat.sim_title": {"en": "CAP round simulation ({year})", "mr": "CAP फेरी सिम्युलेशन ({year})", "hi": "CAP राउंड सिम्युलेशन ({year})"},
+    "chat.sim_name": {"en": "CAP round simulator", "mr": "CAP फेरी सिम्युलेटर", "hi": "CAP राउंड सिम्युलेटर"},
+    "chat.rounds": {"en": "Round by round", "mr": "फेरीनिहाय", "hi": "राउंड-दर-राउंड"},
+    "chat.meaning": {"en": "What this means", "mr": "याचा अर्थ", "hi": "इसका मतलब"},
+    "chat.cost_title": {"en": "True 4-year cost", "mr": "खरा 4 वर्षांचा खर्च", "hi": "असली 4 साल का खर्च"},
+    "chat.per_college": {"en": "Per college", "mr": "कॉलेजनिहाय", "hi": "कॉलेज-वार"},
+    "chat.schemes": {"en": "Schemes you may qualify for", "mr": "तुम्ही पात्र ठरू शकता अशा योजना", "hi": "जिन योजनाओं के आप पात्र हो सकते हैं"},
+    "chat.cost_row": {
+        "en": "{name}: {total} for 4 years ({pay}/year fees{scheme}, {living}/year living). FRA {year}.",
+        "mr": "{name}: 4 वर्षांसाठी {total} (फी {pay}/वर्ष{scheme}, राहणे {living}/वर्ष). FRA {year}.",
+        "hi": "{name}: 4 साल के लिए {total} (फ़ीस {pay}/साल{scheme}, रहना {living}/साल)। FRA {year}।",
+    },
+    "chat.cost_row_fees": {
+        "en": "{name}: {total} for 4 years ({pay}/year fees{scheme}). FRA {year}.",
+        "mr": "{name}: 4 वर्षांसाठी {total} (फी {pay}/वर्ष{scheme}). FRA {year}.",
+        "hi": "{name}: 4 साल के लिए {total} (फ़ीस {pay}/साल{scheme})। FRA {year}।",
+    },
+    "chat.cost_scheme": {"en": " after {name}", "mr": ", {name} नंतर", "hi": ", {name} के बाद"},
+    "chat.cost_cheapest": {"en": "Cheapest: {name}.", "mr": "सर्वात स्वस्त: {name}.", "hi": "सबसे सस्ता: {name}।"},
+    "chat.cost_nofee": {"en": "{name}: no official FRA fee record, so no cost is shown.",
+                        "mr": "{name}: अधिकृत FRA फी नोंद नाही, त्यामुळे खर्च दाखवलेला नाही.",
+                        "hi": "{name}: आधिकारिक FRA फ़ीस रिकॉर्ड नहीं है, इसलिए खर्च नहीं दिखाया गया।"},
+    "chat.allot_title": {"en": "Seat allotment advice", "mr": "जागा वाटप सल्ला", "hi": "सीट अलॉटमेंट सलाह"},
+    "chat.steps": {"en": "Next steps", "mr": "पुढील पावले", "hi": "अगले कदम"},
+    "chat.need_login": {"en": "Log in to use this tool in chat. It works on your saved profile and option form.",
+                        "mr": "चॅटमध्ये हे साधन वापरण्यासाठी लॉग इन करा. ते तुमच्या सेव्ह केलेल्या प्रोफाइल व ऑप्शन फॉर्मवर चालते.",
+                        "hi": "चैट में यह टूल इस्तेमाल करने के लिए लॉग इन करें। यह आपकी सेव की गई प्रोफ़ाइल और ऑप्शन फ़ॉर्म पर चलता है।"},
+    "chat.need_sub": {"en": "This tool is part of the CAP season plan. Subscribe to use it here and on the Tools page.",
+                      "mr": "हे साधन CAP सीझन प्लॅनचा भाग आहे. इथे आणि टूल्स पेजवर वापरण्यासाठी सबस्क्राइब करा.",
+                      "hi": "यह टूल CAP सीज़न प्लान का हिस्सा है। यहाँ और टूल्स पेज पर इस्तेमाल करने के लिए सब्सक्राइब करें।"},
+    "chat.need_pref": {"en": "Tell me the preference number you got and the round, for example: \"I got choice 5 in round 1, should I freeze?\"",
+                       "mr": "मिळालेला पसंती क्रमांक आणि फेरी सांगा, उदा.: \"फेरी 1 मध्ये मला पसंती 5 मिळाली, फ्रीझ करू का?\"",
+                       "hi": "मिली हुई पसंद का नंबर और राउंड बताइए, जैसे: \"राउंड 1 में मुझे पसंद 5 मिली, फ़्रीज़ करूँ?\""},
+    "chat.pref_missing": {"en": "Your option form has no choice #{n}.", "mr": "तुमच्या ऑप्शन फॉर्ममध्ये पर्याय #{n} नाही.",
+                          "hi": "आपके ऑप्शन फ़ॉर्म में विकल्प #{n} नहीं है।"},
+    "chat.open_tool": {"en": "Open the full tool for more options.", "mr": "अधिक पर्यायांसाठी पूर्ण साधन उघडा.",
+                       "hi": "और विकल्पों के लिए पूरा टूल खोलें।"},
+    "chip.ladies": {"en": "Try with ladies seats", "mr": "महिला जागांसह पाहा", "hi": "महिला सीटों के साथ देखें"},
+    "chip.year": {"en": "Use {year} data", "mr": "{year} चा डेटा वापरा", "hi": "{year} का डेटा लें"},
+    "chip.cost": {"en": "4-year cost of these colleges", "mr": "या कॉलेजांचा 4 वर्षांचा खर्च", "hi": "इन कॉलेजों का 4 साल का खर्च"},
+    "chip.sim": {"en": "Simulate my CAP rounds", "mr": "माझ्या CAP फेऱ्या सिम्युलेट करा", "hi": "मेरे CAP राउंड सिम्युलेट करें"},
+    "chip.inc_low": {"en": "Income up to 2.5 lakh", "mr": "उत्पन्न 2.5 लाखांपर्यंत", "hi": "आय 2.5 लाख तक"},
+    "chip.inc_mid": {"en": "Income 2.5 to 8 lakh", "mr": "उत्पन्न 2.5 ते 8 लाख", "hi": "आय 2.5 से 8 लाख"},
+    "chip.girl": {"en": "I am a girl", "mr": "मी मुलगी आहे", "hi": "मैं लड़की हूँ"},
+})
+
 def m(key: str, lang: str, **kw: Any) -> str:
     entry = MSG.get(key, {})
     text = entry.get(lang) or entry.get("en") or key
