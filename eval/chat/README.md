@@ -15,29 +15,41 @@ Each answer is checked for: the right value (or "not available" when there is no
 language, every decimal number traceable to the response's own evidence, not cut short, and answered
 within 8 seconds. `baseline.md` is the starting score (Dec 2026); compare `latest.md` against it.
 
-## Starting score: 31.9% (91 / 285)
+## Scores
 
-| Question type | Score | Main cause |
-|---|---|---|
-| Single cutoff | 5% | The cutoff search matches the category only as an exact seat code (`GOPENS`), so "OPEN", "OBC" or "SC" in a question finds nothing. |
-| Follow-up ("what about round 2?") | 0% | The college from the previous question is not carried over: the bot asks "which college?". |
-| Trend over years | 10% | Same category matching problem as single cutoffs. |
-| Shortlist | 50% | Long shortlists (around 30 colleges) are cut short by the answer length limit. |
-| Fees / no fee record | 100% | Correct FRA fees; "not available" when there is no record. |
-| CAP rules | 39% | Rule questions without a college name ("what is freeze, float and slide?") get "which college do you mean?". |
-| Off-topic | 83% | "JEE cutoff for IIT Bombay" matches "Ideal Institute of Technology" through the letters "IIT". |
+| Date | Questions | Score | What changed |
+|---|---|---|---|
+| Dec 2026 (`baseline.md`) | 285 | 31.9% | Starting point |
+| Dec 2026 | 309 | 37.2% | Chat runs the planner tools (24 tool questions added) |
+| Dec 2026 (`latest.md`) | 309 | **100%** | Chat bug fixes below |
 
-Other problems found while building the scorer:
-- With no percentile in the profile, the personalised shortlist assumes 85 (`orchestrator.py`,
-  `_handle_personalized_student_query`). That is made-up data.
-- The "for me" trigger for personalised answers also matches "for **me**chanical", so mechanical
-  engineering cutoff questions get a personalised shortlist instead of the cutoff.
-- A "no records found" answer can include raw text from the evidence (for example a stray
-  "96.2552756" from another college).
+Starting score by question type: single cutoff 5%, follow-up 0%, trend 10%, shortlist 50%,
+fees 100%, CAP rules 39%, off-topic 83%.
+
+## Bugs the test set found, and the fixes
+
+| Problem | Fix |
+|---|---|
+| Cutoff search matched the category only as an exact seat code (`GOPENS`), so "OPEN", "OBC", "SC" found nothing. | `match_category_codes` in `cutoff_agent.py`: a category word means the general state-level seat (`GOPENS`), else its home/other-university seats; exact codes still match only themselves. |
+| Branch short forms (ENTC, IT, CSE, AI&DS, data science) were not understood; college-name words ("Pune", "Technology") matched broken branch names such as "Civil Engineering Pune". | `extract_branch` checks short forms first, ignores words from the college's own name and prefers the branch listed in more years. |
+| COEP's cutoffs before 2025-26 are stored under its old code 06006. | The cutoff index merges old codes into the current one (`merge_code_variants`). |
+| "What about round 2?" lost the college. | Short follow-ups that only change the round, year, category or branch reuse the last cutoff question in the session; any other question clears it. |
+| Rules questions ("what is freeze, float and slide?") got "which college do you mean?". | Routed to the CAP guidance topics; new "freeze, float and slide" topic (EN/MR/HI) from the CET Cell brochure rules; Marathi/Hindi rule words added to the query normaliser. |
+| "IIT" matched "Ideal Institute of Technology". | No automatic acronyms for national institutes; IIT/NIT/IIIT/BITS/AIIMS questions get a clear answer (JoSAA / MCC counselling, not CAP). |
+| Long shortlists were cut off. | Text shows a 12-row table, 3 colleges in detail per group and the 3 latest cutoffs per college; the cards and PDF keep the full list. |
+| "Computer Engineering" did not match "Computer Science and Engineering" (most Vidarbha and Marathwada colleges). | Treated as the same discipline. |
+| The personalised shortlist assumed 85 percentile when the profile had none; answers showed "Category: OPEN" for students who never gave a category. | No assumed percentile (the normal answer runs instead); an unknown category stays unknown. |
+| "For me" matched "for **me**chanical". | Whole-phrase match. |
+| "2019-20" was not read as a year, so the bot answered with 2025-26 data. | Years before 2020 are read; the answer says no records exist for that year. |
+| The 2026-27 model predicted ~92.8 for VJTI Computer (above 99.9 every year). | Predictions more than 3 percentile points from the latest official cutoff are hidden. |
+
+Regression tests: `tests/test_chat_bug_fixes.py`.
+
+Every question in the test set passes now, so it no longer finds new problems. The next step is to add
+harder questions (more colleges, misspellings, mixed-language questions, multi-step conversations).
 
 ## Quick check in the normal test run
 
-`tests/test_chat_eval_subset.py` asks 41 questions from the test set that pass today (fees, missing
-fees, all 8 tool question types, off-topic, shortlists, rules, cutoffs, trends; English, Marathi and
-Hindi) and fails if any of them stops passing. It runs with the normal `pytest tests/` command
-(about 15 seconds). When a fix makes more questions pass, add their ids to `CASE_IDS` there.
+`tests/test_chat_eval_subset.py` asks 60 questions from the test set (every question type, 20 each in
+English, Marathi and Hindi) and fails if any of them stops passing. It runs with the normal
+`pytest tests/` command (about 20 seconds).

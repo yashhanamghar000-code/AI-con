@@ -14,8 +14,11 @@ GUIDANCE_FILE = Path(__file__).resolve().parents[2] / "data" / "admission_guidan
 
 # (intent, patterns). Order = priority: the first intent with a hit wins unless a higher score exists.
 _RULES: List[tuple] = [
-    ("admission_guidance", [r"\bcap\b.*\b(process|round|form|works?)\b", r"\b(admission|counsell?ing) process\b",
-                            r"\bdocuments?\b", r"\boption form\b", r"\bchoice codes?\b", r"\bhow (do|to) (i )?(apply|register)\b"]),
+    ("admission_guidance", [r"\bcap\b.*\b(process|rounds?|form|works?)\b", r"\b(admission|counsell?ing) process\b",
+                            r"\bdocuments?\b", r"\boption form\b", r"\bchoice codes?\b", r"\bhow (do|to) (i )?(apply|register)\b",
+                            r"\b(freeze|float|slide|betterment)\b", r"\bfirst preference\b", r"\bhome university\b",
+                            r"\b(who|eligib\w*)\b.*\btfws\b", r"\btfws\b.*\beligib\w*", r"\bhow many (cap )?rounds\b",
+                            r"फ्रीझ|फ्रीज|फ़्रीज़|फ्लोट|फ़्लोट|स्लाइड|पहिली पसंती|पहली पसंद|होम यु|होम यू|कागदपत्र|दस्तावेज|पात्र"]),
     ("comparison", [r"\bcompare\b", r"\bversus\b", r"\bvs\.?\b", r"\bbetter than\b", r"\bdifference between\b"]),
     ("admission_chance", [r"\bcan i get\b", r"\bchances? (of|for|at)\b", r"\bwill i get\b", r"\bam i eligible\b",
                           r"\bpredict\w*\b", r"\bexpected cutoff\b"]),

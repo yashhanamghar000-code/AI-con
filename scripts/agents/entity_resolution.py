@@ -73,6 +73,9 @@ class EntityResolution:
         return self.status == "resolved"
 
 
+_NATIONAL_ACRONYMS = {"iit", "nit", "iiit", "iisc", "iim", "iiser", "aiims", "bits", "ism"}
+
+
 class EntityResolver:
     def __init__(self, registry: Dict[str, Dict], alias_file: Path = ALIAS_FILE,
                  embedder: Optional[Callable[[str], List[Dict]]] = None,
@@ -111,8 +114,11 @@ class EntityResolver:
             core = norm(core_name(official))
             self._add(core, code, "auto_core")
             words = [w for w in core.split() if w not in _ACRONYM_SKIP]
-            if len(words) >= 3:
-                self._add("".join(w[0] for w in words), code, "auto_acronym")
+            acronym = "".join(w[0] for w in words)
+            # "Ideal Institute of Technology" must not answer to "IIT": national institutes (IIT, NIT, IIIT...)
+            # are not in Maharashtra CAP, and students who type these mean them.
+            if len(words) >= 3 and acronym not in _NATIONAL_ACRONYMS:
+                self._add(acronym, code, "auto_acronym")
 
     def _load_curated(self, path: Path) -> None:
         try:

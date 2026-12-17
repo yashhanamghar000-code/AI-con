@@ -87,6 +87,14 @@ OFF_TOPIC_RESPONSE = (
     "- Choosing a branch or stream"
 )
 
+OUTSIDE_CAP_RESPONSE = (
+    "I only have official Maharashtra CET Cell CAP records (MHT-CET engineering), so I can't give cutoffs "
+    "for IIT, NIT, IIIT, BITS or AIIMS.\n"
+    "- IIT, NIT and IIIT seats are filled through JoSAA counselling (josaa.nic.in).\n"
+    "- AIIMS and other medical seats are filled through NEET counselling (mcc.nic.in).\n"
+    "- I can help with Maharashtra colleges: cutoffs, CAP rounds, fees and your option form."
+)
+
 ABUSE_RESPONSE = (
     "I'm here to help, and I'll keep things respectful. If something about admissions is frustrating you, "
     "tell me what's going on and I'll do my best to sort it out."
@@ -200,6 +208,11 @@ _OFF_TOPIC = _rx(
     r"\b(girlfriend|boyfriend|dating|crush)\b", r"\b(horoscope|astrology|kundli)\b",
     r"\b(weather|cricket\s+score|ipl|movie\s+review)\b",
 )
+
+# National institutes and exams that are not part of Maharashtra CAP. Mentioning MHT-CET / CAP / a
+# Maharashtra college alongside them keeps the question in scope.
+_OUTSIDE_CAP = _rx(r"\b(iits?|nits?|iiits?|iisc|josaa|jee\s+advanced|bitsat|bits\s+pilani|aiims|mbbs)\b")
+_CAP_TERMS = re.compile(r"\b(mht|cet|cap|maharashtra|dte|coep|vjti|pict)\b", re.IGNORECASE)
 
 # Words that make an otherwise "off-topic-looking" query legitimate for this product.
 _DOMAIN_TERMS = re.compile(
@@ -366,6 +379,13 @@ _LOCALIZED_RESPONSES = {
             "- फी, शिष्यवृत्ती, प्लेसमेंट आणि कागदपत्रे\n"
             "- शाखा किंवा करिअर निवड"
         ),
+        "outside_cap": (
+            "माझ्याकडे फक्त महाराष्ट्र CET Cell च्या अधिकृत CAP नोंदी (MHT-CET इंजिनिअरिंग) आहेत, त्यामुळे IIT, NIT, "
+            "IIIT, BITS किंवा AIIMS चे कटऑफ मी देऊ शकत नाही.\n"
+            "- IIT, NIT आणि IIIT च्या जागा JoSAA काउन्सेलिंगद्वारे भरल्या जातात (josaa.nic.in).\n"
+            "- AIIMS आणि इतर वैद्यकीय जागा NEET काउन्सेलिंगद्वारे भरल्या जातात (mcc.nic.in).\n"
+            "- महाराष्ट्रातील कॉलेजसाठी मी मदत करू शकतो: कटऑफ, CAP फेऱ्या, फी आणि ऑप्शन फॉर्म."
+        ),
         "abuse": (
             "मी मदतीसाठी इथे आहे आणि संवाद आदरपूर्वक ठेवूया. प्रवेशाबाबत काही त्रास होत असेल तर मला सांगा, "
             "मी ते सोडवण्याचा पूर्ण प्रयत्न करेन."
@@ -401,6 +421,13 @@ _LOCALIZED_RESPONSES = {
             "- CAP राउंड, ऑप्शन फॉर्म, फ्रीज़/फ्लोट/स्लाइड नियम\n"
             "- फीस, स्कॉलरशिप, प्लेसमेंट और दस्तावेज़\n"
             "- ब्रांच या करियर चुनना"
+        ),
+        "outside_cap": (
+            "मेरे पास सिर्फ़ महाराष्ट्र CET Cell के आधिकारिक CAP रिकॉर्ड (MHT-CET इंजीनियरिंग) हैं, इसलिए IIT, NIT, "
+            "IIIT, BITS या AIIMS के कटऑफ मैं नहीं दे सकता।\n"
+            "- IIT, NIT और IIIT की सीटें JoSAA काउंसलिंग से भरी जाती हैं (josaa.nic.in)।\n"
+            "- AIIMS और दूसरी मेडिकल सीटें NEET काउंसलिंग से भरी जाती हैं (mcc.nic.in)।\n"
+            "- महाराष्ट्र के कॉलेजों के लिए मैं मदद कर सकता हूँ: कटऑफ, CAP राउंड, फीस और ऑप्शन फॉर्म।"
         ),
         "abuse": (
             "मैं मदद के लिए यहाँ हूँ, बातचीत सम्मानजनक रखते हैं। अगर एडमिशन को लेकर कोई परेशानी है तो बताइए, "
@@ -443,6 +470,8 @@ def check_input(raw_query: str, max_chars: int = 2000, language: str = "en") -> 
         return _block("malpractice", MALPRACTICE_RESPONSE)
     if _any(_OFF_TOPIC, probe) and not _domain(probe):
         return _block("off_topic", OFF_TOPIC_RESPONSE)
+    if _any(_OUTSIDE_CAP, probe) and not _CAP_TERMS.search(probe):
+        return _block("outside_cap", OUTSIDE_CAP_RESPONSE)
     if _any(_ABUSE, probe) and not _domain(probe):
         return _block("abuse", ABUSE_RESPONSE)
 

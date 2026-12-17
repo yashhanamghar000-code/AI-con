@@ -196,6 +196,39 @@ KNOWN_DISCIPLINES: Dict[str, str] = {
 }
 
 
+# Short forms students type, mapped to words the college's branch name must contain. Checked in order.
+# Patterns are case-sensitive where the short form is also an English word ("IT", "CS").
+BRANCH_SHORT_FORMS: List[Tuple[str, Tuple[str, ...]]] = [
+    (r"(?i)\b(?:entc|e\s*&\s*tc|extc|e\s*and\s*tc|e&t?c)\b|(?i:telecommunication)", ("telecommunication",)),
+    (r"(?i:information\s+technology)|\bIT\b", ("information", "technology")),
+    (r"(?i)\b(?:aids|ai\s*&\s*ds|ai\s+and\s+ds)\b|(?i:artificial intelligence (?:\(ai\) )?and data science)", ("artificial", "data")),
+    (r"(?i)\b(?:aiml|ai\s*&\s*ml)\b|(?i:machine learning)", ("machine", "learning")),
+    (r"(?i)data\s+science", ("data", "science")),
+    (r"(?i:computer\s+science)|\bCSE?\b", ("computer", "science")),
+    (r"(?i)\bcomp\b|computer\s+engineering", ("computer", "engineering")),
+    (r"(?i)\bmech\b", ("mechanical",)),
+    (r"(?i)\belectrical\b", ("electrical",)),
+]
+MAX_PREDICTION_GAP = 3.0  # percentile points between a next-year prediction and the latest official cutoff
+DISC_DETAIL_PER_TIER = 3  # colleges per Reach/Target/Safety group described in full in a shortlist answer
+DISC_HISTORY_ENTRIES = 3  # most recent year/round cutoffs shown per college in a shortlist answer
+DISC_TABLE_ROWS = 12  # rows in the shortlist summary table (the cards and the PDF list every college)
+# Questions about the student's own chances (matched as whole words: "for me" must not match "for mechanical").
+PERSONAL_QUERY_RE = re.compile(
+    r"\b(?:my marks|my profile|can i get|for me|suggest|recommend|what can i get|eligible for tfws|tfws)\b")
+# Words a short follow-up may contain besides the detail it changes (English, and the Marathi / Hindi
+# words left after the query is normalised).
+FOLLOW_UP_GLUE = {
+    "what", "about", "how", "and", "for", "in", "the", "same", "then", "was", "is", "it", "if", "with", "of",
+    "cutoff", "closing", "percentile", "engineering", "engg", "branch", "category", "year", "please", "now", "also",
+    "चे", "चा", "ची", "काय", "मध्ये", "आणि", "साठी", "किती", "होता", "होती", "चं",
+    "में", "का", "की", "के", "क्या", "कितना", "कितनी", "था", "थी", "और", "लिए", "तो",
+}
+# Words that name a discipline even when they also appear in a college name ("... Institute of Technology").
+DISCIPLINE_WORDS = {"computer", "civil", "mechanical", "electrical", "electronics", "chemical", "information",
+                    "instrumentation", "production", "textile", "automobile", "aerospace", "artificial", "data"}
+
+
 def _format_branch_title(name: str) -> str:
     """Format branch name into title case while keeping standard conjunctions lowercase."""
     minor_words = {"and", "of", "in", "for", "with", "&"}
@@ -349,8 +382,12 @@ class Orchestrator:
                 )
             except Exception:
                 self.entity_resolver = None
+        if self.entity_resolver is not None and self.cutoff_agent is not None and hasattr(self.cutoff_agent, "merge_code_variants"):
+            self.cutoff_agent.merge_code_variants(self.entity_resolver.code_variants)
         # session_id -> institute_code of the college being discussed (for "its placements" follow-ups). Bounded.
         self._active_institute: Dict[str, Tuple[str, str]] = {}
+        # session_id -> what the last cutoff/trend answer was about, for "what about round 2?" follow-ups. Bounded.
+        self._last_slots: Dict[str, Dict[str, Any]] = {}
 
         # Phase 3 Admission Intelligence services
         self.rules_engine = AdmissionRulesEngine() if AdmissionRulesEngine is not None else None
@@ -452,34 +489,62 @@ class Orchestrator:
         return roman.get(token, int(token) if token.isdigit() else None)
 
     def extract_academic_year(self, question: str) -> Optional[str]:
-        m = re.search(r"\b(202[0-9]-[0-9]{2})\b", question)
+        m = re.search(r"\b(20[0-9]{2}-[0-9]{2})\b", question)
         return m.group(1) if m else None
 
     def extract_branch(self, question: str, institute_code: Optional[str]) -> Optional[str]:
         """Matches the question against this specific college's own branch list.
 
-        Requires overlap on distinctive discipline keywords (e.g. 'computer', 'civil',
-        'mechanical', 'aerospace') rather than generic terms ('engineering', 'technology').
+        First short forms students use (ENTC, IT, CSE, mech, AI&DS...), then overlap on distinctive
+        discipline words ('computer', 'civil', 'aerospace'), never on generic ones ('engineering') or on
+        words from the college's own name (some parsed branch names carry pieces of it, e.g.
+        "Civil Engineering Pune"). Ties go to the branch listed in more years, then the shorter name.
         """
         if self.cutoff_agent is None or not institute_code:
             return None
         branches = self.cutoff_agent.list_branches(institute_code)
         if not branches:
             return None
+        years = self.cutoff_agent.years_available(institute_code)
+        by_year = getattr(self.cutoff_agent, "_by_code", {}).get(str(institute_code), {})
+        name_words: Set[str] = set()
+        seen_in: Dict[str, int] = {}
+        for y in years:
+            college = by_year.get(y) or {}
+            name_words.update(w for w in re.findall(r"[a-z]+", (college.get("institute_name") or "").lower()) if len(w) > 2)
+            for b in college.get("branches", []):
+                if b.get("branch"):
+                    seen_in[b["branch"]] = seen_in.get(b["branch"], 0) + 1
+
+        def best_of(cands: List[str]) -> Optional[str]:
+            return min(cands, key=lambda b: (-seen_in.get(b, 0), len(b))) if cands else None
+
+        q_low = question.lower()
+        named = [b for b in branches if b.lower() in q_low]
+        if named:
+            return max(named, key=len)
+        for pattern, needed in BRANCH_SHORT_FORMS:
+            if re.search(pattern, question):
+                hits = [b for b in branches if all(w in b.lower() for w in needed)]
+                if hits:
+                    return best_of(hits)
 
         q_words = [w for w in re.findall(r"[a-zA-Z]+", question.lower()) if len(w) > 2]
-        q_distinctive = set(q_words) - GENERIC_BRANCH_STOPWORDS
+        q_distinctive = set(q_words) - GENERIC_BRANCH_STOPWORDS - (name_words - DISCIPLINE_WORDS)
         if not q_distinctive:
             return None
 
-        best, best_overlap = None, 0
+        scored: Dict[str, int] = {}
         for b in branches:
             b_words = [w for w in re.findall(r"[a-zA-Z]+", b.lower()) if len(w) > 2]
-            b_distinctive = set(b_words) - GENERIC_BRANCH_STOPWORDS
+            b_distinctive = set(b_words) - GENERIC_BRANCH_STOPWORDS - (name_words - DISCIPLINE_WORDS)
             overlap = len(q_distinctive & b_distinctive)
-            if overlap > best_overlap:
-                best, best_overlap = b, overlap
-        return best if best_overlap > 0 else None
+            if overlap:
+                scored[b] = overlap
+        if not scored:
+            return None
+        top = max(scored.values())
+        return best_of([b for b, v in scored.items() if v == top])
 
     def _requested_branch_in_query(self, question: str) -> Optional[str]:
         """Check if user query mentions a specific engineering discipline and return its clean canonical title."""
@@ -643,11 +708,12 @@ class Orchestrator:
         q_lower = question.lower()
         name = student_context.get("name") or self._t("student")
         raw_cat = str(student_context.get("category") or "OPEN").strip().upper()
-        raw_pct = student_context.get("percentage") or student_context.get("percentile") or 85.0
+        raw_pct = student_context.get("percentage") or student_context.get("percentile")
         try:
             pct = float(raw_pct)
-        except Exception:
-            pct = 85.0
+        except (TypeError, ValueError):
+            # No percentile in the profile: never assume one. The normal pipeline answers instead.
+            return None
         district = student_context.get("district") or "Maharashtra"
         stream = student_context.get("stream") or "Science (PCM)"
         ambitions = student_context.get("ambitions") or ""
@@ -910,6 +976,10 @@ class Orchestrator:
             pred_info = self.predict_next_year_cutoff(code, course_code=c.get("course_code"), seat_type=category)
             pred_pct = pred_info.get("predicted_percentile") if pred_info.get("predicted") else None
             pred_rk = pred_info.get("predicted_rank") if pred_info.get("predicted") else None
+            if pred_pct is not None and hist_pct is not None and abs(pred_pct - hist_pct) > MAX_PREDICTION_GAP:
+                # The model disagrees badly with the latest official cutoff (e.g. ~92.8 for VJTI Computer,
+                # which has closed above 99.9 every year): show no prediction rather than a misleading one.
+                pred_pct, pred_rk = None, None
 
             autonomy = "Affiliated"
             if "autonomous" in name.lower():
@@ -1130,7 +1200,9 @@ class Orchestrator:
             if not items:
                 return []
             out = [f"#### {title}", f"*{desc}*", ""]
-            for i, c in enumerate(items, 1):
+            # Full details for the first few only: the table above, the cards and the PDF list every college,
+            # and a 30-college answer in full detail is too long to read (and was cut off).
+            for i, c in enumerate(items[:DISC_DETAIL_PER_TIER], 1):
                 p_num = c.get("cap_priority", i)
                 if c.get("popularity_score") is not None:
                     pop_display = f"{c['popularity_score']:.1f}/100"
@@ -1144,7 +1216,7 @@ class Orchestrator:
                 hist_cuts = c.get("historical_cutoffs") or {}
                 if hist_cuts:
                     hist_lines = []
-                    for yr_key in sorted(hist_cuts.keys()):
+                    for yr_key in sorted(hist_cuts.keys())[-DISC_HISTORY_ENTRIES:]:
                         hc = hist_cuts[yr_key]
                         pct_v = hc.get("closing_percentile")
                         rnk_v = hc.get("closing_rank")
@@ -1172,6 +1244,8 @@ class Orchestrator:
                     + self._t("disc_pref_pop", pop=pop_display, roi=_roi(c['roi_tier']))
                     + self._t("disc_pref_fin", fee=fee_display, pkg=plc_display, auto=self._term(c.get('autonomy_type', 'Affiliated')))
                 )
+            if len(items) > DISC_DETAIL_PER_TIER:
+                out.append(self._t("disc_more", n=len(items) - DISC_DETAIL_PER_TIER))
             out.append("")
             return out
 
@@ -1191,7 +1265,7 @@ class Orchestrator:
             self._t("disc_matrix_header"),
             "| :---: | :---: | :--- | :---: | :---: | :---: | :---: | :---: | :---: | :--- |",
         ]
-        for c in college_list:
+        for c in college_list[:DISC_TABLE_ROWS]:
             p_idx = c.get("cap_priority", "-")
             c_code = c.get("institute_code", "-")
             c_name = c.get("institute_name", "-")
@@ -1217,6 +1291,9 @@ class Orchestrator:
             summary_table_lines.append(
                 f"| #{p_idx} | `{c_code}` | {c_name} | {tier_badge} | {cut_p} | {pred_p} | {fee_p} | {pkg_p} | {auto_p} | {ev_p} |"
             )
+        if len(college_list) > DISC_TABLE_ROWS:
+            summary_table_lines.append("")
+            summary_table_lines.append(self._t("disc_table_more", n=len(college_list) - DISC_TABLE_ROWS))
         summary_table_lines.append("")
 
         full_message = "\n".join(header_lines + summary_table_lines + body_lines + footer_lines)
@@ -1460,6 +1537,56 @@ class Orchestrator:
 
     _FOLLOWUP_RE = re.compile(r"\b(its|this college|that college|the college)\b", re.I)
 
+    def _expand_follow_up(self, question: str, session_id: str, institute_hint: Optional[str]) -> str:
+        """Turn a short follow-up ("what about round 2?") into a full question about the same college.
+
+        Only when the message names no college itself, the last answer in this session was a cutoff or
+        trend answer, and the message changes something (round, year, category or branch). Everything it
+        does not change is taken from that last answer, so nothing is guessed.
+        """
+        store = self.__dict__.setdefault("_last_slots", {})
+        prev = store.get(session_id)
+        if not prev or institute_hint or len(question) > 80 or not self._looks_like_follow_up(question):
+            if prev and not institute_hint:
+                store.pop(session_id, None)  # a new topic: an old college must not leak into later turns
+            return question
+        er = getattr(self, "entity_resolver", None)
+        if er is not None and er.resolve(question).status != "not_found":
+            return question
+        rnd, year, cat = self.extract_round(question), self.extract_academic_year(question), self.extract_category(question)
+        branch = self._requested_branch_in_query(question)
+        if not branch:
+            branch = next((" ".join(w.title() for w in needed) for pat, needed in BRANCH_SHORT_FORMS
+                           if re.search(pat, question)), None)
+        if not any((rnd, year, cat, branch)):
+            return question
+        branch = branch or prev.get("branch") or ""
+        cat = cat or prev.get("category") or ""
+        if prev.get("intent") == "trend" and not year:
+            return f"How has the {cat} cutoff for {branch} at {prev['name']} changed over the years?".replace("  ", " ")
+        year = year or prev.get("year") or ""
+        rnd = rnd or prev.get("round")
+        parts = [prev["name"], branch, cat, "cutoff", year, f"round {rnd}" if rnd else ""]
+        return " ".join(p for p in parts if p)
+
+    def _looks_like_follow_up(self, question: str) -> bool:
+        """Only the changed detail plus glue words ("what about round 2?", "फेरी 2 चे काय?", "and NT1")."""
+        q = question.lower()
+        q = re.sub(r"\bround\s*(?:i{1,3}|iv|[1-4])\b|\b20[0-9]{2}-[0-9]{2}\b", " ", q)
+        q = re.sub(r"\b[gl]?(?:open|sc|st|obc|nt1|nt2|nt3|vj|sbc|sebc)[sho]?\b|\btfws\b|\bews\b", " ", q)
+        for disc in sorted(KNOWN_DISCIPLINES, key=len, reverse=True):
+            q = re.sub(rf"\b{re.escape(disc)}\b", " ", q)
+        q = re.sub(r"\b(?:entc|it|cse|cs|comp|mech|aids|aiml)\b", " ", q)
+        words = [w.strip("?.,!;:'\"()।") for w in q.split()]
+        words = [w for w in words if w and not w.isdigit()]
+        return all(w in FOLLOW_UP_GLUE for w in words)
+
+    def _remember_slots(self, session_id: str, **slots: Any) -> None:
+        store = self.__dict__.setdefault("_last_slots", {})
+        if len(store) > 5000:
+            store.clear()
+        store[session_id] = slots
+
     def _record_id_for(self, name: Optional[str]) -> Optional[str]:
         entry = self.resolver._name_index.get(name or "") or {}
         return entry.get("record_id")
@@ -1600,6 +1727,8 @@ class Orchestrator:
         if active_sid != getattr(self, "_current_session_id", None):
             self._conv_context = {}
         self._current_session_id = active_sid
+        question = self._expand_follow_up(question, active_sid, institute_hint)
+        q_lower = question.lower()
 
         session_state = None
         if getattr(self, "memory_store", None) is not None:
@@ -1669,7 +1798,7 @@ class Orchestrator:
 
         if student_context and (
             is_multi_college_query or 
-            any(k in q_lower for k in ("my marks", "my profile", "can i get", "for me", "suggest", "recommend", "what can i get", "eligible for tfws", "tfws"))
+            PERSONAL_QUERY_RE.search(q_lower)
         ):
             pers_res = self._handle_personalized_student_query(question, student_context)
             if pers_res is not None:
@@ -1791,6 +1920,8 @@ class Orchestrator:
                     results = self.cutoff_agent.get_cutoffs(
                         code, year=year, branch_query=branch, category=category, round_no=round_no
                     )
+                    self._remember_slots(active_sid, intent="cutoff", name=matched_name, branch=branch,
+                                         category=category, round=round_no, year=year)
                     if results and not category:
                         # No category in the question: the student's own category and the newest year first,
                         # so a short answer shows the rows that matter to them (not defence/minority quotas).
@@ -1856,6 +1987,8 @@ class Orchestrator:
                         "evidence": "CUTOFF TREND EVIDENCE:\nTrend analysis unavailable.",
                     }
 
+                self._remember_slots(active_sid, intent="trend", name=matched_name, branch=branch,
+                                     category=self.extract_category(question), round=None, year=None)
                 trend_res = self.cutoff_analyzer.compare_across_years(
                     code, branch=branch, category=category, round_no=round_no
                 )
@@ -1941,7 +2074,7 @@ class Orchestrator:
             payload["status"] = "evidence_only"
             if student_context:
                 name = student_context.get("name") or "Student"
-                raw_cat = str(student_context.get("category") or "OPEN").strip()
+                raw_cat = str(student_context.get("category") or "not set in profile").strip()
                 pct = student_context.get("percentage") or student_context.get("percentile")
                 pct_str = f"{float(pct):.1f}%" if pct else "Declared"
                 pers_note = (

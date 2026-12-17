@@ -140,6 +140,16 @@ LINES: Dict[str, Dict[str, str]] = {
     "disc_safety_desc": {"en": "Your merit score comfortably exceeds closing cutoffs; essential safety nets to guarantee admission.",
                          "mr": "तुमचे गुण अंतिम कटऑफपेक्षा बऱ्यापैकी जास्त आहेत; प्रवेशाची शक्यता वाढवणारे आवश्यक सुरक्षित पर्याय.",
                          "hi": "आपका स्कोर क्लोज़िंग कटऑफ़ से आराम से ज़्यादा है; एडमिशन की संभावना बढ़ाने वाले ज़रूरी सुरक्षित विकल्प।"},
+    "disc_table_more": {
+        "en": "*+{n} more colleges in the college cards and the PDF.*",
+        "mr": "*आणखी {n} कॉलेज कॉलेज कार्ड आणि PDF मध्ये.*",
+        "hi": "*{n} और कॉलेज कॉलेज कार्ड और PDF में।*",
+    },
+    "disc_more": {
+        "en": "*+{n} more colleges in this group in the college cards and the PDF.*",
+        "mr": "*या गटात आणखी {n} कॉलेज कॉलेज कार्ड आणि PDF मध्ये.*",
+        "hi": "*इस समूह में {n} और कॉलेज कॉलेज कार्ड और PDF में।*",
+    },
     "disc_pdf_footer": {
         "en": "📄 **Official PDF Shortlist Report Available:** Click the Download PDF button below to export this complete verified shortlist.",
         "mr": "📄 **अधिकृत PDF यादी अहवाल उपलब्ध:** ही संपूर्ण पडताळलेली यादी डाउनलोड करण्यासाठी खालील PDF डाउनलोड बटण दाबा.",

@@ -89,6 +89,33 @@ def canonicalize_evidence_id(raw_id: Optional[str]) -> Tuple[Optional[str], Opti
     return norm, source_id
 
 
+_SHORT_CATEGORY = re.compile(r"^([GL]?)(OPEN|SC|ST|OBC|NT1|NT2|NT3|VJ|SBC|SEBC)([SHO]?)$")
+
+
+def match_category_codes(category: Optional[str], available: List[str]) -> set:
+    """Seat codes in ``available`` that a student's category word means.
+
+    CAP seat codes are G/L (general / ladies) + category + S/H/O (state / home university / other
+    university), e.g. GOPENS. Students write "OPEN" or "OBC": that means the general seat, state level
+    first (GOPENS), else the home/other-university seats of the same category. An exact code (GOPENS,
+    TFWS, EWS, DEFOPENS...) only matches itself.
+    """
+    if not category:
+        return set()
+    cat = category.strip().upper()
+    codes = {a.upper() for a in available if a}
+    if cat in codes:
+        return {cat}
+    m = _SHORT_CATEGORY.match(cat)
+    if not m:
+        return {cat}
+    gender, base, level = m.group(1) or "G", m.group(2), m.group(3)
+    levels = [level] if level else ["S", "H", "O"]
+    if not level and f"{gender}{base}S" in codes:
+        return {f"{gender}{base}S"}
+    return {f"{gender}{base}{lv}" for lv in levels} & codes or {cat}
+
+
 class CutoffAgent:
     def __init__(self, cutoffs_dir: Union[str, Path]):
         self.cutoffs_dir = Path(cutoffs_dir)
@@ -134,6 +161,21 @@ class CutoffAgent:
         except Exception:
             pass
 
+    def merge_code_variants(self, variants: Dict[str, str]) -> None:
+        """Some colleges changed their CAP code (COEP: 06006 until 2024-25, 16006 from 2025-26).
+
+        ``variants`` maps each old spelling to the current code; the current code then also holds the
+        years that are only stored under the old one, so a question about COEP 2023-24 finds them.
+        """
+        for old, new in (variants or {}).items():
+            old, new = str(old).zfill(5), str(new).zfill(5)
+            if old == new or old not in self._by_code:
+                continue
+            merged = dict(self._by_code.get(new, {}))
+            for year, college in self._by_code[old].items():
+                merged.setdefault(year, college)
+            self._by_code[new] = merged
+
     def years_available(self, institute_code: Union[str, int]) -> List[str]:
         """Return sorted list of academic years available for an institute."""
         code_str = str(institute_code).strip()
@@ -175,9 +217,10 @@ class CutoffAgent:
                 branch_name = branch.get("branch") or ""
                 if branch_query and branch_query.lower() not in branch_name.lower():
                     continue
+                wanted = match_category_codes(category, [c.get("category", "") for c in branch.get("categories", [])])
                 for cat in branch.get("categories", []):
                     cat_name = cat.get("category", "")
-                    if category and cat_name.upper() != category.upper():
+                    if category and cat_name.upper() not in wanted:
                         continue
                     for cutoff in cat.get("cutoffs", []):
                         if round_no and cutoff.get("round") != round_no:

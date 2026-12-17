@@ -53,6 +53,9 @@ KNOWN_TRUNCATION_REPAIRS: Dict[str, str] = {
 }
 
 
+SAME_COMPUTER_DISCIPLINE = {"Computer Engineering", "Computer Science and Engineering"}
+
+
 class BranchTaxonomyService:
     """Provides canonical resolution and categorization for engineering disciplines."""
 
@@ -229,6 +232,11 @@ class BranchTaxonomyService:
             req_res = self.resolve_branch(req)
             # Exact canonical equality
             if res.canonical_name.lower() == req_res.canonical_name.lower():
+                return True
+            # Colleges name the same discipline either way: "Computer Engineering" (most Pune / Mumbai
+            # colleges) or "Computer Science and Engineering" (most Vidarbha / Marathwada colleges).
+            pair = {res.canonical_name, req_res.canonical_name}
+            if pair <= SAME_COMPUTER_DISCIPLINE:
                 return True
             # Same group if related branches was requested
             if req.lower() in ("related", "computer", "all related") and res.canonical_group == "Computer & IT Engineering":

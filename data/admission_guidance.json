@@ -19,7 +19,12 @@
         "how does cap",
         "admission process",
         "counselling process",
-        "counseling process"
+        "counseling process",
+        "cap rounds",
+        "how many rounds",
+        "किती फेऱ्या",
+        "कितने राउंड",
+        "कितनी फेरी"
       ],
       "title": "Centralised Admission Process (CAP) — overview",
       "steps": [
@@ -64,7 +69,9 @@
         "documents required",
         "certificate",
         "what papers",
-        "checklist"
+        "checklist",
+        "कागदपत्र",
+        "दस्तावेज"
       ],
       "title": "Documents commonly required",
       "steps": [
@@ -151,7 +158,13 @@
         "minority seat",
         "all india seat",
         "seat type",
-        "ews"
+        "ews",
+        "होम युनिव्हर्सिटी",
+        "होम यूनिवर्सिटी",
+        "eligible for tfws",
+        "tfws seat",
+        "tfws जाग",
+        "tfws सीट"
       ],
       "title": "Seat types",
       "steps": [
@@ -178,6 +191,59 @@
             "अल्पसंख्यक और अखिल भारतीय सीट कोटे के नियम और सूचियाँ अलग होती हैं।"
           ],
           "caveat": "पात्रता की शर्तें उस साल के आधिकारिक नियमों में दी जाती हैं; पोर्टल पर पुष्टि करें।"
+        }
+      }
+    },
+    "freeze_float_slide": {
+      "keywords": [
+        "freeze",
+        "float",
+        "slide",
+        "betterment",
+        "first preference",
+        "auto freeze",
+        "auto-freeze",
+        "फ्रीझ",
+        "फ्रीज",
+        "फ़्रीज़",
+        "फ्लोट",
+        "फ़्लोट",
+        "स्लाइड",
+        "पहिली पसंती",
+        "पहली पसंद",
+        "बेटरमेंट"
+      ],
+      "title": "Freeze, float and slide after a CAP allotment",
+      "steps": [
+        "If you get your first preference in any CAP round, that seat is frozen automatically: you must accept it and you do not take part in later rounds.",
+        "Freeze: accept the allotted seat and stop. You will not be considered in later rounds.",
+        "Float (betterment): accept the allotted seat and stay in the next round. You keep this seat unless you get a seat higher in your option form, in any college.",
+        "Slide: accept the allotted seat and stay in the next round, but only for higher-preference branches in the same college.",
+        "Whatever you choose, accept the seat on the portal (and pay the seat acceptance fee) before the deadline, or you lose it."
+      ],
+      "caveat": "These rules come from the CET Cell CAP information brochure and can change each year; confirm them in the current brochure.",
+      "i18n": {
+        "mr": {
+          "title": "CAP वाटपानंतर फ्रीझ, फ्लोट आणि स्लाइड",
+          "steps": [
+            "कोणत्याही CAP फेरीत तुम्हाला पहिली पसंती मिळाली तर ती जागा आपोआप फ्रीझ होते: ती स्वीकारावी लागते आणि पुढील फेऱ्यांमध्ये तुम्ही सहभागी होत नाही.",
+            "फ्रीझ: मिळालेली जागा स्वीकारा आणि थांबा. पुढील फेऱ्यांमध्ये तुमचा विचार होत नाही.",
+            "फ्लोट (बेटरमेंट): मिळालेली जागा स्वीकारा आणि पुढील फेरीत राहा. ऑप्शन फॉर्ममध्ये वरची जागा (कोणत्याही कॉलेजमध्ये) मिळेपर्यंत ही जागा तुमच्याकडेच राहते.",
+            "स्लाइड: मिळालेली जागा स्वीकारा आणि पुढील फेरीत राहा, पण फक्त त्याच कॉलेजमधील वरच्या पसंतीच्या शाखांसाठी.",
+            "काहीही निवडले तरी मुदतीपूर्वी पोर्टलवर जागा स्वीकारा (आणि सीट स्वीकृती शुल्क भरा), नाहीतर जागा जाते."
+          ],
+          "caveat": "हे नियम CET Cell च्या CAP माहिती पुस्तिकेतील आहेत आणि दरवर्षी बदलू शकतात; चालू पुस्तिकेत खात्री करा."
+        },
+        "hi": {
+          "title": "CAP आवंटन के बाद फ़्रीज़, फ़्लोट और स्लाइड",
+          "steps": [
+            "किसी भी CAP राउंड में पहली पसंद मिलने पर वह सीट अपने-आप फ़्रीज़ हो जाती है: उसे स्वीकार करना होता है और आप आगे के राउंड में शामिल नहीं होते।",
+            "फ़्रीज़: मिली हुई सीट स्वीकार करें और रुक जाएँ। आगे के राउंड में आप पर विचार नहीं होता।",
+            "फ़्लोट (बेटरमेंट): मिली हुई सीट स्वीकार करें और अगले राउंड में बने रहें। ऑप्शन फ़ॉर्म में ऊपर की सीट (किसी भी कॉलेज में) मिलने तक यह सीट आपकी रहती है।",
+            "स्लाइड: मिली हुई सीट स्वीकार करें और अगले राउंड में बने रहें, लेकिन सिर्फ़ उसी कॉलेज की ऊपर की पसंद वाली ब्रांचों के लिए।",
+            "जो भी चुनें, समय-सीमा से पहले पोर्टल पर सीट स्वीकार करें (और सीट स्वीकृति शुल्क भरें), नहीं तो सीट चली जाती है।"
+          ],
+          "caveat": "ये नियम CET Cell की CAP सूचना पुस्तिका से हैं और हर साल बदल सकते हैं; मौजूदा पुस्तिका में पुष्टि करें।"
         }
       }
     }

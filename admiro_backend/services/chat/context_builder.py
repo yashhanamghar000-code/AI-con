@@ -39,7 +39,8 @@ class StudentContextBuilder:
         )
         locations = i_info.get("locations") or []
         district = p_info.get("district") or (locations[0] if locations else None) or "Maharashtra"
-        category = a_info.get("category") or p_info.get("category") or "OPEN"
+        # Unknown stays unknown (None): answers must not show "Category: OPEN" for a student who never said so.
+        category = a_info.get("category") or p_info.get("category") or None
 
         try:
             from admiro_backend.services.profile.profile_service import missing_fields

@@ -41,6 +41,10 @@ _TERMS: Dict[str, str] = {
     "जळगाव": "Jalgaon", "अहमदनगर": "Ahmednagar", "नांदेड": "Nanded",
     # branches
     "माहिती तंत्रज्ञान": "Information Technology", "सूचना प्रौद्योगिकी": "Information Technology",
+    "इन्फॉर्मेशन टेक्नॉलॉजी": "Information Technology", "इंफॉर्मेशन टेक्नोलॉजी": "Information Technology",
+    "इन्फॉर्मेशन टेक्नोलॉजी": "Information Technology", "इंफॉर्मेशन टेक्नॉलॉजी": "Information Technology",
+    # trend wording, so "how did it change over the years" reaches the trend answer
+    "वर्षानुसार कसा बदलला": "changed over the years", "सालों में कैसे बदला": "changed over the years",
     "कृत्रिम बुद्धिमत्ता": "Artificial Intelligence and Data Science", "आर्टिफिशियल इंटेलिजेंस": "Artificial Intelligence",
     "डेटा सायन्स": "Data Science", "डेटा साइंस": "Data Science",
     "कॉम्प्युटर": "Computer Engineering", "कम्प्युटर": "Computer Engineering", "कंप्यूटर": "Computer Engineering",
@@ -67,6 +71,14 @@ _TERMS: Dict[str, str] = {
     "समजावून सांगा": "explain", "समजावून सांग": "explain", "समझाइए": "explain", "समझाएं": "explain",
     "समझाओ": "explain", "प्रक्रिया": "process", "प्रोसेस": "process",
     "ऑप्शन फॉर्म": "option form", "पसंतीक्रम": "option form", "मेरिट": "merit", "गुणवत्ता यादी": "merit list",
+    # CAP rules vocabulary
+    "फ्रीझ": "freeze", "फ्रीज": "freeze", "फ़्रीज़": "freeze", "फ़्रीज": "freeze", "फ्लोट": "float", "फ़्लोट": "float",
+    "स्लाइड": "slide", "स्लाईड": "slide", "बेटरमेंट": "betterment",
+    "पहिली पसंती": "first preference", "पहली पसंद": "first preference",
+    "होम युनिव्हर्सिटी": "home university", "होम यूनिवर्सिटी": "home university",
+    "पात्र": "eligible", "किती CAP फेऱ्या": "how many CAP rounds", "किती फेऱ्या": "how many rounds",
+    "कितने CAP राउंड": "how many CAP rounds", "कितने राउंड": "how many rounds", "फेऱ्या": "rounds",
+    "म्हणजे काय": "what is", "क्या होती है": "what is", "क्या होता है": "what happens", "काय होते": "what happens",
     # romanised Marathi / Hindi glue words that otherwise confuse the parser
     "madhe": "in", "madhye": "in", "madhil": "in", "mein": "in",
 }
