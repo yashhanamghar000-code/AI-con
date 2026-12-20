@@ -6,6 +6,7 @@ import { useEffect } from 'react';
 import 'react-native-reanimated';
 import { Theme } from '@/constants/Theme';
 import { AccessProvider } from '@/lib/access';
+import { AppConfigProvider, AppGate } from '@/lib/appConfig';
 import { LanguageProvider, useLanguage } from '@/lib/i18n';
 import { StudentProvider } from '@/lib/StudentContext';
 
@@ -36,12 +37,16 @@ export default function RootLayout() {
 
   return (
     <LanguageProvider>
-      <AccessProvider>
-        <StudentProvider>
-          <StatusBar style="dark" />
-          <RootStack />
-        </StudentProvider>
-      </AccessProvider>
+      <AppConfigProvider>
+        <AppGate>
+          <AccessProvider>
+            <StudentProvider>
+              <StatusBar style="dark" />
+              <RootStack />
+            </StudentProvider>
+          </AccessProvider>
+        </AppGate>
+      </AppConfigProvider>
     </LanguageProvider>
   );
 }

@@ -102,7 +102,7 @@ def install_error_handlers(app: FastAPI) -> None:
 
     @app.exception_handler(ConflictError)
     async def _conflict(request: Request, exc: ConflictError):
-        return error_response(409, exc.message)
+        return error_response(409, exc.message, code=getattr(exc, "code", None))
 
     @app.exception_handler(ValidationError)
     async def _domain_validation(request: Request, exc: ValidationError):

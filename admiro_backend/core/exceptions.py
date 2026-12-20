@@ -30,6 +30,11 @@ class ConflictError(AdmiroException):
     """Raised on state conflicts, such as duplicate user registration."""
     pass
 
+class GoogleLinkRequiredError(ConflictError):
+    """Google sign-in for an email that already has a password account: the password must be confirmed once."""
+    code = "google_link_required"
+
+
 class SubscriptionRequiredError(AdmiroException):
     """Raised when an authenticated user without an active subscription calls a paid endpoint (HTTP 402)."""
     code = "SUBSCRIPTION_REQUIRED"

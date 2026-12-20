@@ -39,6 +39,8 @@ class Pbkdf2PasswordHasher:
     def verify_password(self, plain_password: str, hashed_password: str) -> bool:
         if not hashed_password or plain_password is None:
             return False
+        if hashed_password.startswith("!"):  # account without a password (e.g. Google sign-in only)
+            return False
 
         if hashed_password.startswith(f"{ALGORITHM}$"):
             try:

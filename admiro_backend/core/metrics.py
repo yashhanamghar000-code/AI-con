@@ -149,3 +149,10 @@ def reset_latency() -> None:
         _recent.clear()
         _slow_counts.clear()
         _slow_events.clear()
+
+
+def counter_values(name: str) -> Dict[str, float]:
+    """Current values of one counter in this process, keyed by its labels ("guard=crisis,action=blocked")."""
+    with _lock:
+        items = [(labels, v) for (n, labels), v in _counters.items() if n == name]
+    return {",".join(f"{k}={val}" for k, val in labels): v for labels, v in items}

@@ -51,6 +51,10 @@ def principal_from_token(raw_token: Optional[str]) -> Optional[Principal]:
     if not raw_token:
         return None
     claims = _provider().decode_token(raw_token)
+    if not claims.get("demo"):
+        from admiro_backend.services.admin.user_admin import token_cut_off
+        if token_cut_off(claims):
+            raise AuthenticationError("Your session has ended. Please log in again.")
     principal = Principal(
         user_id=claims["sub"],
         role=claims.get("role", "student"),

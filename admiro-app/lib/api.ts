@@ -1,5 +1,6 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import Constants from 'expo-constants';
+import { getLanguage } from '@/lib/i18n';
 import { Platform } from 'react-native';
 import { fetch as expoFetch } from 'expo/fetch';
 import type { Tier } from '@/constants/Theme';
@@ -11,7 +12,37 @@ export type UserRecord = {
   name: string;
   email: string;
   role?: 'student' | 'parent' | 'counselor' | 'admin' | string;
+  auth_provider?: 'password' | 'google' | 'both' | string;
 };
+
+export type I18nText = { en?: string; mr?: string; hi?: string };
+export type Announcement = { id: string; title: I18nText; body: I18nText; level: 'info' | 'warning' | 'success'; audience: string; ends_at?: string | null };
+export type AppConfig = {
+  maintenance: { enabled: boolean; message: I18nText };
+  features: Record<string, boolean>;
+  announcements: Announcement[];
+  app_version: { min_version: string; latest_version: string; store_url_android: string; store_url_ios: string; update_required: boolean };
+  google: { enabled: boolean; web_client_id: string; android_client_id: string; ios_client_id: string };
+};
+
+/** Version of this app build (app.json "version"); the server compares it with the admin's minimum version. */
+export const APP_VERSION: string = (Constants as unknown as { expoConfig?: { version?: string } | null }).expoConfig?.version || '';
+
+/** Sent with every request so admin feature switches and messages can target the mobile app. */
+export function clientHeaders(): Record<string, string> {
+  return { 'X-Admiro-Client': 'app', ...(APP_VERSION ? { 'X-Admiro-App-Version': APP_VERSION } : {}), 'Accept-Language': getLanguage() };
+}
+
+type StaleListener = () => void;
+const staleListeners = new Set<StaleListener>();
+/** Called when the server says "maintenance" or "feature switched off", so the config is re-read at once. */
+export function onConfigStale(fn: StaleListener): () => void {
+  staleListeners.add(fn);
+  return () => { staleListeners.delete(fn); };
+}
+function signalConfigStale() {
+  staleListeners.forEach((fn) => { try { fn(); } catch { /* listener error */ } });
+}
 
 export type StudentProfile = {
   user_id: string;
@@ -650,7 +681,8 @@ async function fetchWithTimeout(url: string, init: RequestInit = {}, timeoutMs =
   const timer = ctrl ? setTimeout(() => ctrl.abort(), timeoutMs) : null;
   const base = url.replace(/(https?:\/\/[^/]+).*/, '$1');
   try {
-    const res = await fetch(url, { ...init, signal: ctrl?.signal });
+    const headers = { ...clientHeaders(), ...((init.headers as Record<string, string>) || {}) };
+    const res = await fetch(url, { ...init, headers, signal: ctrl?.signal });
     setConnection({ status: 'ok', url: base });
     return res;
   } catch (e) {
@@ -728,6 +760,7 @@ async function req<T>(path: string, init: ReqInit = {}, retried = false): Promis
       throw new ApiError(String(msg), 402, 'SUBSCRIPTION_REQUIRED');
     }
     if (res.status === 429) throw new ApiError('You are sending requests too quickly. Please wait a moment.', 429, code);
+    if (code === 'maintenance' || code === 'feature_disabled') signalConfigStale();
     throw new ApiError(String(msg), res.status, code);
   }
   return data as T;
@@ -1045,6 +1078,17 @@ export const api = {
       body: JSON.stringify({ consent: true, ...body }),
     });
   },
+  /** Public app settings set by the Admiro team: maintenance, feature switches, announcements, versions, Google. */
+  async config(): Promise<AppConfig> {
+    return req<AppConfig>('/api/config', { timeoutMs: 8000 });
+  },
+  /** Google sign-in / sign-up. 409 code `google_link_required`: send the existing account's password once. */
+  async googleLogin(body: { id_token: string; consent?: boolean; password?: string; referral_code?: string }) {
+    return req<AuthResult & { created?: boolean }>('/api/auth/google', { method: 'POST', body: JSON.stringify(body) });
+  },
+  async chatFeedback(body: { rating: 1 | -1; query: string; answer: string; language: string; comment?: string }) {
+    return req<{ success: boolean }>('/api/feedback', { method: 'POST', body: JSON.stringify(body) });
+  },
   async login(body: { email: string; password: string }) {
     return req<AuthResult>('/api/auth/login', {
       method: 'POST',
@@ -1184,7 +1228,7 @@ export const api = {
       const f = (Platform.OS === 'web' ? fetch : expoFetch) as unknown as typeof fetch;
       res = await f(`${session.apiUrl}/api/chat/stream`, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json', Accept: 'text/event-stream', ...(session.token ? { Authorization: `Bearer ${session.token}` } : {}) },
+        headers: { ...clientHeaders(), 'Content-Type': 'application/json', Accept: 'text/event-stream', ...(session.token ? { Authorization: `Bearer ${session.token}` } : {}) },
         body,
       });
     } catch {

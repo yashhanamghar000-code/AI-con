@@ -20,6 +20,7 @@ import {
 } from '@/lib/api';
 import { cn } from '@/lib/cn';
 import { FamilyInviteCard, ReferralCard, WhatsAppCard } from '@/components/app/AdmissionWidgets';
+import { useAppConfig } from '@/lib/appConfig';
 import { useLanguage, type StringKey } from '@/lib/i18n';
 
 const errText = (e: unknown) => (e instanceof ApiError || e instanceof Error ? e.message : 'Something went wrong.');
@@ -70,11 +71,11 @@ export function ReportButton({ variant = 'dark' as 'dark' | 'outline' | 'primary
   );
 }
 
-const ADMISSION_CARDS: { to: string; icon: IconName; title: StringKey; sub: StringKey }[] = [
-  { to: '/app/tools/option-form', icon: 'layers', title: 'tools.optionForm', sub: 'tools.optionFormSub' },
-  { to: '/app/tools/simulator', icon: 'route', title: 'tools.simulator', sub: 'tools.simulatorSub' },
-  { to: '/app/tools/allotment', icon: 'check', title: 'tools.allotment', sub: 'tools.allotmentSub' },
-  { to: '/app/tools/costs', icon: 'rupee', title: 'tools.costs', sub: 'tools.costsSub' },
+const ADMISSION_CARDS: { to: string; icon: IconName; title: StringKey; sub: StringKey; feature?: string }[] = [
+  { to: '/app/tools/option-form', icon: 'layers', title: 'tools.optionForm', sub: 'tools.optionFormSub', feature: 'option_form' },
+  { to: '/app/tools/simulator', icon: 'route', title: 'tools.simulator', sub: 'tools.simulatorSub', feature: 'simulator' },
+  { to: '/app/tools/allotment', icon: 'check', title: 'tools.allotment', sub: 'tools.allotmentSub', feature: 'allotment_advisor' },
+  { to: '/app/tools/costs', icon: 'rupee', title: 'tools.costs', sub: 'tools.costsSub', feature: 'cost_calculator' },
   { to: '/app/notifications', icon: 'bell', title: 'tools.notifications', sub: 'tools.notificationsSub' },
 ];
 
@@ -85,11 +86,12 @@ const TOOL_CARDS: { to: string; icon: IconName; title: StringKey; sub: StringKey
   { to: '/app/journey/documents#check', icon: 'file-check', title: 'tools.docCheck', sub: 'tools.docCheckSub' },
 ];
 
-function ToolLinks({ cards }: { cards: { to: string; icon: IconName; title: StringKey; sub: StringKey }[] }) {
+function ToolLinks({ cards }: { cards: { to: string; icon: IconName; title: StringKey; sub: StringKey; feature?: string }[] }) {
   const { t } = useLanguage();
+  const { feature } = useAppConfig();
   return (
     <div className="grid gap-3 md:grid-cols-2">
-      {cards.map((c, i) => (
+      {cards.filter((c) => !c.feature || feature(c.feature)).map((c, i) => (
         <motion.div key={c.to} initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: i * 0.04 }}>
           <Link to={c.to} className="flex items-center gap-3 rounded-18 border border-line bg-white p-4 transition-colors hover:border-ink">
             <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-12 bg-volt text-ink">

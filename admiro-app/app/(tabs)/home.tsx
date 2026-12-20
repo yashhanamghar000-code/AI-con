@@ -6,6 +6,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { Theme, tierColors, type Tier } from '@/constants/Theme';
 import { api, normalizeCollegeItem, session, type CollegeItem } from '@/lib/api';
 import { ConnectionBanner } from '@/components/ConnectionBanner';
+import { AnnouncementBar } from '@/lib/appConfig';
 import { useLanguage } from '@/lib/i18n';
 import { useStudent } from '@/lib/StudentContext';
 
@@ -72,6 +73,8 @@ export default function HomeDashboardScreen() {
             <Text style={styles.outlineBtnText}>{profile.percentile != null ? t('home.editScore') : t('home.setupScore')}</Text>
           </Pressable>
         </View>
+
+        <AnnouncementBar />
 
         {/* Dark Profile Card */}
         <View style={styles.inkCard}>

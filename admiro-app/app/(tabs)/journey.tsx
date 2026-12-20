@@ -1,3 +1,4 @@
+import { withFeature } from '@/lib/appConfig';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { useRouter } from 'expo-router';
 import React, { useEffect, useState } from 'react';
@@ -10,7 +11,7 @@ import { capStatusKey } from '@/lib/strings';
 import { useLanguage } from '@/lib/i18n';
 import { useStudent } from '@/lib/StudentContext';
 
-export default function MobileJourneyScreen() {
+function MobileJourneyScreen() {
   const router = useRouter();
   const { profile, shortlistedCodes, documents } = useStudent();
   const mandatory = documents.filter((d) => d.status !== 'notNeeded' && d.status !== 'conditional');
@@ -97,3 +98,5 @@ const styles = StyleSheet.create({
   stepTitle: { fontSize: 15, fontWeight: '700', color: Theme.ink },
   stepDesc: { fontSize: 12, color: Theme.muted },
 });
+
+export default withFeature('journey', MobileJourneyScreen);

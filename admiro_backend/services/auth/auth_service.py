@@ -16,6 +16,7 @@ from admiro_backend.core.exceptions import (
     AuthenticationError,
     ConflictError,
     EntityNotFoundError,
+    GoogleLinkRequiredError,
     ValidationError,
 )
 from admiro_backend.core.interfaces.auth_interface import IPasswordHasher, ITokenProvider
@@ -34,6 +35,7 @@ def _public_user(user: Dict[str, Any]) -> Dict[str, Any]:
         "email": user["email"],
         "role": user.get("role") or "student",
         "created_at": str(created) if created is not None else None,
+        "auth_provider": user.get("auth_provider") or "password",
     }
 
 
@@ -72,6 +74,13 @@ class AuthService:
             "token_type": "bearer",
             "expires_in": settings.ACCESS_TOKEN_MINUTES * 60,
         }
+
+    @staticmethod
+    def _ensure_active(user: Dict[str, Any]) -> None:
+        from admiro_backend.services.admin.user_admin import UserAdminService
+        message = UserAdminService.blocked_message(user)
+        if message:
+            raise AuthenticationError(message)
 
     def _validate_password(self, password: str) -> None:
         if len(password or "") < settings.PASSWORD_MIN_LENGTH:
@@ -123,9 +132,15 @@ class AuthService:
                           ip: Optional[str] = None) -> Tuple[Dict[str, Any], Dict[str, str]]:
         email_clean = email.strip().lower()
         user = self.user_repo.get_by_email(email_clean)
+        if user and str(user.get("password_hash") or "").startswith("!google"):
+            self._audit("login_failed", user["id"], ip, detail="google-only account")
+            raise AuthenticationError("This account signs in with Google. Use \"Continue with Google\".")
         if not user or not self.hasher.verify_password(password, user["password_hash"]):
             self._audit("login_failed", user["id"] if user else None, ip, detail=email_clean)
             raise AuthenticationError("Invalid email or password.")
+        if (user.get("status") or "active") != "active":
+            self._audit("login_blocked", user["id"], ip, detail=user.get("status") or "")
+            self._ensure_active(user)
 
         db = self._db()
         if hasattr(self.hasher, "needs_rehash") and self.hasher.needs_rehash(user["password_hash"]) and db is not None:
@@ -139,6 +154,48 @@ class AuthService:
         self._audit("login", user["id"], ip)
         return _public_user({**user, "role": self._role_for(user)}), self.issue_tokens(user)
 
+    def google_login(self, id_token: str, consent: bool = False, password: Optional[str] = None,
+                     ip: Optional[str] = None, verifier=None) -> Tuple[Dict[str, Any], Dict[str, str], bool]:
+        """Sign in or sign up with a Google ID token. Returns (user, tokens, created).
+
+        An email that already has a password account is linked only after that password is confirmed once:
+        sign-up does not verify email ownership, so someone else could have registered the address first.
+        """
+        from admiro_backend.services.auth.google_auth import unusable_password_hash, verify_google
+        g = verify_google(id_token, verifier)
+        db = self._db()
+        user = db.get_user_by_google_sub(g["sub"]) if db is not None else None
+        created = False
+        if user is None:
+            existing = self.user_repo.get_by_email(g["email"])
+            if existing is not None:
+                if existing.get("google_sub") and existing["google_sub"] != g["sub"]:
+                    raise ConflictError("This email is already linked to a different Google account.")
+                if not password:
+                    raise GoogleLinkRequiredError(
+                        "An Admiro account with this email already exists. Enter its password once to link Google.")
+                if not self.hasher.verify_password(password, existing["password_hash"]):
+                    self._audit("google_link_failed", existing["id"], ip)
+                    raise AuthenticationError("That password is not right for this account.")
+                self._ensure_active(existing)
+                db.link_google(existing["id"], g["sub"])
+                self._audit("google_linked", existing["id"], ip)
+                user = self.user_repo.get_by_id(existing["id"])
+            else:
+                if not consent:
+                    raise ValidationError("You must accept the Privacy Policy and Terms to create an account.")
+                user_id = f"user_{uuid.uuid4().hex[:12]}"
+                user = db.create_user(user_id=user_id, name=g["name"], email=g["email"],
+                                      password_hash=unusable_password_hash(), role="student", consent=True,
+                                      auth_provider="google", google_sub=g["sub"])
+                self._audit("register_google", user_id, ip)
+                created = True
+        self._ensure_active(user)
+        if db is not None and hasattr(db, "touch_last_login"):
+            db.touch_last_login(user["id"])
+        self._audit("login_google", user["id"], ip)
+        return _public_user({**user, "role": self._role_for(user)}), self.issue_tokens(user), created
+
     def refresh(self, refresh_token: str) -> Tuple[Dict[str, Any], Dict[str, str]]:
         from admiro_backend.services.auth.token_service import REFRESH
         payload = self.token_provider.decode_token(refresh_token, expected_type=REFRESH)
@@ -147,6 +204,7 @@ class AuthService:
             raise AuthenticationError("Account no longer exists.")
         if int(user.get("token_version") or 0) != int(payload.get("tv", 0)):
             raise AuthenticationError("Session has been invalidated. Please log in again.")
+        self._ensure_active(user)
         # Rotation: the presented refresh token can never be used again.
         self.token_provider.revoke(payload)
         return _public_user({**user, "role": self._role_for(user)}), self.issue_tokens(user)
@@ -193,11 +251,17 @@ class AuthService:
         self.token_provider.revoke(payload)
         self._audit("password_reset", user["id"], ip)
 
-    def delete_account(self, user_id: str, password: str, ip: Optional[str] = None) -> None:
+    def delete_account(self, user_id: str, password: str, ip: Optional[str] = None,
+                       google_id_token: Optional[str] = None, verifier=None) -> None:
         user = self.user_repo.get_by_id(user_id)
         if not user:
             raise EntityNotFoundError("User not found.")
-        if not self.hasher.verify_password(password, user["password_hash"]):
+        if google_id_token and user.get("google_sub"):
+            # Google-only accounts have no password: a fresh Google sign-in confirms instead.
+            from admiro_backend.services.auth.google_auth import verify_google
+            if verify_google(google_id_token, verifier)["sub"] != user["google_sub"]:
+                raise AuthenticationError("Confirm with the Google account linked to Admiro.")
+        elif not self.hasher.verify_password(password or "", user["password_hash"]):
             raise AuthenticationError("Password confirmation failed.")
         self._db().delete_user(user_id)
         self._audit("account_deleted", user_id, ip)

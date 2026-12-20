@@ -7,7 +7,7 @@ from admiro_backend.api.dependencies import (
     Principal, get_auth_service, get_client_ip, get_principal, require_user,
 )
 from admiro_backend.api.schemas.auth_schemas import (
-    DeleteAccountRequest, ForgotPasswordRequest, LoginRequest, LogoutRequest,
+    DeleteAccountRequest, ForgotPasswordRequest, GoogleLoginRequest, LoginRequest, LogoutRequest,
     RefreshRequest, RegisterRequest, ResetPasswordRequest,
 )
 from admiro_backend.config.settings import settings
@@ -66,6 +66,30 @@ def login_user(req: LoginRequest, request: Request, auth_service=Depends(get_aut
     return _auth_payload("Login successful.", user, tokens)
 
 
+@router.post("/google")
+def google_login(req: GoogleLoginRequest, request: Request, auth_service=Depends(get_auth_service)):
+    """Sign in or sign up with Google (ID token from the web button or the mobile Google Sign-In).
+
+    409 ``google_link_required``: an account with this email already exists; send its ``password`` once to link.
+    """
+    try:
+        user, tokens, created = auth_service.google_login(req.id_token, consent=req.consent, password=req.password,
+                                                          ip=get_client_ip(request))
+    except Exception:
+        metrics.inc("admiro_auth_events_total", {"event": "google_failed"})
+        raise
+    if created and req.referral_code:
+        from admiro_backend.container import container
+        try:
+            container.referral_service.record_signup(user["id"], req.referral_code)
+        except Exception:  # an unknown code never blocks sign-up
+            pass
+    metrics.inc("admiro_auth_events_total", {"event": "google_register" if created else "google_login"})
+    payload = _auth_payload("Account created successfully." if created else "Login successful.", user, tokens)
+    payload["created"] = created
+    return payload
+
+
 @router.post("/refresh")
 def refresh_tokens(req: RefreshRequest, auth_service=Depends(get_auth_service)):
     user, tokens = auth_service.refresh(req.refresh_token)
@@ -102,7 +126,8 @@ def export_my_data(principal: Principal = Depends(require_user), auth_service=De
 def delete_my_account(req: DeleteAccountRequest, request: Request, principal: Principal = Depends(require_user),
                       auth_service=Depends(get_auth_service)):
     """DPDP Act: right to erasure. Requires password re-confirmation."""
-    auth_service.delete_account(principal.user_id, req.password, ip=get_client_ip(request))
+    auth_service.delete_account(principal.user_id, req.password, ip=get_client_ip(request),
+                                google_id_token=req.google_id_token)
     auth_service.logout(principal.claims)
     return {"success": True, "message": "Your account and all associated data have been deleted."}
 

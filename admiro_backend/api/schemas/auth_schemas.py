@@ -59,7 +59,17 @@ class ResetPasswordRequest(BaseModel):
 
 
 class DeleteAccountRequest(BaseModel):
-    password: str = Field(..., max_length=128)
+    password: str = Field("", max_length=128)
+    google_id_token: Optional[str] = Field(None, max_length=4096,
+                                           description="Google-only accounts confirm with a fresh Google sign-in.")
+
+
+class GoogleLoginRequest(BaseModel):
+    id_token: str = Field(..., min_length=20, max_length=4096)
+    consent: bool = Field(False, description="Privacy Policy and Terms accepted (needed only for a new account).")
+    password: Optional[str] = Field(None, max_length=128,
+                                    description="Only to link Google to an existing password account.")
+    referral_code: Optional[str] = Field(None, max_length=32)
 
 
 class UserResponse(BaseModel):

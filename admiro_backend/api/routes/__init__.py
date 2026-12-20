@@ -10,6 +10,8 @@ from .subscription_routes import router as subscription_router
 from .career_routes import router as career_router
 from .admission_routes import router as admission_router
 from .growth_routes import router as growth_router
+from .admin_panel_routes import router as admin_panel_router
+from .config_routes import router as config_router
 
 __all__ = [
     "auth_router",
@@ -23,4 +25,6 @@ __all__ = [
     "career_router",
     "admission_router",
     "growth_router",
+    "admin_panel_router",
+    "config_router",
 ]

@@ -30,8 +30,11 @@ live (§5–§7).
 - [ ] **Postgres** (`DATABASE_URL`) and **Redis** (`REDIS_URL`). Without Redis, rate limits and logouts only apply
   within a single worker process.
 - [ ] **Email (SMTP).** Without it, password-reset emails are only written to the log, so users can't reset passwords.
-- [ ] **Create your admin.** Register an account, run `python scripts/manage_roles.py promote you@example.com` on the
-  server, then log in again (see README → Admin portal).
+- [ ] **Create the super admin.** On the server run `python scripts/manage_admins.py create-super` (or set
+  `ADMIN_SUPER_PASSWORD_HASH`), open `https://admiro.live/admin`, log in as `admin.admiro` and set up two-step login
+  (see docs/ADMIN.md).
+- [ ] **Google login (optional).** Create the OAuth client IDs and set `GOOGLE_WEB_CLIENT_ID` / `GOOGLE_ANDROID_CLIENT_ID` /
+  `GOOGLE_IOS_CLIENT_ID` (docs/ADMIN.md §3). The server must reach `www.googleapis.com`.
 - [ ] **Backups.** Schedule `python scripts/backup_db.py` nightly (§6), or turn on your database provider's backups.
 - [ ] **Mobile app:** build it with `EXPO_PUBLIC_API_URL=https://admiro.live` (it must be HTTPS).
 - [ ] **Privacy Policy and Terms pages.** These are required under India's DPDP Act because you collect student data.

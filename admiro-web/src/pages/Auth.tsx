@@ -3,7 +3,9 @@ import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { Logo } from '@/components/brand/Logo';
 import { Button } from '@/components/ui/Button';
 import { safeNext } from '@/lib/access';
-import { api, session } from '@/lib/api';
+import { GoogleButton } from '@/components/app/GoogleButton';
+import { api, ApiError, session } from '@/lib/api';
+import { useAppConfig } from '@/lib/appConfig';
 import { LanguageSwitcher, useLanguage } from '@/lib/i18n';
 import { useStudent } from '@/lib/StudentContext';
 
@@ -35,6 +37,11 @@ export default function Auth({ mode }: { mode: 'login' | 'signup' }) {
   const [err, setErr] = useState('');
   const [busy, setBusy] = useState(false);
   const signup = mode === 'signup';
+  const { config } = useAppConfig();
+  const google = config?.google;
+  // Google sign-in for an email that already has a password account: confirm that password once.
+  const [linkToken, setLinkToken] = useState<string | null>(null);
+  const [linkPassword, setLinkPassword] = useState('');
 
   async function submit(e: React.FormEvent) {
     e.preventDefault(); setErr(''); setBusy(true);
@@ -42,10 +49,35 @@ export default function Auth({ mode }: { mode: 'login' | 'signup' }) {
       const res = signup
         ? await api.register({ ...f, ...(refCode.trim() ? { referral_code: refCode.trim() } : {}) })
         : await api.login({ email: f.email, password: f.password });
-      if (signup) try { localStorage.removeItem('admiro_ref_code'); } catch { /* private mode */ }
+      await finish(res, signup);
+    } catch (x) { setErr(x instanceof Error ? x.message : t('auth.failed')); }
+    finally { setBusy(false); }
+  }
+
+  async function googleSignIn(idToken: string, password?: string) {
+    setErr(''); setBusy(true);
+    try {
+      const res = await api.googleLogin({
+        id_token: idToken, consent: true, ...(password ? { password } : {}),
+        ...(refCode.trim() ? { referral_code: refCode.trim() } : {}),
+      });
+      setLinkToken(null);
+      await finish(res, Boolean(res.created));
+    } catch (x) {
+      if (x instanceof ApiError && x.code === 'google_link_required') {
+        setLinkToken(idToken);
+      } else {
+        setErr(x instanceof Error ? x.message : t('auth.failed'));
+      }
+    } finally { setBusy(false); }
+  }
+
+  async function finish(res: Awaited<ReturnType<typeof api.login>>, isNew: boolean) {
+    {
+      if (isNew) try { localStorage.removeItem('admiro_ref_code'); } catch { /* private mode */ }
       session.set(res.token, res.user, res.refresh_token, res.subscription ?? null);
       if (!res.subscription) await api.subscriptionStatus().catch(() => null);
-      const next = safeNext(params.get('next'), signup ? '/onboarding' : '/app');
+      const next = safeNext(params.get('next'), isNew ? '/onboarding' : '/app');
       if (!session.hasAccess && !next.startsWith('/family')) {
         // Workspace is locked until a plan is active: the paywall is the next step.
         nav(`/pricing?next=${encodeURIComponent(next)}`, { replace: true });
@@ -53,8 +85,7 @@ export default function Auth({ mode }: { mode: 'login' | 'signup' }) {
       }
       if (session.hasAccess) await refreshProfile();
       nav(next, { replace: true });
-    } catch (x) { setErr(x instanceof Error ? x.message : t('auth.failed')); }
-    finally { setBusy(false); }
+    }
   }
 
   return (
@@ -81,6 +112,24 @@ export default function Auth({ mode }: { mode: 'login' | 'signup' }) {
         <p className="text-body-l text-muted">{t('auth.sub')}</p>
 
         <div className="flex flex-col gap-4 rounded-[28px] border-[1.5px] border-white/85 bg-white/60 p-6 shadow-[0_14px_40px_rgba(20,38,28,0.12)] backdrop-blur-md">
+          {google?.enabled && google.web_client_id && !linkToken && (
+            <>
+              <GoogleButton clientId={google.web_client_id} onToken={(tok) => googleSignIn(tok)} />
+              <p className="text-center text-body-xs text-muted">{t('auth.googleConsent')}</p>
+              <div className="flex items-center gap-3 text-label-s text-muted" aria-hidden="true">
+                <span className="h-px flex-1 bg-ink-2/15" />{t('auth.or')}<span className="h-px flex-1 bg-ink-2/15" />
+              </div>
+            </>
+          )}
+          {linkToken && (
+            <div className="flex flex-col gap-3 rounded-18 border-2 border-volt bg-volt/15 p-4">
+              <p className="text-body-s text-ink">{t('auth.linkGoogle')}</p>
+              <Field label={t('auth.password')} type="password" value={linkPassword} autoComplete="current-password"
+                onChange={(e) => setLinkPassword(e.target.value)} />
+              <Button type="button" variant="dark" full loading={busy} disabled={!linkPassword}
+                onClick={() => googleSignIn(linkToken, linkPassword)}>{t('auth.linkButton')}</Button>
+            </div>
+          )}
           {signup && <Field label={t('auth.name')} required value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} autoComplete="name" />}
           <Field label={t('auth.email')} type="email" required value={f.email} onChange={(e) => setF({ ...f, email: e.target.value })} autoComplete="email" />
           <Field label={t('auth.password')} type="password" required minLength={signup ? 8 : 1} value={f.password} onChange={(e) => setF({ ...f, password: e.target.value })} autoComplete={signup ? 'new-password' : 'current-password'} />

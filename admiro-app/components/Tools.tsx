@@ -16,6 +16,7 @@ import {
   type PracticeResult,
   type PracticeTest,
 } from '@/lib/api';
+import { useAppConfig } from '@/lib/appConfig';
 import { useLanguage, type StringKey } from '@/lib/i18n';
 import { FamilyInviteCard, PushCard, ReferralCard, WhatsAppCard } from '@/components/Admission';
 
@@ -59,11 +60,11 @@ export function ReportButton() {
 
 /* ================================================================ hub */
 
-const ADMISSION_CARDS: { route: string; icon: React.ComponentProps<typeof Ionicons>['name']; title: StringKey; sub: StringKey }[] = [
-  { route: '/tools/option-form', icon: 'layers-outline', title: 'tools.optionForm', sub: 'tools.optionFormSub' },
-  { route: '/tools/simulator', icon: 'git-network-outline', title: 'tools.simulator', sub: 'tools.simulatorSub' },
-  { route: '/tools/allotment', icon: 'checkmark-done-outline', title: 'tools.allotment', sub: 'tools.allotmentSub' },
-  { route: '/tools/costs', icon: 'wallet-outline', title: 'tools.costs', sub: 'tools.costsSub' },
+const ADMISSION_CARDS: { route: string; feature?: string; icon: React.ComponentProps<typeof Ionicons>['name']; title: StringKey; sub: StringKey }[] = [
+  { route: '/tools/option-form', feature: 'option_form', icon: 'layers-outline', title: 'tools.optionForm', sub: 'tools.optionFormSub' },
+  { route: '/tools/simulator', feature: 'simulator', icon: 'git-network-outline', title: 'tools.simulator', sub: 'tools.simulatorSub' },
+  { route: '/tools/allotment', feature: 'allotment_advisor', icon: 'checkmark-done-outline', title: 'tools.allotment', sub: 'tools.allotmentSub' },
+  { route: '/tools/costs', feature: 'cost_calculator', icon: 'wallet-outline', title: 'tools.costs', sub: 'tools.costsSub' },
   { route: '/notifications', icon: 'notifications-outline', title: 'tools.notifications', sub: 'tools.notificationsSub' },
 ];
 
@@ -76,10 +77,11 @@ const CARDS: { route: string; icon: React.ComponentProps<typeof Ionicons>['name'
 
 export function ToolsHub() {
   const { t } = useLanguage();
+  const { feature } = useAppConfig();
   return (
     <ScrollView style={s.screen} contentContainerStyle={s.container}>
       <Text style={s.h1}>{t('tools.admission')}</Text>
-      {ADMISSION_CARDS.map((c) => (
+      {ADMISSION_CARDS.filter((c) => !c.feature || feature(c.feature)).map((c) => (
         <ToolRow key={c.route} c={c} />
       ))}
       <PushCard />

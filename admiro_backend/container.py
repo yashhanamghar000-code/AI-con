@@ -91,5 +91,15 @@ class Container:
         self.whatsapp_service = WhatsAppService(self.db_manager, self.chat_service, self.subscription_service)
         self.chat_service.attach_tools(self.admission_service, self.subscription_service)
 
+        # Super admin panel
+        from admiro_backend.services.admin.admin_auth import AdminAuthService
+        from admiro_backend.services.admin.app_config import AppConfigService
+        from admiro_backend.services.admin.user_admin import UserAdminService
+        self.app_config = AppConfigService(self.db_manager)
+        self.admin_auth = AdminAuthService(self.db_manager, self.hasher, self.token_provider)
+        self.user_admin = UserAdminService(self.db_manager, self.subscription_service)
+        from admiro_backend.services.admin.insights import InsightsService
+        self.insights = InsightsService(self.db_manager, self.chat_service)
+
 # Global default container instance
 container = Container()

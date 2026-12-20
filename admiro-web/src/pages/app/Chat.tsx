@@ -5,6 +5,7 @@ import { AIAvatar, AITyping, Chip, IconButton, PromptChip, TierBadge } from '@/c
 import { ChatToolCard } from '@/components/app/ChatToolCard';
 import { Icon } from '@/components/ui/Icon';
 import { useStudent } from '@/lib/StudentContext';
+import { useAppConfig } from '@/lib/appConfig';
 import { api, normalizeCollegeItem, session, type CollegeItem, type StructuredAnswer, type UploadedDoc } from '@/lib/api';
 import type { Lang } from '@/lib/strings';
 import { cn } from '@/lib/cn';
@@ -37,6 +38,29 @@ type Msg = {
   pending?: boolean;
   cached?: boolean;
 };
+
+/** Thumbs up / down under an answer. Thumbs-down answers show up on the admin panel's Chat quality page. */
+function AnswerFeedback({ question, answer }: { question: string; answer: string }) {
+  const { t, lang } = useLanguage();
+  const [sent, setSent] = useState<1 | -1 | null>(null);
+  const rate = (rating: 1 | -1) => {
+    if (sent) return;
+    setSent(rating);
+    api.chatFeedback({ rating, query: question.slice(0, 1000), answer: answer.slice(0, 4000), language: lang }).catch(() => setSent(null));
+  };
+  return (
+    <div className="mt-1.5 flex items-center gap-1 text-body-xs text-muted">
+      {sent ? (
+        <span>{t('chat.feedbackThanks')}</span>
+      ) : (
+        <>
+          <button type="button" onClick={() => rate(1)} aria-label={t('chat.helpful')} title={t('chat.helpful')} className="rounded-pill px-2 py-1 hover:bg-paper-2">👍</button>
+          <button type="button" onClick={() => rate(-1)} aria-label={t('chat.notHelpful')} title={t('chat.notHelpful')} className="rounded-pill px-2 py-1 hover:bg-paper-2">👎</button>
+        </>
+      )}
+    </div>
+  );
+}
 
 function renderInlineBold(text: string) {
   const parts = text.split(/(\*\*[^*]+\*\*|`[^`]+`)/g);
@@ -383,6 +407,7 @@ function FormattedAnswer({
 }
 
 export default function Chat() {
+  const { feature } = useAppConfig();
   const nav = useNavigate();
   const location = useLocation();
   const { profile, updateProfile } = useStudent();
@@ -663,7 +688,12 @@ export default function Chat() {
                   {m.text}
                 </div>
               ) : (
-                <FormattedAnswer m={m} onFollowUp={send} speaking={speakingIdx === i} onSpeak={() => toggleSpeak(i, m)} />
+                <>
+                  <FormattedAnswer m={m} onFollowUp={send} speaking={speakingIdx === i} onSpeak={() => toggleSpeak(i, m)} />
+                  {!m.pending && m.text && session.token && (
+                    <AnswerFeedback question={msgs[i - 1]?.role === 'user' ? msgs[i - 1].text : ''} answer={m.text} />
+                  )}
+                </>
               )}
             </div>
           </motion.div>
@@ -744,7 +774,7 @@ export default function Chat() {
         )}
         <input ref={fileRef} type="file" accept="application/pdf,.pdf,image/jpeg,image/png,image/webp" className="hidden" onChange={(e) => onFile(e.target.files?.[0])} />
         <div className="flex h-[52px] items-center gap-1 rounded-pill border border-line bg-white py-1.5 pl-1.5 pr-1.5 focus-within:border-2 focus-within:border-iris">
-          <button
+          {feature('pdf_upload') && <button
             type="button"
             onClick={() => fileRef.current?.click()}
             disabled={uploading}
@@ -753,7 +783,7 @@ export default function Chat() {
             className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-ink hover:bg-paper disabled:opacity-40"
           >
             <Icon name="paperclip" size={19} />
-          </button>
+          </button>}
           <input
             value={text}
             onChange={(e) => setText(e.target.value)}
@@ -761,7 +791,7 @@ export default function Chat() {
             aria-label={t('chat.placeholder')}
             className="min-w-0 flex-1 bg-transparent px-1 text-body-m outline-none"
           />
-          <button
+          {feature('voice') && <button
             type="button"
             onClick={voice.toggle}
             disabled={voice.state === 'transcribing'}
@@ -773,7 +803,7 @@ export default function Chat() {
             )}
           >
             <Icon name={listening ? 'stop' : 'mic'} size={19} />
-          </button>
+          </button>}
           <button
             type="submit"
             aria-label="Send"

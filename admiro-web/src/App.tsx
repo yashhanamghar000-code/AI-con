@@ -1,8 +1,9 @@
 import { Route, Routes, useLocation } from 'react-router-dom';
 import { AnimatePresence, motion } from 'framer-motion';
-import { useEffect } from 'react';
+import { lazy, Suspense, useEffect } from 'react';
 import { AppShell } from '@/components/app/Shell';
 import { AccessProvider, RequireAccess } from '@/lib/access';
+import { AppConfigProvider, FeatureOff, MaintenanceGate, useAppConfig } from '@/lib/appConfig';
 import { LanguageProvider } from '@/lib/i18n';
 import { StudentProvider } from '@/lib/StudentContext';
 import Pricing from '@/pages/Pricing';
@@ -23,6 +24,9 @@ import Family from '@/pages/Family';
 import { Link } from 'react-router-dom';
 import { Button } from '@/components/ui/Button';
 
+// The admin panel is a separate bundle: students never download it.
+const AdminApp = lazy(() => import('@/admin/AdminApp'));
+
 function NotFound() {
   return (
     <div className="flex min-h-screen flex-col items-center justify-center gap-4 bg-ink px-6 text-center text-paper">
@@ -34,6 +38,12 @@ function NotFound() {
   );
 }
 
+/** A page the super admin has switched off shows a short notice instead (the API refuses it as well). */
+function Gate({ feature, children }: { feature: string; children: React.ReactNode }) {
+  const { feature: on } = useAppConfig();
+  return on(feature) ? <>{children}</> : <FeatureOff />;
+}
+
 function ScrollTop() {
   const { pathname, hash } = useLocation();
   useEffect(() => { if (!hash) window.scrollTo(0, 0); }, [pathname, hash]);
@@ -42,9 +52,11 @@ function ScrollTop() {
 
 export default function App() {
   const location = useLocation();
-  const group = location.pathname.startsWith('/app') ? 'app' : location.pathname;
+  const group = location.pathname.startsWith('/app') ? 'app' : location.pathname.startsWith('/admin') ? 'admin' : location.pathname;
   return (
     <LanguageProvider>
+    <AppConfigProvider>
+    <MaintenanceGate>
     <AccessProvider>
     <StudentProvider>
       <ScrollTop />
@@ -62,30 +74,33 @@ export default function App() {
             <Route path="/onboarding" element={<RequireAccess><Onboarding /></RequireAccess>} />
             <Route path="/app" element={<RequireAccess><AppShell /></RequireAccess>}>
               <Route index element={<Dashboard />} />
-              <Route path="chat" element={<Chat />} />
-              <Route path="colleges" element={<Colleges />} />
+              <Route path="chat" element={<Gate feature="chat"><Chat /></Gate>} />
+              <Route path="colleges" element={<Gate feature="colleges"><Colleges /></Gate>} />
               <Route path="colleges/:id" element={<CollegeDetails />} />
               <Route path="compare" element={<Compare />} />
-              <Route path="journey" element={<Journey />} />
+              <Route path="journey" element={<Gate feature="journey"><Journey /></Gate>} />
               <Route path="journey/documents" element={<Documents />} />
               <Route path="profile" element={<Profile />} />
               <Route path="tools" element={<Tools />} />
               <Route path="tools/aptitude" element={<Aptitude />} />
               <Route path="tools/branches" element={<Branches />} />
               <Route path="tools/practice" element={<Practice />} />
-              <Route path="tools/option-form" element={<OptionFormPage />} />
-              <Route path="tools/allotment" element={<AllotmentPage />} />
-              <Route path="tools/simulator" element={<SimulatorPage />} />
-              <Route path="tools/costs" element={<CostPage />} />
+              <Route path="tools/option-form" element={<Gate feature="option_form"><OptionFormPage /></Gate>} />
+              <Route path="tools/allotment" element={<Gate feature="allotment_advisor"><AllotmentPage /></Gate>} />
+              <Route path="tools/simulator" element={<Gate feature="simulator"><SimulatorPage /></Gate>} />
+              <Route path="tools/costs" element={<Gate feature="cost_calculator"><CostPage /></Gate>} />
               <Route path="notifications" element={<NotificationsPage />} />
               <Route path="counsellor" element={<CounsellorPage />} />
             </Route>
+            <Route path="/admin/*" element={<Suspense fallback={<div className="min-h-screen bg-ink" />}><AdminApp /></Suspense>} />
             <Route path="*" element={<NotFound />} />
           </Routes>
         </motion.div>
       </AnimatePresence>
     </StudentProvider>
     </AccessProvider>
+    </MaintenanceGate>
+    </AppConfigProvider>
     </LanguageProvider>
   );
 }

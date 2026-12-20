@@ -1,3 +1,4 @@
+import { withFeature } from '@/lib/appConfig';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
@@ -14,7 +15,7 @@ type Filter = 'all' | Tier;
 const CITIES = ['Pune', 'Mumbai', 'Nagpur', 'Nashik', 'Anywhere in Maharashtra'];
 const BRANCHES = ['Computer Engineering', 'Information Technology', 'Artificial Intelligence and Data Science', 'Mechanical Engineering'];
 
-export default function MobileCollegesScreen() {
+function MobileCollegesScreen() {
   const router = useRouter();
   const params = useLocalSearchParams<{ tier?: string }>();
   const { profile, shortlistedCodes, bookmarkedCodes, toggleShortlist, toggleBookmark } = useStudent();
@@ -249,3 +250,5 @@ const styles = StyleSheet.create({
   emptyBox: { backgroundColor: Theme.white, borderRadius: 16, padding: 24, alignItems: 'center', gap: 6 },
   emptyTitle: { fontSize: 16, fontWeight: '700', color: Theme.ink },
 });
+
+export default withFeature('colleges', MobileCollegesScreen);

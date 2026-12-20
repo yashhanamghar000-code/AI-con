@@ -1,3 +1,4 @@
+import { useAppConfig, withFeature } from '@/lib/appConfig';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import * as DocumentPicker from 'expo-document-picker';
 import { useLocalSearchParams, useRouter } from 'expo-router';
@@ -50,6 +51,31 @@ type Msg = {
   pending?: boolean;
   cached?: boolean;
 };
+
+/** 👍 / 👎 under an answer; the team sees 👎 answers in the admin panel (Chat quality). */
+function AnswerFeedback({ query, answer, lang }: { query: string; answer: string; lang: string }) {
+  const { t } = useLanguage();
+  const [sent, setSent] = useState<0 | 1 | -1>(0);
+  async function rate(rating: 1 | -1) {
+    setSent(rating);
+    try {
+      await api.chatFeedback({ rating, query: query.slice(0, 2000), answer: answer.slice(0, 4000), language: lang });
+    } catch {
+      setSent(0);
+    }
+  }
+  if (sent) return <Text style={styles.feedbackThanks}>{t('chat.feedbackThanks')}</Text>;
+  return (
+    <View style={styles.feedbackRow}>
+      <Pressable onPress={() => rate(1)} accessibilityRole="button" accessibilityLabel={t('chat.helpful')} hitSlop={8} style={styles.feedbackBtn}>
+        <Ionicons name="thumbs-up-outline" size={15} color={Theme.muted} />
+      </Pressable>
+      <Pressable onPress={() => rate(-1)} accessibilityRole="button" accessibilityLabel={t('chat.notHelpful')} hitSlop={8} style={styles.feedbackBtn}>
+        <Ionicons name="thumbs-down-outline" size={15} color={Theme.muted} />
+      </Pressable>
+    </View>
+  );
+}
 
 function SpeakButton({ speaking, onPress }: { speaking: boolean; onPress: () => void }) {
   const { t } = useLanguage();
@@ -332,11 +358,12 @@ function FormattedAnswerCard({
   );
 }
 
-export default function MobileChatScreen() {
+function MobileChatScreen() {
   const router = useRouter();
   const params = useLocalSearchParams<{ prompt?: string }>();
   const { profile, updateProfile } = useStudent();
   const { t, lang } = useLanguage();
+  const { feature } = useAppConfig();
   const [suggestions, setSuggestions] = useState<string[]>([]);
   const [voiceMode, setVoiceMode] = useState(false);
   const [speakingIdx, setSpeakingIdx] = useState<number | null>(null);
@@ -604,14 +631,18 @@ export default function MobileChatScreen() {
                 <Text style={styles.userText}>{m.text}</Text>
               </View>
             ) : (
-              <FormattedAnswerCard
-                key={i}
-                m={m}
-                onFollowUp={send}
-                onOpenCollege={(code) => router.push(`/college/${code}`)}
-                speaking={speakingIdx === i}
-                onSpeak={() => toggleSpeak(i, m)}
-              />
+              <React.Fragment key={i}>
+                <FormattedAnswerCard
+                  m={m}
+                  onFollowUp={send}
+                  onOpenCollege={(code) => router.push(`/college/${code}`)}
+                  speaking={speakingIdx === i}
+                  onSpeak={() => toggleSpeak(i, m)}
+                />
+                {!m.pending && i > 0 && msgs[i - 1]?.role === 'user' && (
+                  <AnswerFeedback query={msgs[i - 1].text} answer={m.text} lang={lang} />
+                )}
+              </React.Fragment>
             ),
           )}
 
@@ -681,15 +712,17 @@ export default function MobileChatScreen() {
             <Text style={styles.listening}>{voice.state === 'listening' ? t('chat.listening') : t('chat.transcribing')}</Text>
           )}
           <View style={styles.inputRow}>
-            <Pressable
-              style={styles.iconBtn}
-              onPress={pickPdf}
-              disabled={uploading}
-              accessibilityLabel={t('chat.attach')}
-              hitSlop={6}
-            >
-              <Ionicons name="attach" size={20} color={Theme.ink} />
-            </Pressable>
+            {feature('pdf_upload') && (
+              <Pressable
+                style={styles.iconBtn}
+                onPress={pickPdf}
+                disabled={uploading}
+                accessibilityLabel={t('chat.attach')}
+                hitSlop={6}
+              >
+                <Ionicons name="attach" size={20} color={Theme.ink} />
+              </Pressable>
+            )}
             <TextInput
               style={styles.input}
               value={text}
@@ -699,6 +732,7 @@ export default function MobileChatScreen() {
               returnKeyType="send"
               onSubmitEditing={() => send(text)}
             />
+            {feature('voice') && (
             <Pressable
               style={[styles.iconBtn, listening && styles.micOn]}
               onPress={voice.toggle}
@@ -712,6 +746,7 @@ export default function MobileChatScreen() {
                 <Ionicons name={listening ? 'stop' : 'mic-outline'} size={19} color={listening ? Theme.paper : Theme.ink} />
               )}
             </Pressable>
+            )}
             <Pressable
               style={[styles.sendBtn, (!text.trim() || busy) && { opacity: 0.4 }]}
               disabled={!text.trim() || busy}
@@ -798,6 +833,9 @@ const styles = StyleSheet.create({
   input: { flex: 1, minWidth: 0, fontSize: 14, color: Theme.ink, paddingHorizontal: 4 },
   iconBtn: { width: 36, height: 36, borderRadius: 18, alignItems: 'center', justifyContent: 'center' },
   micOn: { backgroundColor: '#B4471F' },
+  feedbackRow: { flexDirection: 'row', gap: 6, marginTop: -4, marginLeft: 4 },
+  feedbackBtn: { padding: 6, borderRadius: 999, borderWidth: 1, borderColor: Theme.line, backgroundColor: Theme.white },
+  feedbackThanks: { fontSize: 12, color: Theme.muted, marginLeft: 6, marginTop: -4 },
   iconChip: { backgroundColor: Theme.irisLight, borderRadius: 999, paddingHorizontal: 9, paddingVertical: 6 },
   docChipRow: { flexDirection: 'row', alignItems: 'center', gap: 6, marginBottom: 4 },
   docChip: { flexDirection: 'row', alignItems: 'center', gap: 6, maxWidth: '85%', backgroundColor: Theme.irisLight, borderRadius: 999, paddingHorizontal: 12, paddingVertical: 6 },
@@ -831,3 +869,5 @@ const styles = StyleSheet.create({
   suggestRow: { gap: 8 },
   sendBtn: { width: 36, height: 36, borderRadius: 18, backgroundColor: Theme.volt, alignItems: 'center', justifyContent: 'center' },
 });
+
+export default withFeature('chat', MobileChatScreen);

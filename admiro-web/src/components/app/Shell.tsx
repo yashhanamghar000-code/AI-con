@@ -9,6 +9,7 @@ import { cn } from '@/lib/cn';
 import { ease } from '@/lib/motion';
 import { LanguageSwitcher, useLanguage, type StringKey } from '@/lib/i18n';
 import type { ReactNode } from 'react';
+import { AnnouncementBar } from '@/lib/appConfig';
 
 const tabs: { to: string; label: StringKey; icon: IconName; end?: boolean }[] = [
   { to: '/app', label: 'tab.home', icon: 'home', end: true },
@@ -141,6 +142,7 @@ export function AppShell() {
           transition={{ duration: 0.24, ease: ease.out }}
           className={isChat ? 'pb-[86px]' : 'pb-[104px]'}
         >
+          {!isChat && <AnnouncementBar />}
           <Outlet />
         </motion.div>
       </div>

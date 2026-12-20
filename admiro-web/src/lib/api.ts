@@ -23,7 +23,27 @@ export type UserRecord = {
   name: string;
   email: string;
   role?: 'student' | 'parent' | 'counselor' | 'admin' | string;
+  auth_provider?: 'password' | 'google' | 'both' | string;
 };
+
+/** What the server says the app should show now (admin panel: feature switches, maintenance, notices). */
+export type I18nText = { en?: string; mr?: string; hi?: string };
+export type Announcement = { id: string; title: I18nText; body: I18nText; level: 'info' | 'warning' | 'success'; audience: string; ends_at?: string | null };
+export type AppConfig = {
+  maintenance: { enabled: boolean; message: I18nText };
+  features: Record<string, boolean>;
+  announcements: Announcement[];
+  app_version: { min_version: string; latest_version: string; store_url_android: string; store_url_ios: string; update_required: boolean };
+  google: { enabled: boolean; web_client_id: string; android_client_id: string; ios_client_id: string };
+};
+
+/** Sent with every request so admin feature switches can target the website or the mobile app. */
+export const CLIENT_HEADERS: Record<string, string> = { 'X-Admiro-Client': 'web' };
+
+/** Tell the app to re-read /api/config (the server answered "maintenance" or "feature switched off"). */
+function signalConfigStale() {
+  try { window.dispatchEvent(new Event('admiro:config-stale')); } catch { /* not in a browser */ }
+}
 
 export type StudentProfile = {
   user_id: string;
@@ -533,7 +553,7 @@ async function refreshSession(): Promise<boolean> {
       try {
         const res = await fetch(`${API_BASE}/api/auth/refresh`, {
           method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
+          headers: { 'Content-Type': 'application/json', ...CLIENT_HEADERS },
           body: JSON.stringify({ refresh_token: rt }),
         });
         if (!res.ok) return false;
@@ -556,6 +576,7 @@ async function req<T>(path: string, init: RequestInit & { timeoutMs?: number } =
   const { timeoutMs = 20000, ...rest } = init;
   const isForm = rest.body instanceof FormData;
   const headers: Record<string, string> = {
+    ...CLIENT_HEADERS,
     ...(isForm ? {} : { 'Content-Type': 'application/json' }),
     ...((rest.headers as Record<string, string>) || {}),
   };
@@ -594,6 +615,7 @@ async function req<T>(path: string, init: RequestInit & { timeoutMs?: number } =
       throw new ApiError(String(msg), 402, 'SUBSCRIPTION_REQUIRED');
     }
     if (res.status === 429) throw new ApiError('You are sending requests too quickly. Please wait a moment.', 429, code);
+    if (code === 'maintenance' || code === 'feature_disabled') signalConfigStale();
     throw new ApiError(String(msg), res.status, code);
   }
   return data as T;
@@ -764,6 +786,19 @@ export const api = {
     });
   },
 
+  async config(): Promise<AppConfig> {
+    return req<AppConfig>('/api/config', { timeoutMs: 8000 });
+  },
+
+  /** Google sign-in / sign-up. 409 code `google_link_required`: send the existing account's password once. */
+  async googleLogin(body: { id_token: string; consent?: boolean; password?: string; referral_code?: string }) {
+    return req<AuthResult & { created?: boolean }>('/api/auth/google', { method: 'POST', body: JSON.stringify(body) });
+  },
+
+  async chatFeedback(body: { rating: 1 | -1; query: string; answer: string; language: string; comment?: string }) {
+    return req<{ success: boolean }>('/api/feedback', { method: 'POST', body: JSON.stringify(body) });
+  },
+
   async login(body: { email: string; password: string }) {
     return req<AuthResult>('/api/auth/login', {
       method: 'POST',
@@ -903,7 +938,7 @@ export const api = {
   /** Download an owner-bound shortlist PDF with the bearer token (no token in the URL). */
   async downloadPdf(pdfUrl: string, filename = 'Admiro_College_Shortlist.pdf') {
     const url = /^https?:\/\//.test(pdfUrl) ? pdfUrl : `${API_BASE}${pdfUrl}`;
-    const res = await fetch(url, { headers: session.token ? { Authorization: `Bearer ${session.token}` } : {} });
+    const res = await fetch(url, { headers: { ...CLIENT_HEADERS, ...(session.token ? { Authorization: `Bearer ${session.token}` } : {}) } });
     if (!res.ok) {
       const data = await res.json().catch(() => ({}));
       const msg = data?.detail || data?.error?.message || `Download failed (${res.status})`;
@@ -978,7 +1013,7 @@ export const api = {
     try {
       res = await fetch(`${API_BASE}/api/chat/stream`, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json', Accept: 'text/event-stream', ...(session.token ? { Authorization: `Bearer ${session.token}` } : {}) },
+        headers: { 'Content-Type': 'application/json', Accept: 'text/event-stream', ...CLIENT_HEADERS, ...(session.token ? { Authorization: `Bearer ${session.token}` } : {}) },
         body,
       });
     } catch {

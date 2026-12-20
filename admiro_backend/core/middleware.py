@@ -132,15 +132,16 @@ class ApiVersionMiddleware:
 
 # Razorpay Checkout (subscription paywall) loads checkout.js, opens its payment frame and calls its APIs.
 # media-src blob: lets the voice recorder preview/encode clips locally.
+# accounts.google.com/gsi/ is Google's sign-in button (script, its iframe, its styles and its status calls).
 DEFAULT_CSP = (
     "default-src 'self'; "
-    "script-src 'self' https://checkout.razorpay.com; "
-    "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; "
+    "script-src 'self' https://checkout.razorpay.com https://accounts.google.com/gsi/client; "
+    "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://accounts.google.com/gsi/style; "
     "font-src 'self' https://fonts.gstatic.com data:; "
     "img-src 'self' data: blob: https:; "
     "media-src 'self' blob:; "
-    "connect-src 'self' https://api.razorpay.com https://lumberjack.razorpay.com; "
-    "frame-src https://api.razorpay.com https://checkout.razorpay.com; "
+    "connect-src 'self' https://api.razorpay.com https://lumberjack.razorpay.com https://accounts.google.com/gsi/; "
+    "frame-src https://api.razorpay.com https://checkout.razorpay.com https://accounts.google.com/gsi/; "
     "frame-ancestors 'none'; base-uri 'self'; object-src 'none'; form-action 'self'"
 )
 
@@ -167,7 +168,8 @@ class SecurityHeadersMiddleware:
                     (b"referrer-policy", b"strict-origin-when-cross-origin"),
                     # Microphone stays available to our own origin for voice questions (Web Speech API).
                     (b"permissions-policy", b"camera=(), microphone=(self), geolocation=()"),
-                    (b"cross-origin-opener-policy", b"same-origin"),
+                    # allow-popups: Google sign-in may open its account chooser in a popup.
+                    (b"cross-origin-opener-policy", b"same-origin-allow-popups"),
                 ]
                 if not is_docs:
                     add.append((b"content-security-policy", self.csp.encode()))
@@ -247,6 +249,8 @@ class RateLimitRule:
 
 def default_rules() -> List[RateLimitRule]:
     return [
+        RateLimitRule("admin_auth", lambda m, p: p.startswith("/api/admin/panel/auth/") and m == "POST",
+                      lambda: settings.RATE_LIMIT_AUTH_PER_MIN),
         RateLimitRule("auth", lambda m, p: p.startswith("/api/auth/") and m == "POST",
                       lambda: settings.RATE_LIMIT_AUTH_PER_MIN),
         RateLimitRule("chat", lambda m, p: p.startswith("/api/chat") and m == "POST",
@@ -317,3 +321,66 @@ class RateLimitMiddleware:
             await send(message)
 
         await self.app(scope, receive, send_wrapper)
+
+
+class AppControlMiddleware:
+    """Admin-panel switches, enforced on the server so they also hold for old app versions.
+
+    * Maintenance mode: every ``/api`` request answers 503 ``maintenance`` except health checks, ``/api/config``,
+      the admin panel, login/refresh, and requests from staff (admin / counsellor) tokens.
+    * Feature switches: a switched-off feature answers 403 ``feature_disabled``. The ``X-Admiro-Client: web|app``
+      header says which app is asking; without it a feature is blocked only when it is off in both.
+    """
+
+    OPEN_DURING_MAINTENANCE_AUTH = ("/api/auth/login", "/api/auth/refresh")
+
+    def __init__(self, app, config_getter: Callable, role_decoder: Callable[[str], Optional[str]]):
+        self.app = app
+        self.config_getter = config_getter
+        self.role_decoder = role_decoder
+
+    async def __call__(self, scope, receive, send):
+        if scope["type"] != "http" or scope.get("method") == "OPTIONS" or not scope["path"].startswith("/api/"):
+            return await self.app(scope, receive, send)
+        from admiro_backend.services.admin.app_config import (
+            DISABLED_MESSAGE, MAINTENANCE_OPEN, pick_language,
+        )
+        path, method = scope["path"], scope["method"]
+        try:
+            config = self.config_getter()
+            maintenance = config.maintenance()
+        except Exception as e:  # never take the API down because settings could not be read
+            logger.warning("App control unavailable: %s", e)
+            return await self.app(scope, receive, send)
+        lang = pick_language(_header(scope, b"accept-language"))
+
+        if maintenance["enabled"] and not path.startswith(MAINTENANCE_OPEN) \
+                and path not in self.OPEN_DURING_MAINTENANCE_AUTH and not self._is_staff(scope):
+            message = maintenance["message"].get(lang) or maintenance["message"]["en"]
+            return await _send_json(send, 503, {
+                "success": False, "detail": message,
+                "error": {"code": "maintenance", "message": message, "messages": maintenance["message"],
+                          "request_id": request_id_var.get()},
+            }, headers=[(b"retry-after", b"300")])
+
+        feature = config.feature_for_path(method, path)
+        if feature:
+            platform = (_header(scope, b"x-admiro-client") or "").strip().lower() or None
+            if not config.feature_enabled(feature, platform):
+                message = DISABLED_MESSAGE[lang]
+                return await _send_json(send, 403, {
+                    "success": False, "detail": message,
+                    "error": {"code": "feature_disabled", "feature": feature, "message": message,
+                              "messages": DISABLED_MESSAGE, "request_id": request_id_var.get()},
+                })
+        return await self.app(scope, receive, send)
+
+    def _is_staff(self, scope) -> bool:
+        auth = _header(scope, b"authorization") or ""
+        parts = auth.split()
+        if len(parts) != 2 or parts[0].lower() != "bearer":
+            return False
+        try:
+            return self.role_decoder(parts[1]) in ("admin", "counselor")
+        except Exception:
+            return False

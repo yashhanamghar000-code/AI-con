@@ -107,10 +107,20 @@ cd admiro-web && npm run build                            # web typecheck + buil
 
 ---
 
-## Admin portal (how to access admin features)
+## Admin panel (super admin)
 
-There is **no admin screen in the website or app**. Admin features are **API endpoints** that need an account
-with the `admin` role. You call them with a tool such as `curl`, Postman or the built-in API docs page.
+The website has an admin panel at **`/admin`**: users, feature switches, stop app (maintenance), app versions,
+announcements, chat quality, data status, audit log and an admin team. It has its own login (`admin.admiro`, with
+two-step login). **Full guide: [docs/ADMIN.md](docs/ADMIN.md)**, including Google login setup.
+
+```bash
+python scripts/manage_admins.py create-super     # set the super admin password (asked on screen, never stored in git)
+```
+
+### Older admin API (student accounts with the `admin` role)
+
+These endpoints still work. They need a student account with the `admin` role, which you call with a tool such as `curl`,
+Postman or the built-in API docs page.
 
 ### Step 1: make an account admin
 Roles are **never** granted based on an email address, because sign-up doesn't verify email ownership. Instead:
@@ -169,6 +179,7 @@ deploy/                      Nginx and Kubernetes configs     tests/   Automated
 ### Useful scripts
 | Command | Purpose |
 |---|---|
+| `python scripts/manage_admins.py …` | Super admin password, 2FA reset, unlock (admin panel) |
 | `python scripts/manage_roles.py …` | Grant or revoke admin and other roles |
 | `python scripts/backup_db.py` | Back up the database (SQLite or Postgres), with verification and retention |
 | `python scripts/journey_refresh.py --year 2026-27` | Pull official CAP notices from the CET Cell site into the Journey page |

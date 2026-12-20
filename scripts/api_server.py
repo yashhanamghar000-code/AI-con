@@ -56,6 +56,7 @@ from admiro_backend.core.middleware import (
     ApiVersionMiddleware,
     BodySizeLimitMiddleware,
     RateLimitMiddleware,
+    AppControlMiddleware,
     RequestContextMiddleware,
     SecurityHeadersMiddleware,
 )
@@ -76,6 +77,8 @@ from admiro_backend.api.routes import (
     career_router,
     admission_router,
     growth_router,
+    admin_panel_router,
+    config_router,
 )
 from admiro_backend.api.dependencies import require_subscription
 
@@ -196,6 +199,14 @@ def _uid_from_token(raw: str) -> Optional[str]:
         return None
 
 
+def _role_from_token(raw: str) -> Optional[str]:
+    try:
+        return container.token_provider.decode_token(raw).get("role")
+    except Exception:
+        return None
+
+
+app.add_middleware(AppControlMiddleware, config_getter=lambda: container.app_config, role_decoder=_role_from_token)
 app.add_middleware(RateLimitMiddleware, cache_getter=get_cache_service, token_decoder=_uid_from_token)
 app.add_middleware(
     BodySizeLimitMiddleware,
@@ -213,7 +224,8 @@ app.add_middleware(
     allow_origin_regex=settings.CORS_ORIGIN_REGEX,
     allow_credentials=True,
     allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
-    allow_headers=["Authorization", "Content-Type", "X-Request-ID"],
+    allow_headers=["Authorization", "Content-Type", "X-Request-ID", "X-Admiro-Client", "X-Admiro-App-Version",
+                   "Accept-Language"],
     expose_headers=["X-Request-ID", "X-RateLimit-Limit", "X-RateLimit-Remaining", "Retry-After"],
     max_age=600,
 )
@@ -237,6 +249,8 @@ app.include_router(subscription_router)
 app.include_router(career_router)
 app.include_router(admission_router)
 app.include_router(growth_router)
+app.include_router(admin_panel_router)
+app.include_router(config_router)
 
 
 # ---------------------------------------------------------------------------

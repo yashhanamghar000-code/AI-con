@@ -302,9 +302,66 @@ MIGRATIONS = [
                 message_id VARCHAR(255) PRIMARY KEY, seen_at VARCHAR(40) NOT NULL)""",
         ],
     ),
+    (
+        8,
+        "admin panel: user status + Google sign-in columns, app settings, admin accounts, announcements, chat feedback",
+        [
+            "ALTER TABLE users ADD COLUMN status TEXT NOT NULL DEFAULT 'active'",
+            "ALTER TABLE users ADD COLUMN status_reason TEXT",
+            "ALTER TABLE users ADD COLUMN auth_provider TEXT NOT NULL DEFAULT 'password'",
+            "ALTER TABLE users ADD COLUMN google_sub TEXT",
+            "CREATE UNIQUE INDEX IF NOT EXISTS idx_users_google_sub ON users (google_sub) WHERE google_sub IS NOT NULL",
+            "CREATE INDEX IF NOT EXISTS idx_users_created ON users (created_at)",
+            """CREATE TABLE IF NOT EXISTS app_settings (
+                key TEXT PRIMARY KEY, value TEXT NOT NULL, updated_at TEXT NOT NULL, updated_by TEXT)""",
+            """CREATE TABLE IF NOT EXISTS admin_accounts (
+                id TEXT PRIMARY KEY, username TEXT UNIQUE NOT NULL, name TEXT NOT NULL, password_hash TEXT NOT NULL,
+                role TEXT NOT NULL, status TEXT NOT NULL DEFAULT 'active', totp_secret TEXT,
+                totp_enabled INTEGER NOT NULL DEFAULT 0, token_version INTEGER NOT NULL DEFAULT 0,
+                failed_attempts INTEGER NOT NULL DEFAULT 0, locked_until TEXT, last_login_at TEXT,
+                created_by TEXT, created_at TEXT NOT NULL)""",
+            """CREATE TABLE IF NOT EXISTS announcements (
+                id TEXT PRIMARY KEY, title TEXT NOT NULL, body TEXT NOT NULL, level TEXT NOT NULL,
+                audience TEXT NOT NULL, active INTEGER NOT NULL DEFAULT 1, starts_at TEXT, ends_at TEXT,
+                created_by TEXT, created_at TEXT NOT NULL)""",
+            """CREATE TABLE IF NOT EXISTS chat_feedback (
+                id INTEGER PRIMARY KEY AUTOINCREMENT, user_id TEXT NOT NULL, rating INTEGER NOT NULL,
+                query TEXT, answer TEXT, comment TEXT, language TEXT, created_at TEXT NOT NULL)""",
+            "CREATE INDEX IF NOT EXISTS idx_chat_feedback_created ON chat_feedback (created_at)",
+            "CREATE INDEX IF NOT EXISTS idx_audit_created ON audit_events (created_at)",
+            "CREATE INDEX IF NOT EXISTS idx_chat_created ON chat_history (created_at)",
+        ],
+        [
+            "ALTER TABLE users ADD COLUMN IF NOT EXISTS status VARCHAR(16) NOT NULL DEFAULT 'active'",
+            "ALTER TABLE users ADD COLUMN IF NOT EXISTS status_reason TEXT",
+            "ALTER TABLE users ADD COLUMN IF NOT EXISTS auth_provider VARCHAR(16) NOT NULL DEFAULT 'password'",
+            "ALTER TABLE users ADD COLUMN IF NOT EXISTS google_sub VARCHAR(64)",
+            "CREATE UNIQUE INDEX IF NOT EXISTS idx_users_google_sub ON users (google_sub) WHERE google_sub IS NOT NULL",
+            "CREATE INDEX IF NOT EXISTS idx_users_created ON users (created_at)",
+            """CREATE TABLE IF NOT EXISTS app_settings (
+                key VARCHAR(64) PRIMARY KEY, value TEXT NOT NULL, updated_at VARCHAR(40) NOT NULL, updated_by VARCHAR(64))""",
+            """CREATE TABLE IF NOT EXISTS admin_accounts (
+                id VARCHAR(64) PRIMARY KEY, username VARCHAR(64) UNIQUE NOT NULL, name VARCHAR(255) NOT NULL,
+                password_hash VARCHAR(255) NOT NULL, role VARCHAR(16) NOT NULL, status VARCHAR(16) NOT NULL DEFAULT 'active',
+                totp_secret VARCHAR(64), totp_enabled INTEGER NOT NULL DEFAULT 0, token_version INTEGER NOT NULL DEFAULT 0,
+                failed_attempts INTEGER NOT NULL DEFAULT 0, locked_until VARCHAR(40), last_login_at VARCHAR(40),
+                created_by VARCHAR(64), created_at VARCHAR(40) NOT NULL)""",
+            """CREATE TABLE IF NOT EXISTS announcements (
+                id VARCHAR(64) PRIMARY KEY, title TEXT NOT NULL, body TEXT NOT NULL, level VARCHAR(16) NOT NULL,
+                audience VARCHAR(16) NOT NULL, active INTEGER NOT NULL DEFAULT 1, starts_at VARCHAR(40), ends_at VARCHAR(40),
+                created_by VARCHAR(64), created_at VARCHAR(40) NOT NULL)""",
+            """CREATE TABLE IF NOT EXISTS chat_feedback (
+                id SERIAL PRIMARY KEY, user_id VARCHAR(64) NOT NULL, rating INTEGER NOT NULL,
+                query TEXT, answer TEXT, comment TEXT, language VARCHAR(8), created_at VARCHAR(40) NOT NULL)""",
+            "CREATE INDEX IF NOT EXISTS idx_chat_feedback_created ON chat_feedback (created_at)",
+            "CREATE INDEX IF NOT EXISTS idx_audit_created ON audit_events (created_at)",
+            "CREATE INDEX IF NOT EXISTS idx_chat_created ON chat_history (created_at)",
+        ],
+    ),
 ]
 
-_USER_COLUMNS = "id, name, email, password_hash, created_at, role, token_version, last_login_at, consent_at"
+_USER_COLUMNS = ("id, name, email, password_hash, created_at, role, token_version, last_login_at, consent_at, "
+                 "status, status_reason, auth_provider, google_sub")
 
 
 class DatabaseManager:
@@ -478,15 +535,18 @@ class DatabaseManager:
         return self._fetchone(f"SELECT {_USER_COLUMNS} FROM users WHERE id = {self.ph}", (user_id.strip(),))
 
     def create_user(self, user_id: str, name: str, email: str, password_hash: str,
-                    role: str = "student", consent: bool = False) -> Dict[str, Any]:
+                    role: str = "student", consent: bool = False, auth_provider: str = "password",
+                    google_sub: Optional[str] = None) -> Dict[str, Any]:
         conn, ph, _ = self.get_connection()
         cursor = conn.cursor()
         now = _utcnow()
         try:
             cursor.execute(
-                f"INSERT INTO users (id, name, email, password_hash, created_at, role, token_version, consent_at) "
-                f"VALUES ({ph}, {ph}, {ph}, {ph}, {ph}, {ph}, 0, {ph})",
-                (user_id, name.strip(), email.strip().lower(), password_hash, now, role, now if consent else None),
+                f"INSERT INTO users (id, name, email, password_hash, created_at, role, token_version, consent_at, "
+                f"status, auth_provider, google_sub) "
+                f"VALUES ({ph}, {ph}, {ph}, {ph}, {ph}, {ph}, 0, {ph}, 'active', {ph}, {ph})",
+                (user_id, name.strip(), email.strip().lower(), password_hash, now, role, now if consent else None,
+                 auth_provider, google_sub),
             )
             cursor.execute(
                 f"INSERT INTO student_profiles (user_id, current_step, is_confirmed, updated_at) VALUES ({ph}, 1, 0, {ph})",
@@ -497,7 +557,8 @@ class DatabaseManager:
             cursor.close()
             conn.close()
         return {"id": user_id, "name": name.strip(), "email": email.strip().lower(),
-                "created_at": now, "role": role, "token_version": 0}
+                "created_at": now, "role": role, "token_version": 0, "status": "active",
+                "auth_provider": auth_provider, "google_sub": google_sub}
 
     def update_password(self, user_id: str, password_hash: str, bump_token_version: bool = True) -> None:
         extra = ", token_version = token_version + 1" if bump_token_version else ""
@@ -508,6 +569,21 @@ class DatabaseManager:
 
     def set_user_role(self, user_id: str, role: str) -> int:
         return self._execute(f"UPDATE users SET role = {self.ph} WHERE id = {self.ph}", (role, user_id))
+
+    def set_user_status(self, user_id: str, status: str, reason: Optional[str] = None) -> int:
+        """active | suspended | banned. Changing it also ends every session (token_version bump)."""
+        return self._execute(
+            f"UPDATE users SET status = {self.ph}, status_reason = {self.ph}, token_version = token_version + 1 "
+            f"WHERE id = {self.ph}", (status, (reason or "")[:300] or None, user_id))
+
+    def get_user_by_google_sub(self, google_sub: str) -> Optional[Dict[str, Any]]:
+        return self._fetchone(f"SELECT {_USER_COLUMNS} FROM users WHERE google_sub = {self.ph}", (google_sub,))
+
+    def link_google(self, user_id: str, google_sub: str) -> int:
+        """Attach a Google account. The provider becomes 'both' when the user also has a password."""
+        return self._execute(
+            f"UPDATE users SET google_sub = {self.ph}, auth_provider = CASE WHEN auth_provider = 'google' "
+            f"THEN 'google' ELSE 'both' END WHERE id = {self.ph}", (google_sub, user_id))
 
     def touch_last_login(self, user_id: str) -> None:
         self._execute(f"UPDATE users SET last_login_at = {self.ph} WHERE id = {self.ph}", (_utcnow(), user_id))
@@ -536,6 +612,7 @@ class DatabaseManager:
                 ("counsellor_notes", "student_id"),
                 ("whatsapp_links", "user_id"),
                 ("whatsapp_link_codes", "user_id"),
+                ("chat_feedback", "user_id"),
                 ("users", "id"),
             ):
                 try:
@@ -841,6 +918,7 @@ class DatabaseManager:
             "referrals": self._safe_rows("SELECT referred_id, referrer_id, status, created_at FROM referrals WHERE referrer_id = {ph} OR referred_id = {ph}", user_id, user_id),
             "counsellor_notes": self._safe_rows("SELECT note, created_at FROM counsellor_notes WHERE student_id = {ph} AND shared = 1", user_id),
             "whatsapp": self._safe_rows("SELECT phone, linked_at FROM whatsapp_links WHERE user_id = {ph}", user_id),
+            "chat_feedback": self._safe_rows("SELECT rating, query, comment, created_at FROM chat_feedback WHERE user_id = {ph}", user_id),
             "exported_at": _utcnow(),
         }
 

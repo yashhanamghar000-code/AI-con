@@ -164,6 +164,22 @@ class Settings:
                        "or list their user ids in ADMIN_USER_IDS.")
 
         # --- HTTP / transport --------------------------------------------------
+        # Super admin panel (/admin). The password is never stored in code: put a hash made with
+        # `python scripts/manage_admins.py hash` in ADMIN_SUPER_PASSWORD_HASH, or run `create-super` once.
+        self.ADMIN_SUPER_USERNAME: str = (_env("ADMIN_SUPER_USERNAME", "admin.admiro") or "admin.admiro").strip().lower()
+        self.ADMIN_SUPER_PASSWORD_HASH: str = _env("ADMIN_SUPER_PASSWORD_HASH", "") or ""
+        self.ADMIN_SUPER_RESET: bool = _env_bool("ADMIN_SUPER_RESET", False)  # recovery: re-apply hash, clear 2FA
+        self.ADMIN_REQUIRE_2FA: bool = _env_bool("ADMIN_REQUIRE_2FA", self.ENVIRONMENT != "test")
+        self.ADMIN_SESSION_MINUTES: int = _env_int("ADMIN_SESSION_MINUTES", 120)
+        self.ADMIN_MAX_FAILED_LOGINS: int = _env_int("ADMIN_MAX_FAILED_LOGINS", 5)
+        self.ADMIN_LOCK_MINUTES: int = _env_int("ADMIN_LOCK_MINUTES", 15)
+
+        # Google sign-in. Client IDs are public values from Google Cloud Console (OAuth client IDs).
+        # The web ID is sent to the web app through /api/config; Android/iOS IDs are only checked here.
+        self.GOOGLE_WEB_CLIENT_ID: str = _env("GOOGLE_WEB_CLIENT_ID", "") or ""
+        self.GOOGLE_ANDROID_CLIENT_ID: str = _env("GOOGLE_ANDROID_CLIENT_ID", "") or ""
+        self.GOOGLE_IOS_CLIENT_ID: str = _env("GOOGLE_IOS_CLIENT_ID", "") or ""
+
         self.CORS_ORIGINS: List[str] = _env_list(
             "CORS_ORIGINS", [] if self.is_production else DEFAULT_DEV_CORS
         )
@@ -273,6 +289,10 @@ class Settings:
         self.FRONTEND_PATH: Path = FRONTEND_DIR
         self.CUTOFFS_PATH: Path = CUTOFFS_DIR
         self.VECTOR_INDEX_PATH: Path = VECTOR_INDEX_DIR
+
+    @property
+    def google_client_ids(self) -> List[str]:
+        return [c for c in (self.GOOGLE_WEB_CLIENT_ID, self.GOOGLE_ANDROID_CLIENT_ID, self.GOOGLE_IOS_CLIENT_ID) if c]
 
     @property
     def is_production(self) -> bool:
