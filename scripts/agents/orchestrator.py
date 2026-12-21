@@ -902,6 +902,7 @@ class Orchestrator:
                 branch_stem = "Electronics"
 
         req_count = parsed.get("requested_unique_colleges") or 30
+        feasibility_filter = parsed.get("feasibility_filter")
 
         # TASK 4: Structured College Discovery (Exhaustive Master Enumeration)
         disco_results = None
@@ -913,6 +914,7 @@ class Orchestrator:
                 percentile=percentile,
                 rank=rank,
                 requested_unique_colleges=req_count,
+                feasibility_filter=feasibility_filter,
             )
 
         deduped: List[Dict[str, Any]] = []
@@ -1114,6 +1116,14 @@ class Orchestrator:
                 "historical_cutoffs": c.get("historical_cutoffs") or {},
             })
 
+        # Apply backend feasibility_filter BEFORE ranking, numbering, ROI comparison, and PDF export
+        if feasibility_filter == "match_safe":
+            college_list = [item for item in college_list if item["tier"] in ("Target", "Safety")]
+        elif feasibility_filter == "match_only":
+            college_list = [item for item in college_list if item["tier"] == "Target"]
+        elif feasibility_filter == "safe_only":
+            college_list = [item for item in college_list if item["tier"] == "Safety"]
+
         # Stage 4: Stratify into Reach, Target, Safety and prioritize by ROI & Cutoffs
         reach_colleges = [item for item in college_list if item["tier"] == "Reach"]
         target_colleges = [item for item in college_list if item["tier"] == "Target"]
@@ -1140,6 +1150,7 @@ class Orchestrator:
             "preferred_branches": preferred_branches,
             "percentile": percentile,
             "rank": rank,
+            "feasibility_filter": feasibility_filter,
         }
         if getattr(self, "memory_store", None) is not None:
             sid = getattr(self, "_current_session_id", "default_session")
@@ -1715,6 +1726,7 @@ class Orchestrator:
         student_context: Optional[Dict[str, Any]] = None,
         session_id: Optional[str] = None,
         user_id: Optional[str] = None,
+        feasibility_filter: Optional[str] = None,
     ) -> Dict[str, Any]:
         """Process student question through resolution, retrieval, and structured formatting."""
         q_lower = question.lower()
@@ -1758,6 +1770,8 @@ class Orchestrator:
                 parsed = self.query_parser.parse_query(question, conversation_context=self._conv_context)
             except Exception:
                 parsed = {}
+        if feasibility_filter is not None:
+            parsed["feasibility_filter"] = feasibility_filter
 
         # Profile Update Handling (e.g. Change my percentile to 95)
         if session_state is not None:

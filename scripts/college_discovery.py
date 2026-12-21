@@ -170,6 +170,7 @@ class StructuredCollegeDiscoveryService:
         rank: Optional[int] = None,
         requested_unique_colleges: int = 30,
         academic_year: Optional[str] = None,
+        feasibility_filter: Optional[str] = None,
     ) -> Dict[str, Any]:
         """
         Structured college enumeration returning unique institutes matching location and branch filters.
@@ -336,6 +337,22 @@ class StructuredCollegeDiscoveryService:
             reverse=True,
         )
 
+        # Apply backend feasibility filter BEFORE counting, stratification, and pagination
+        if percentile is not None and feasibility_filter in ("match_safe", "match_only", "safe_only"):
+            filtered_institutes = []
+            for inst in discovered_institutes:
+                cut = inst.best_cutoff_percentile
+                if cut is None:
+                    continue
+                delta = percentile - cut
+                if feasibility_filter == "match_safe" and delta >= -2.0:
+                    filtered_institutes.append(inst)
+                elif feasibility_filter == "match_only" and -2.0 <= delta <= 2.5:
+                    filtered_institutes.append(inst)
+                elif feasibility_filter == "safe_only" and delta > 2.5:
+                    filtered_institutes.append(inst)
+            discovered_institutes = filtered_institutes
+
         total_matching_unique_institutes = len(discovered_institutes)
 
         # Balanced Option-Form Stratification:
@@ -363,19 +380,39 @@ class StructuredCollegeDiscoveryService:
                         safety_pool.append(inst)
 
             # Standard CAP form allocation (e.g. 5 Reach, 9 Target, 6 Safety for 20 colleges)
-            reach_quota = max(3, int(round(limit * 0.25)))
-            target_quota = max(4, int(round(limit * 0.45)))
-            safety_quota = max(3, limit - reach_quota - target_quota)
+            if feasibility_filter == "match_safe":
+                reach_quota = 0
+                target_quota = max(1, int(round(limit * 0.6)))
+                safety_quota = max(1, limit - target_quota)
+            elif feasibility_filter == "match_only":
+                reach_quota = 0
+                target_quota = limit
+                safety_quota = 0
+            elif feasibility_filter == "safe_only":
+                reach_quota = 0
+                target_quota = 0
+                safety_quota = limit
+            else:
+                reach_quota = max(3, int(round(limit * 0.25)))
+                target_quota = max(4, int(round(limit * 0.45)))
+                safety_quota = max(3, limit - reach_quota - target_quota)
 
             selected_reach = reach_pool[:reach_quota]
             selected_target = target_pool[:target_quota]
             selected_safety = safety_pool[:safety_quota]
 
             combined = selected_reach + selected_target + selected_safety
-            # If any pool was underfilled, backfill from available pools
+            # If any pool was underfilled, backfill from available pools (respecting feasibility_filter)
             if len(combined) < limit:
                 already_ids = {c.institute_code for c in combined}
-                for candidate in (target_pool + safety_pool + reach_pool + insufficient_pool):
+                backfill_pools = (
+                    (target_pool + safety_pool)
+                    if feasibility_filter == "match_safe"
+                    else (target_pool if feasibility_filter == "match_only"
+                          else (safety_pool if feasibility_filter == "safe_only"
+                                else (target_pool + safety_pool + reach_pool + insufficient_pool)))
+                )
+                for candidate in backfill_pools:
                     if candidate.institute_code not in already_ids:
                         combined.append(candidate)
                         already_ids.add(candidate.institute_code)

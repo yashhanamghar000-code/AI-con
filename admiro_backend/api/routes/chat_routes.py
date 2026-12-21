@@ -39,6 +39,7 @@ def send_chat_message(
         claims=principal.claims,
         language=req.language,
         uploaded_doc_id=req.uploaded_doc_id,
+        feasibility_filter=req.feasibility_filter,
     )
 
 

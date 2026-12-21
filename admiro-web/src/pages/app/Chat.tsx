@@ -422,6 +422,7 @@ export default function Chat() {
   const [msgs, setMsgs] = useState<Msg[]>([]);
   const [text, setText] = useState('');
   const [busy, setBusy] = useState(false);
+  const [feasibilityFilter, setFeasibilityFilter] = useState<'all' | 'match_safe' | 'match_only' | 'safe_only'>('all');
   const [loadedHistory, setLoadedHistory] = useState(false);
   const [doc, setDoc] = useState<UploadedDoc | null>(null);
   const [uploading, setUploading] = useState(false);
@@ -570,7 +571,7 @@ export default function Chat() {
     const patchAi = (fn: (cur: Msg) => Msg) =>
       setMsgs((m) => m.map((x, i) => (i === aiIndex ? fn(x) : x)));
     try {
-      const res = await api.chatStream(query, { language: lang, uploadedDocId: doc?.doc_id }, (e) => {
+      const res = await api.chatStream(query, { language: lang, uploadedDocId: doc?.doc_id, feasibilityFilter }, (e) => {
         if (e.event === 'status') {
           patchAi((cur) => ({ ...cur, status: e.data.stage === 'received' ? t('chat.status.received') : t('chat.status.working') }));
         } else if (e.event === 'meta') {
@@ -706,6 +707,28 @@ export default function Chat() {
           </div>
         )}
         <div ref={end} />
+      </div>
+
+      <div className="mb-2 flex flex-wrap items-center gap-1.5 px-1">
+        {([
+          { id: 'all', label: 'All Colleges' },
+          { id: 'match_safe', label: 'Match + Safe' },
+          { id: 'match_only', label: 'Match Only' },
+          { id: 'safe_only', label: 'Safe Only' },
+        ] as const).map((opt) => (
+          <button
+            key={opt.id}
+            type="button"
+            onClick={() => setFeasibilityFilter(opt.id)}
+            className={`rounded-full px-3 py-1 font-mono text-[11px] uppercase tracking-wider transition ${
+              feasibilityFilter === opt.id
+                ? 'bg-ink text-white'
+                : 'border border-line bg-white text-ink-soft hover:border-ink/40'
+            }`}
+          >
+            {opt.label}
+          </button>
+        ))}
       </div>
 
       <form

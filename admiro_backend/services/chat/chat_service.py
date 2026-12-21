@@ -409,7 +409,7 @@ class ChatService:
             try:
                 from scripts.cache_service import get_cache_service
             except ImportError:  # pragma: no cover
-                from cache_service import get_cache_service
+                from cache_service import get_cache_service  # type: ignore[import-not-found]
             self._cache = get_cache_service()
         return self._cache
 
@@ -467,7 +467,14 @@ class ChatService:
             logger.exception("Orchestrator initialization failed: %s", e)
             return None
 
-    def _run_orchestrator(self, query: str, student_context, session_id: str, user_id: str) -> Dict[str, Any]:
+    def _run_orchestrator(
+        self,
+        query: str,
+        student_context,
+        session_id: str,
+        user_id: str,
+        feasibility_filter: Optional[str] = None,
+    ) -> Dict[str, Any]:
         timeout = settings.CHAT_TIMEOUT_SECONDS
 
         def _call():
@@ -475,7 +482,8 @@ class ChatService:
                 raise TimeoutError("Chat engine is busy.")
             try:
                 return self.orchestrator.answer(query, student_context=student_context,
-                                                session_id=session_id, user_id=user_id)
+                                                session_id=session_id, user_id=user_id,
+                                                feasibility_filter=feasibility_filter)
             finally:
                 self._orchestrator_lock.release()
 
@@ -499,6 +507,7 @@ class ChatService:
         claims: Optional[Dict[str, Any]] = None,
         language: str = "en",
         uploaded_doc_id: Optional[str] = None,
+        feasibility_filter: Optional[str] = None,
     ) -> Dict[str, Any]:
         """Answer a chat query.
 
@@ -621,7 +630,7 @@ class ChatService:
 
         if self.orchestrator:
             try:
-                res = self._run_orchestrator(pipeline_query, student_context, memory_sid, effective_uid)
+                res = self._run_orchestrator(pipeline_query, student_context, memory_sid, effective_uid, feasibility_filter=feasibility_filter)
                 status_val = res.get("status", "answered")
                 matched_college = res.get("matched_college")
                 evidence = res.get("evidence", "")

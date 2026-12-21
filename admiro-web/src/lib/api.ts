@@ -1001,13 +1001,14 @@ export const api = {
   },
 
   /** Streams /api/chat/stream (SSE over fetch). Falls back to the plain endpoint if streaming is unavailable. */
-  async chatStream(query: string, opts: { language?: string; uploadedDocId?: string | null }, onEvent: (e: StreamEvent) => void): Promise<ChatApiResponse> {
+  async chatStream(query: string, opts: { language?: string; uploadedDocId?: string | null; feasibilityFilter?: 'all' | 'match_safe' | 'match_only' | 'safe_only' }, onEvent: (e: StreamEvent) => void): Promise<ChatApiResponse> {
     const body = JSON.stringify({
       query,
       user_id: session.userId,
       session_id: session.token ? undefined : session.anonSessionId,
       language: opts.language || 'en',
       uploaded_doc_id: opts.uploadedDocId || undefined,
+      feasibility_filter: opts.feasibilityFilter || undefined,
     });
     let res: Response;
     try {

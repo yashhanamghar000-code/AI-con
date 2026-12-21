@@ -164,6 +164,7 @@ class ParsedAdmissionQuery(BaseModel):
     cap_round: Optional[int] = None
     is_multi_college: bool = False
     is_follow_up: bool = False
+    feasibility_filter: Optional[str] = None  # None | "all" | "match_safe" | "match_only" | "safe_only"
     target_college: Optional[str] = None
     detected_language: str = "en"
     ambiguities: List[str] = Field(default_factory=list)
@@ -244,7 +245,9 @@ class QueryIntelligenceParser:
             "include placement", "show only pune", "give me 30 colleges", "show 30 instead",
             "change my percentile", "rank by roi", "rank by popularity", "give me list of",
             "list of 30", "show 30", "change category", "switch category", "category to",
-            "filled my percentile", "my percentile as", "why am i getting"
+            "filled my percentile", "my percentile as", "why am i getting",
+            "remove reach", "exclude reach", "without reach", "no reach",
+            "match + safe", "match and safe", "match only", "safe only", "all colleges"
         ]
         has_prior_shortlist = bool(context.get("last_shortlist"))
         has_prior_context = bool(context.get("percentile") or context.get("location") or context.get("last_query"))
@@ -473,6 +476,24 @@ class QueryIntelligenceParser:
         if intent == AdmissionIntent.COLLEGE_DISCOVERY and not location and not percentile and not rank:
             ambiguities.append("No location or score provided for discovery.")
 
+        # 11b. Feasibility Filter Detection (All / Match + Safe / Match Only / Safe Only)
+        feasibility_filter: Optional[str] = None
+        if any(p in q_lower for p in ["all colleges", "include reach", "show reach", "with reach"]):
+            feasibility_filter = "all"
+        elif any(p in q_lower for p in ["match only", "only match", "target only", "only target"]):
+            feasibility_filter = "match_only"
+        elif any(p in q_lower for p in ["safe only", "only safe", "safety only", "only safety"]):
+            feasibility_filter = "safe_only"
+        elif any(p in q_lower for p in [
+            "realistically get", "realistic", "achievable", "practical shortlist",
+            "practical", "remove reach", "exclude reach", "no reach", "without reach",
+            "match + safe", "match and safe", "only match and safe", "target and safety",
+            "safe and target", "colleges i can get", "can i actually get"
+        ]):
+            feasibility_filter = "match_safe"
+        elif is_follow_up and context.get("feasibility_filter"):
+            feasibility_filter = context.get("feasibility_filter")
+
         detected_lang = "mr" if bool(re.search(r"[\u0900-\u097F]", query)) else "en"
 
         return ParsedAdmissionQuery(
@@ -492,6 +513,7 @@ class QueryIntelligenceParser:
             cap_round=cap_round,
             is_multi_college=is_multi_college,
             is_follow_up=is_follow_up,
+            feasibility_filter=feasibility_filter,
             target_college=None,
             detected_language=detected_lang,
             ambiguities=ambiguities,

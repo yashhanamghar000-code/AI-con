@@ -16,6 +16,8 @@ class ChatRequest(BaseModel):
     language: Literal["en", "mr", "hi"] = "en"
     # Ground the answer on a PDF the caller uploaded via POST /api/chat/upload-pdf.
     uploaded_doc_id: Optional[str] = Field(None, max_length=64, pattern=r"^doc_[A-Za-z0-9_-]+$")
+    # Optional explicit feasibility tier filter: all | match_safe | match_only | safe_only
+    feasibility_filter: Optional[Literal["all", "match_safe", "match_only", "safe_only"]] = None
 
 
 class ChatResponse(BaseModel):
