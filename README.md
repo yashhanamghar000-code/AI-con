@@ -113,6 +113,7 @@ The website has an admin panel at **`/admin`**: users, feature switches, stop ap
 announcements, chat quality, data status and the audit log. The **only** admin login is the email and password set
 in the server's environment (`ADMIN_EMAIL` + `ADMIN_PASSWORD_HASH`), with two-step login. Student accounts can never
 become admins. **Full guide: [docs/ADMIN.md](docs/ADMIN.md)**, including Google login setup.
+Team email on Zoho (admin@, yash.h@, om.j@admiro.live): [docs/EMAIL_SETUP.md](docs/EMAIL_SETUP.md).
 
 ```bash
 python scripts/manage_admins.py hash     # make ADMIN_PASSWORD_HASH (the password is typed, never stored in git)
