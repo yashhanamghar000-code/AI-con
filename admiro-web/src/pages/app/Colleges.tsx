@@ -211,6 +211,7 @@ export default function Colleges() {
               {shown.map((c, i) => (
                 <motion.div
                   key={`${c.institute_code}-${c.branch}`}
+                  className="min-w-0"
                   layout
                   initial={{ opacity: 0, y: 12 }}
                   animate={{ opacity: 1, y: 0 }}

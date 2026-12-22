@@ -820,6 +820,9 @@ export type UploadedDoc = {
 export type ProfileSuggestion = { percentile?: number | null; category?: string | null; name?: string | null; exam?: string | null };
 
 /* ---------- Tools: aptitude, branches, practice, document check ---------- */
+/** Which colleges the chat may suggest (same choices as the website's chat). */
+export type FeasibilityFilter = 'all' | 'match_safe' | 'match_only' | 'safe_only';
+
 export type StreamEvent =
   | { event: 'status'; data: { stage: string; message: string } }
   | { event: 'meta'; data: Record<string, unknown> & { cached?: boolean; elapsed_ms?: number } }
@@ -1199,7 +1202,7 @@ export const api = {
   },
 
   // ---- chat ---------------------------------------------------------------
-  async chat(query: string, opts: { language?: string; uploadedDocId?: string | null } = {}) {
+  async chat(query: string, opts: { language?: string; uploadedDocId?: string | null; feasibilityFilter?: FeasibilityFilter } = {}) {
     return req<ChatApiResponse>('/api/chat', {
       method: 'POST',
       timeoutMs: 90000,
@@ -1209,17 +1212,19 @@ export const api = {
         session_id: session.token ? undefined : session.anonSessionId,
         language: opts.language || 'en',
         uploaded_doc_id: opts.uploadedDocId || undefined,
+        feasibility_filter: opts.feasibilityFilter || undefined,
       }),
     });
   },
   /** Streams /api/chat/stream (SSE over fetch). Falls back to the plain endpoint if streaming is unavailable. */
-  async chatStream(query: string, opts: { language?: string; uploadedDocId?: string | null }, onEvent: (e: StreamEvent) => void): Promise<ChatApiResponse> {
+  async chatStream(query: string, opts: { language?: string; uploadedDocId?: string | null; feasibilityFilter?: FeasibilityFilter }, onEvent: (e: StreamEvent) => void): Promise<ChatApiResponse> {
     const body = JSON.stringify({
       query,
       user_id: session.userId,
       session_id: session.token ? undefined : session.anonSessionId,
       language: opts.language || 'en',
       uploaded_doc_id: opts.uploadedDocId || undefined,
+      feasibility_filter: opts.feasibilityFilter || undefined,
     });
     if (typeof TextDecoder === 'undefined') return api.chat(query, opts);
     let res: Response;

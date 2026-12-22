@@ -5,6 +5,7 @@ import { ease, fadeUp, inView } from '@/lib/motion';
 import type { DocStatus, Tier } from '@/lib/api';
 import { useLanguage, type StringKey } from '@/lib/i18n';
 import { Icon, type IconName } from './Icon';
+import { LogoMark } from '@/components/brand/Logo';
 
 /* ---------- Tier badge ---------- */
 const tierStyle: Record<Tier, { bg: string; fg: string; label: string }> = {
@@ -64,7 +65,7 @@ export function PromptChip({ children, onClick, theme = 'light' }: { children: R
     selected: 'bg-ink border-ink text-paper',
   }[theme];
   return (
-    <button type="button" onClick={onClick} className={cn('tap inline-flex min-h-[36px] shrink-0 whitespace-nowrap items-center gap-2 rounded-pill border px-3.5 py-1.5 text-label-s transition-colors', t)}>
+    <button type="button" onClick={onClick} className={cn('tap inline-flex min-h-[36px] max-w-full shrink-0 items-center text-left gap-2 rounded-pill border px-3.5 py-1.5 text-label-s transition-colors', t)}>
       <Icon name="sparkle" size={14} className={theme === 'light' ? 'text-iris' : 'text-volt'} />
       {children}
     </button>
@@ -115,13 +116,11 @@ export function IconButton({ icon, label, onClick, className, tone = 'light' }: 
 
 /* ---------- AI avatar / typing ---------- */
 export function AIAvatar({ size = 32 }: { size?: number }) {
+  // The Admiro logo on a dark tile: the same mark the app shows in chat.
   return (
-    <svg width={size} height={size} viewBox="0 0 32 32" fill="none" aria-hidden>
-      <rect width="32" height="32" rx="8" fill="#14261C" />
-      <rect x="6" y="21" width="20" height="5" rx="1" fill="#F6F0E3" />
-      <rect x="12" y="14.5" width="14" height="5" rx="1" fill="#F6F0E3" />
-      <rect x="18.5" y="8" width="7.5" height="5" rx="1" fill="#F2C94C" />
-    </svg>
+    <span className="inline-flex shrink-0 items-center justify-center bg-ink" style={{ width: size, height: size, borderRadius: size / 4 }} aria-hidden>
+      <LogoMark theme="onDark" size={Math.round(size * 0.82)} />
+    </span>
   );
 }
 export function AITyping({ label = 'Admiro is checking cutoffs…' }: { label?: string }) {

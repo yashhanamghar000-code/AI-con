@@ -41,9 +41,9 @@ export function CollegeCard({
     <motion.article
       whileHover={{ y: -3 }}
       transition={bouncy}
-      className="flex h-full flex-col gap-3 rounded-lg border border-line bg-white p-5 shadow-card hover:shadow-float"
+      className="flex h-full min-w-0 flex-col gap-3 rounded-lg border border-line bg-white p-5 shadow-card hover:shadow-float"
     >
-      <div className="flex items-center gap-2">
+      <div className="flex flex-wrap items-center gap-2">
         <TierBadge tier={c.tier} />
         <ChanceBadge chance={c.chance_percent} band={c.chance_band} compact />
         <span className="rounded-md border border-line px-2 py-0.5 font-mono text-mono-s text-muted">

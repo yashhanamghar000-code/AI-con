@@ -71,14 +71,14 @@ export default function Dashboard() {
           </div>
           <div className="flex items-center gap-2">
             <Button variant="outline" size="M" to="/onboarding">
-              {profile.percentile != null ? 'Update Score' : 'Set Up Profile'}
+              {profile.percentile != null ? t('home.editScore') : t('home.setupScore')}
             </Button>
           </div>
         </motion.header>
 
         <div className="grid gap-5 lg:grid-cols-12">
           {/* Left column: Profile Summary + AI Copilot Card */}
-          <div className="flex flex-col gap-5 lg:col-span-7">
+          <div className="flex min-w-0 flex-col gap-5 lg:col-span-7">
             <motion.section variants={fadeUp} className="flex flex-col gap-3.5 rounded-lg bg-ink p-6 text-paper">
               <div className="flex items-center justify-between">
                 <p className="font-mono text-mono-s uppercase text-muted-dark">
@@ -145,7 +145,7 @@ export default function Dashboard() {
           </div>
 
           {/* Right column: Live Tier Breakdown + Next Step */}
-          <div className="flex flex-col gap-5 lg:col-span-5">
+          <div className="flex min-w-0 flex-col gap-5 lg:col-span-5">
             <motion.section variants={fadeUp} className="grid grid-cols-3 gap-2.5">
               {(['reach', 'match', 'safe'] as const).map((t) => (
                 <Link

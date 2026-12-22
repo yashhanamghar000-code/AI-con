@@ -16,11 +16,19 @@ import {
   TextInput,
   View,
 } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ChatToolCard } from '@/components/ChatToolCard';
 import { ConnectionBanner } from '@/components/ConnectionBanner';
 import { Theme, tierColors } from '@/constants/Theme';
-import { api, normalizeCollegeItem, session, type CollegeItem, type StructuredAnswer, type UploadedDoc } from '@/lib/api';
+import { api, normalizeCollegeItem, session, type CollegeItem, type FeasibilityFilter, type StructuredAnswer, type UploadedDoc } from '@/lib/api';
+
+// Which colleges the answer may suggest: the same four choices as the website's chat.
+const FILTERS = [
+  { id: 'all', label: 'chat.filterAll' },
+  { id: 'match_safe', label: 'chat.filterMatchSafe' },
+  { id: 'match_only', label: 'chat.filterMatch' },
+  { id: 'safe_only', label: 'chat.filterSafe' },
+] as const satisfies readonly { id: FeasibilityFilter; label: string }[];
 import { LanguageSwitcher, useLanguage } from '@/lib/i18n';
 import { speak, stopSpeaking } from '@/lib/speech';
 import { useStudent } from '@/lib/StudentContext';
@@ -363,6 +371,7 @@ function MobileChatScreen() {
   const params = useLocalSearchParams<{ prompt?: string }>();
   const { profile, updateProfile } = useStudent();
   const { t, lang } = useLanguage();
+  const insets = useSafeAreaInsets();
   const { feature } = useAppConfig();
   const [suggestions, setSuggestions] = useState<string[]>([]);
   const [voiceMode, setVoiceMode] = useState(false);
@@ -376,6 +385,7 @@ function MobileChatScreen() {
   const [busy, setBusy] = useState(false);
   const [loaded, setLoaded] = useState(false);
   const [doc, setDoc] = useState<UploadedDoc | null>(null);
+  const [filter, setFilter] = useState<FeasibilityFilter>('all');
   const [uploading, setUploading] = useState(false);
   const [notice, setNotice] = useState('');
   const scrollRef = useRef<React.ComponentRef<typeof ScrollView>>(null);
@@ -516,7 +526,7 @@ function MobileChatScreen() {
     setTimeout(() => scrollRef.current?.scrollToEnd({ animated: true }), 80);
 
     try {
-      const res = await api.chatStream(query, { language: lang, uploadedDocId: doc?.doc_id }, (e) => {
+      const res = await api.chatStream(query, { language: lang, uploadedDocId: doc?.doc_id, feasibilityFilter: filter }, (e) => {
         if (e.event === 'status') {
           patchAi((cur) => ({ ...cur, status: e.data.stage === 'received' ? t('chat.status.received') : t('chat.status.working') }));
         } else if (e.event === 'meta') {
@@ -560,7 +570,7 @@ function MobileChatScreen() {
       <KeyboardAvoidingView
         style={styles.flex}
         behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-        keyboardVerticalOffset={Platform.OS === 'ios' ? 84 : 0}
+        keyboardVerticalOffset={Platform.OS === 'ios' ? 80 + insets.bottom : 0}
       >
         <View style={styles.header}>
           <View style={styles.avatar}>
@@ -707,6 +717,17 @@ function MobileChatScreen() {
               ))}
             </ScrollView>
           )}
+          <View style={styles.filterRow} accessibilityRole="radiogroup">
+            {FILTERS.map((opt) => {
+              const on = filter === opt.id;
+              return (
+                <Pressable key={opt.id} onPress={() => setFilter(opt.id)} accessibilityRole="radio" accessibilityState={{ selected: on }}
+                  style={[styles.filterChip, on && styles.filterChipOn]}>
+                  <Text style={[styles.filterText, on && styles.filterTextOn]}>{t(opt.label)}</Text>
+                </Pressable>
+              );
+            })}
+          </View>
           {!!notice && <Text style={styles.notice}>{notice}</Text>}
           {voice.state !== 'idle' && (
             <Text style={styles.listening}>{voice.state === 'listening' ? t('chat.listening') : t('chat.transcribing')}</Text>
@@ -828,6 +849,11 @@ const styles = StyleSheet.create({
   promptChipText: { fontSize: 12, color: Theme.ink, fontWeight: '500' },
   typingRow: { flexDirection: 'row', alignItems: 'center', gap: 8, padding: 8 },
   typingText: { fontSize: 12, color: Theme.muted },
+  filterRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginBottom: 8 },
+  filterChip: { borderRadius: 999, borderWidth: 1, borderColor: Theme.line, backgroundColor: Theme.white, paddingHorizontal: 12, paddingVertical: 5 },
+  filterChipOn: { backgroundColor: Theme.ink, borderColor: Theme.ink },
+  filterText: { fontSize: 11, fontWeight: '600', letterSpacing: 0.6, textTransform: 'uppercase', color: Theme.muted },
+  filterTextOn: { color: Theme.white },
   composer: { borderTopWidth: 1, borderTopColor: Theme.line, backgroundColor: Theme.paper, paddingHorizontal: 12, paddingVertical: 8 },
   inputRow: { flexDirection: 'row', alignItems: 'center', gap: 4, backgroundColor: Theme.white, borderWidth: 1, borderColor: Theme.line, borderRadius: 999, paddingLeft: 4, paddingRight: 5, height: 48 },
   input: { flex: 1, minWidth: 0, fontSize: 14, color: Theme.ink, paddingHorizontal: 4 },
