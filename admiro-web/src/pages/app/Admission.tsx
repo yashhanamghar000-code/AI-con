@@ -491,7 +491,7 @@ export function CounsellorPage() {
   const [note, setNote] = useState('');
   const [shared, setShared] = useState(true);
   const [err, setErr] = useState<string | null>(null);
-  const isStaff = ['counselor', 'admin'].includes(String(session.user?.role || ''));
+  const isStaff = ['counselor'].includes(String(session.user?.role || ''));
 
   useEffect(() => {
     if (!isStaff) return;

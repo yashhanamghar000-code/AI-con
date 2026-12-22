@@ -6,9 +6,14 @@ Admin accounts are separate from app users (table ``admin_accounts``) and use th
 (``typ=admin``), so an admin session can never be used as a student session or the other way round.
 Every request re-reads the account, so disabling an admin or changing a password ends their session at once.
 
-The one super admin comes from ``ADMIN_SUPER_USERNAME`` + ``ADMIN_SUPER_PASSWORD_HASH`` (or
-``scripts/manage_admins.py create-super``). The plain password is never stored anywhere.
+The administrator login comes ONLY from the server environment: ``ADMIN_EMAIL`` + ``ADMIN_PASSWORD_HASH``
+(or a plain ``ADMIN_PASSWORD``, hashed in memory). At start-up and before every login the stored super admin
+account is brought in line with the environment, so changing the environment changes the login and ends old
+sessions. Without those variables nobody can log in as admin. Extra team logins work only with
+``ADMIN_TEAM_ENABLED=true``. Plain passwords are never stored, logged or returned.
 """
+
+import hashlib
 
 import logging
 import uuid
@@ -70,26 +75,83 @@ class AdminAuthService:
         if username and username.lower() in password.lower():
             raise ValidationError("The password must not contain the username.")
 
+    # ---------------------------------------------------- environment login
+    @staticmethod
+    def env_configured() -> bool:
+        return bool(settings.ADMIN_EMAIL and (settings.ADMIN_PASSWORD_HASH or settings.ADMIN_PASSWORD))
+
+    def _super_row(self) -> Optional[Dict[str, Any]]:
+        rows = [a for a in self.repo.list_admins() if a.get("role") == "super"]
+        return rows[0] if rows else None
+
+    def _env_matches(self, row: Dict[str, Any]) -> bool:
+        """True when the stored password is the one in the environment."""
+        if settings.ADMIN_PASSWORD_HASH:
+            return row.get("password_hash") == settings.ADMIN_PASSWORD_HASH
+        return self.hasher.verify_password(settings.ADMIN_PASSWORD, row.get("password_hash") or "")
+
     def ensure_super_admin(self) -> Optional[Dict[str, Any]]:
-        """Create (or, with ADMIN_SUPER_RESET, repair) the super admin from the environment."""
-        username, pw_hash = settings.ADMIN_SUPER_USERNAME, settings.ADMIN_SUPER_PASSWORD_HASH
+        """Bring the one administrator account in line with ADMIN_EMAIL / ADMIN_PASSWORD(_HASH)."""
+        if not self.env_configured():
+            return None
+        email = settings.ADMIN_EMAIL
+        pw_hash = settings.ADMIN_PASSWORD_HASH
+        if pw_hash and not pw_hash.startswith("pbkdf2_sha256$"):
+            logger.error("ADMIN_PASSWORD_HASH is not a hash. Make one with: python scripts/manage_admins.py hash")
+            return None
         if not pw_hash:
-            return None
-        if not pw_hash.startswith("pbkdf2_sha256$"):
-            logger.error("ADMIN_SUPER_PASSWORD_HASH is not a hash. Make one with: python scripts/manage_admins.py hash")
-            return None
-        existing = self.repo.get_admin_by_username(username)
-        if existing is None:
-            admin_id = f"adm_{uuid.uuid4().hex[:12]}"
-            self.repo.create_admin(admin_id, username, "Super admin", pw_hash, "super", created_by="environment")
-            self.audit("admin_super_created", admin_id, detail=username)
-            return self.repo.get_admin(admin_id)
-        if settings.ADMIN_SUPER_RESET:
-            self.repo.update_admin(existing["id"], bump_token_version=True, password_hash=pw_hash, totp_secret=None,
-                                   totp_enabled=0, failed_attempts=0, locked_until=None, status="active", role="super")
-            self.audit("admin_super_reset", existing["id"], detail="password and 2FA reset from environment")
-            logger.warning("Super admin reset from ADMIN_SUPER_RESET. Remove that variable now.")
-        return self.repo.get_admin(existing["id"])
+            try:
+                self.validate_password(settings.ADMIN_PASSWORD)
+            except ValidationError as e:
+                logger.error("ADMIN_PASSWORD is too weak, so admin login is off: %s", e)
+                return None
+        # The environment rarely changes: skip the (slow) password check when nothing changed since last time.
+        fingerprint = hashlib.sha256(f"{email}|{pw_hash}|{settings.ADMIN_PASSWORD}".encode("utf-8")).hexdigest()
+        row = self._super_row()
+        if row is not None and getattr(self, "_synced", None) == (fingerprint, row["id"], row.get("password_hash")):
+            return row
+        if row is None:
+            taken = self.repo.get_admin_by_username(email)
+            if taken is not None:  # a team login already uses that email: it becomes the administrator
+                row = taken
+                self.repo.update_admin(row["id"], role="super")
+            else:
+                admin_id = f"adm_{uuid.uuid4().hex[:12]}"
+                self.repo.create_admin(admin_id, email, "Administrator", pw_hash or self.hasher.hash_password(settings.ADMIN_PASSWORD),
+                                       "super", created_by="environment")
+                self.audit("admin_super_created", admin_id, detail=email)
+                row = self.repo.get_admin(admin_id)
+        changes: Dict[str, Any] = {}
+        notes = []
+        if row["username"] != email:
+            other = self.repo.get_admin_by_username(email)
+            if other is not None and other["id"] != row["id"]:
+                self.repo.update_admin(other["id"], bump_token_version=True, status="disabled",
+                                       username=f"{other['username']}.old.{uuid.uuid4().hex[:4]}")
+            changes["username"] = email
+            notes.append("email changed")
+        if not self._env_matches(row):
+            changes.update(password_hash=pw_hash or self.hasher.hash_password(settings.ADMIN_PASSWORD),
+                           failed_attempts=0, locked_until=None)
+            notes.append("password changed")
+        if row.get("status") != "active":
+            changes["status"] = "active"
+        if settings.ADMIN_RESET_2FA and (row.get("totp_enabled") or row.get("totp_secret")):
+            changes.update(totp_enabled=0, totp_secret=None)
+            notes.append("2FA reset")
+            logger.warning("Admin two-step login cleared by ADMIN_RESET_2FA. Remove that variable now.")
+        if changes:
+            self.repo.update_admin(row["id"], bump_token_version=True, **changes)
+            self.audit("admin_super_synced", row["id"], detail="from environment: " + (", ".join(notes) or "re-enabled"))
+            row = self.repo.get_admin(row["id"])
+        self._synced = (fingerprint, row["id"], row.get("password_hash"))
+        return row
+
+    def _may_log_in(self, admin: Dict[str, Any]) -> bool:
+        """Only the environment's administrator; team logins only when ADMIN_TEAM_ENABLED is on."""
+        if admin.get("role") == "super":
+            return self.env_configured() and admin.get("username") == settings.ADMIN_EMAIL
+        return settings.ADMIN_TEAM_ENABLED
 
     def _issue(self, admin: Dict[str, Any], mfa_ok: bool) -> Dict[str, Any]:
         setup_required = settings.ADMIN_REQUIRE_2FA and not admin.get("totp_enabled")
@@ -121,20 +183,23 @@ class AdminAuthService:
     # ---------------------------------------------------------------- login
     def login(self, username: str, password: str, ip: Optional[str] = None) -> Dict[str, Any]:
         self.ensure_super_admin()
-        admin = self.repo.get_admin_by_username(username or "")
+        username = (username or "").strip().lower()
+        admin = self.repo.get_admin_by_username(username) if username else None
+        if admin is not None and not self._may_log_in(admin):
+            admin = None  # same answer and timing as an unknown login
         if admin is None:
             if self._dummy_hash is None:
                 self._dummy_hash = self.hasher.hash_password(uuid.uuid4().hex)
             self.hasher.verify_password(password or "", self._dummy_hash)  # same timing as a real check
             self.audit("admin_login_failed", None, detail=(username or "")[:64], ip=ip)
-            raise AuthenticationError("Wrong username or password.")
+            raise AuthenticationError("Wrong admin email or password.")
         minutes = self._locked_minutes(admin)
         if minutes:
             raise AuthenticationError(f"Too many wrong passwords. This account is locked for {minutes} more minute(s).")
         if not self.hasher.verify_password(password or "", admin["password_hash"]):
             self._fail(admin, ip)
             self.audit("admin_login_failed", admin["id"], detail=admin["username"], ip=ip)
-            raise AuthenticationError("Wrong username or password.")
+            raise AuthenticationError("Wrong admin email or password.")
         if admin["status"] != "active":
             self.audit("admin_login_blocked", admin["id"], detail="account disabled", ip=ip)
             raise AuthenticationError("This admin account is disabled.")
@@ -164,7 +229,8 @@ class AdminAuthService:
     def login_second_step(self, mfa_token: str, code: str, ip: Optional[str] = None) -> Dict[str, Any]:
         payload = self.tokens.decode_token(mfa_token, expected_type=ADMIN_MFA)
         admin = self.repo.get_admin(payload["sub"])
-        if not admin or admin["status"] != "active" or int(admin.get("token_version") or 0) != int(payload.get("tv", -1)):
+        if (not admin or admin["status"] != "active" or not self._may_log_in(admin)
+                or int(admin.get("token_version") or 0) != int(payload.get("tv", -1))):
             raise AuthenticationError("Please log in again.")
         minutes = self._locked_minutes(admin)
         if minutes:
@@ -182,9 +248,10 @@ class AdminAuthService:
         if not raw_token:
             raise AuthenticationError("Admin login required.")
         claims = self.tokens.decode_token(raw_token, expected_type=ADMIN)
+        self.ensure_super_admin()
         admin = self.repo.get_admin(claims["sub"])
-        if not admin or admin["status"] != "active":
-            raise AuthenticationError("This admin account is disabled.")
+        if not admin or admin["status"] != "active" or not self._may_log_in(admin):
+            raise AuthenticationError("This admin login is not allowed. Please log in again.")
         if int(admin.get("token_version") or 0) != int(claims.get("tv", -1)):
             raise AuthenticationError("Your admin session ended. Please log in again.")
         return admin, claims
@@ -195,6 +262,9 @@ class AdminAuthService:
 
     # ------------------------------------------------------------ own account
     def change_password(self, admin: Dict[str, Any], current: str, new: str, ip: Optional[str] = None) -> Dict[str, Any]:
+        if admin.get("role") == "super":
+            raise AuthorizationError("The admin password is set on the server (ADMIN_PASSWORD or ADMIN_PASSWORD_HASH). "
+                                     "Change it there and restart the server.")
         if not self.hasher.verify_password(current or "", admin["password_hash"]):
             raise AuthenticationError("The current password is wrong.")
         if current == new:
@@ -244,6 +314,9 @@ class AdminAuthService:
         return target
 
     def create_member(self, by: Dict[str, Any], username: str, name: str, role: str, password: str) -> Dict[str, Any]:
+        if not settings.ADMIN_TEAM_ENABLED:
+            raise AuthorizationError("Team logins are off. Only the admin email set on the server can log in "
+                                     "(set ADMIN_TEAM_ENABLED=true to allow team logins).")
         username = (username or "").strip().lower()
         if role not in TEAM_ROLES:
             raise ValidationError("Role must be one of: " + ", ".join(TEAM_ROLES))

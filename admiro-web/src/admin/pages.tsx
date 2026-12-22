@@ -458,6 +458,12 @@ export function TeamPage() {
   return (
     <div>
       <PageTitle title="Admin team" sub="Give teammates their own login with limited rights. Only the super admin can manage the team." />
+      {data && !data.team_enabled && (
+        <p className="mb-3 rounded-12 bg-volt/25 p-3 text-body-s text-ink">
+          Team logins are <b>off</b>: only the admin email set on the server can log in. To allow the logins below,
+          set <code>ADMIN_TEAM_ENABLED=true</code> on the server and restart.
+        </p>
+      )}
       <ErrorBox msg={error || err} />
       <Notice msg={ok} />
       {data && (
@@ -472,7 +478,7 @@ export function TeamPage() {
           </div>
         </Card>
       )}
-      <Card title="Add a teammate" className="mt-5">
+      {data?.team_enabled && <Card title="Add a teammate" className="mt-5">
         <form className="grid gap-3 md:grid-cols-5" onSubmit={async (e) => {
           e.preventDefault(); setErr(''); setOk('');
           try { await adminApi.createMember(form); setForm({ username: '', name: '', role: 'support', password: '' }); setOk('Teammate added. Share the password with them privately; they will set up two-step login on first login.'); reload(); }
@@ -485,7 +491,7 @@ export function TeamPage() {
           <Input label="First password (10+)" type="password" autoComplete="new-password" required value={form.password} onChange={(e) => setForm({ ...form, password: e.target.value })} />
           <Btn type="submit" className="self-end">Add</Btn>
         </form>
-      </Card>
+      </Card>}
       <Card title="Team" className="mt-5">
         {loading && !data ? <Loading /> : data && (
           <Table head={['Admin', 'Role', 'Status', '2-step', 'Last login', '']}

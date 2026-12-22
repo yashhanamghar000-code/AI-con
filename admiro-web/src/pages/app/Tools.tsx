@@ -111,7 +111,7 @@ function ToolLinks({ cards }: { cards: { to: string; icon: IconName; title: Stri
 
 export function Tools() {
   const { t } = useLanguage();
-  const staff = ['counselor', 'admin'].includes(String(session.user?.role || ''));
+  const staff = ['counselor'].includes(String(session.user?.role || ''));
   return (
     <>
       <TopBar title={t('tools.title')} />

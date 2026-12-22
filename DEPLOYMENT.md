@@ -30,9 +30,9 @@ live (§5–§7).
 - [ ] **Postgres** (`DATABASE_URL`) and **Redis** (`REDIS_URL`). Without Redis, rate limits and logouts only apply
   within a single worker process.
 - [ ] **Email (SMTP).** Without it, password-reset emails are only written to the log, so users can't reset passwords.
-- [ ] **Create the super admin.** On the server run `python scripts/manage_admins.py create-super` (or set
-  `ADMIN_SUPER_PASSWORD_HASH`), open `https://admiro.live/admin`, log in as `admin.admiro` and set up two-step login
-  (see docs/ADMIN.md).
+- [ ] **Set the admin login.** Put `ADMIN_EMAIL=admin@admiro.live` and `ADMIN_PASSWORD_HASH` (from
+  `python scripts/manage_admins.py hash`) in the server's secrets, restart, open `https://admiro.live/admin`, log in
+  and set up two-step login (see docs/ADMIN.md). Student accounts can never be admins.
 - [ ] **Google login (optional).** Create the OAuth client IDs and set `GOOGLE_WEB_CLIENT_ID` / `GOOGLE_ANDROID_CLIENT_ID` /
   `GOOGLE_IOS_CLIENT_ID` (docs/ADMIN.md §3). The server must reach `www.googleapis.com`.
 - [ ] **Backups.** Schedule `python scripts/backup_db.py` nightly (§6), or turn on your database provider's backups.
@@ -122,10 +122,9 @@ Memory is the main limit. The API loads an embedding model, the search index and
    public IP (proxied, orange cloud), and set SSL/TLS mode to **Flexible**. Flexible means Cloudflare uses HTTPS with
    visitors but plain HTTP to your Nginx. For end-to-end HTTPS, install a Cloudflare Origin Certificate in Nginx and
    use **Full (strict)**. Then set `ENABLE_HSTS=true` and run `docker compose up -d`.
-8. **Create your admin:**
-   ```bash
-   docker compose exec api python scripts/manage_roles.py promote you@example.com
-   ```
+8. **Set the admin login:** run `docker compose exec api python scripts/manage_admins.py hash`, put
+   `ADMIN_EMAIL` and `ADMIN_PASSWORD_HASH` in the server's `.env`, then `docker compose up -d` and
+   `docker compose exec api python scripts/manage_admins.py check`.
 9. **Set up backups and cleanup** (§6) with `crontab -e`.
 10. **Deploy updates:**
     ```bash
@@ -151,11 +150,8 @@ Memory is the main limit. The API loads an embedding model, the search index and
 4. **Add the settings.** In Space Settings → *Variables and secrets*, add `JWT_SECRET`, `DATABASE_URL`, `REDIS_URL`,
    `METRICS_TOKEN`, `PUBLIC_APP_URL=https://<user>-<space>.hf.space`, `CORS_ORIGINS` (same value),
    `TRUSTED_HOSTS=<user>-<space>.hf.space`, `TRUST_PROXY_HEADERS=true`, `TRUSTED_PROXY_HOPS=1` and the SMTP settings.
-5. **Create your admin.** The Space has no shell, so run this from your own machine (after `pip install -r requirements-prod.txt`)
-   with `DATABASE_URL` set to the Neon URL:
-   ```bash
-   ENVIRONMENT=production JWT_SECRET=<same> DATABASE_URL=<neon-url> python scripts/manage_roles.py promote you@example.com
-   ```
+5. **Set the admin login.** On your own machine run `python scripts/manage_admins.py hash`, then add
+   `ADMIN_EMAIL` and `ADMIN_PASSWORD_HASH` as Space secrets and restart the Space.
 6. **Know the limits.** The Space sleeps when idle and wakes on the next visit, which takes about a minute.
    Data is safe because it lives in Neon.
 

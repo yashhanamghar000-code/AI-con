@@ -1,5 +1,6 @@
 # -*- coding: utf-8 -*-
-"""Operator endpoints. Every route requires the ``admin`` role (DB role or ADMIN_USER_IDS; see scripts/manage_roles.py)."""
+"""Operator endpoints. Every route needs an admin-panel session (the ADMIN_EMAIL login at /admin); student accounts
+are never admins."""
 
 from typing import Literal, Optional
 
@@ -32,7 +33,7 @@ class GrantSubscriptionRequest(BaseModel):
 
 
 class RoleUpdateRequest(BaseModel):
-    role: Literal["student", "parent", "counselor", "admin"]
+    role: Literal["student", "parent", "counselor"]
 
 
 @router.get("/performance")

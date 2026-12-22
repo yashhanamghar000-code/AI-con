@@ -179,8 +179,12 @@ class TestRBAC(_Base):
         admin_id = r.json()["user"]["id"]
         with mock.patch.object(settings, "ADMIN_USER_IDS", [admin_id]):
             r = self.client.post("/api/auth/login", json={"email": email, "password": "Adm1nPass99"})
-            self.assertEqual(r.json()["user"]["role"], "admin")
-            h = self.bearer(r.json()["token"])
+            self.assertEqual(r.json()["user"]["role"], "student", "ADMIN_USER_IDS grants nothing")
+            self.assertEqual(self.client.get("/api/admin/stats", headers=self.bearer(r.json()["token"])).status_code, 403)
+        # Only the admin login from the environment (ADMIN_EMAIL + ADMIN_PASSWORD) reaches admin routes.
+        from tests.admin_login import admin_headers
+        if True:
+            h = admin_headers(self, self.client)
             stats = self.client.get("/api/admin/stats", headers=h)
             self.assertEqual(stats.status_code, 200)
             self.assertGreaterEqual(stats.json()["schema_version"], 3)

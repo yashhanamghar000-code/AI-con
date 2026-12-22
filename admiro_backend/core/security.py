@@ -46,6 +46,29 @@ def _provider():
     return container.token_provider
 
 
+def effective_user_role(role: Optional[str]) -> str:
+    """Student accounts can never be admins: an old ``admin`` user role counts as ``student``.
+    Administrator access comes only from an admin-panel session (the ADMIN_EMAIL login)."""
+    role = role or "student"
+    return "student" if role == "admin" else role
+
+
+def _admin_panel_principal(raw_token: str) -> Optional[Principal]:
+    """An admin-panel token (ADMIN_EMAIL login) acting on the older admin API routes."""
+    from admiro_backend.container import container
+    try:
+        admin, claims = container.admin_auth.session(raw_token)
+    except Exception:
+        return None
+    if claims.get("setup_2fa"):
+        return None  # finish two-step setup first
+    role = "admin" if admin.get("role") == "super" else "admin_team"
+    principal = Principal(user_id=admin["id"], role=role, email=admin.get("username"), name=admin.get("name"),
+                          claims={**claims, "admin_panel": True})
+    user_id_var.set(principal.user_id)
+    return principal
+
+
 def principal_from_token(raw_token: Optional[str]) -> Optional[Principal]:
     """Decode a raw token into a Principal. Raises AuthenticationError if invalid."""
     if not raw_token:
@@ -57,7 +80,7 @@ def principal_from_token(raw_token: Optional[str]) -> Optional[Principal]:
             raise AuthenticationError("Your session has ended. Please log in again.")
     principal = Principal(
         user_id=claims["sub"],
-        role=claims.get("role", "student"),
+        role=effective_user_role(claims.get("role")),
         email=claims.get("email"),
         name=claims.get("name"),
         claims=claims,
@@ -85,7 +108,20 @@ def require_user(principal: Optional[Principal] = Depends(get_principal)) -> Pri
 
 
 def require_roles(*roles: str) -> Callable[..., Principal]:
-    def _guard(principal: Principal = Depends(require_user)) -> Principal:
+    """403 unless the caller has one of ``roles``. The ``admin`` role is held ONLY by an admin-panel session
+    (the ADMIN_EMAIL login); student tokens never carry it (see ``effective_user_role``)."""
+    def _guard(
+        request: Request,
+        authorization: Optional[str] = Header(None),
+        token: Optional[str] = Query(None, include_in_schema=False),
+    ) -> Principal:
+        raw = _provider().extract_token_from_header(authorization, token)
+        if "admin" in roles and raw:
+            admin = _admin_panel_principal(raw)
+            if admin is not None and admin.role in roles:
+                request.state.principal = admin
+                return admin
+        principal = require_user(get_principal(request, authorization, token))
         if principal.role not in roles:
             raise AuthorizationError("You do not have permission to perform this action.")
         return principal

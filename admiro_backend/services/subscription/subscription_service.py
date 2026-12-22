@@ -121,7 +121,7 @@ class SubscriptionService:
         sub = self.active_subscription(user_id)
         body: Dict[str, Any] = {
             "required": settings.SUBSCRIPTION_REQUIRED,
-            "active": sub is not None or role in ("admin", "counselor") or not settings.SUBSCRIPTION_REQUIRED,
+            "active": sub is not None or role == "counselor" or not settings.SUBSCRIPTION_REQUIRED,
             "subscription": None,
             "payment_provider": self.provider,
         }

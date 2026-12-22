@@ -52,7 +52,7 @@ class EnvironmentFailClosedTests(unittest.TestCase):
 
 
 class AdminBootstrapTests(unittest.TestCase):
-    def test_admin_emails_grants_nothing_but_user_ids_and_db_role_do(self):
+    def test_no_student_account_can_become_admin(self):
         from admiro_backend.config.settings import settings
         from admiro_backend.container import container
         auth = container.auth_service
@@ -62,14 +62,16 @@ class AdminBootstrapTests(unittest.TestCase):
         self.assertEqual(user["role"], "student")
 
         with mock.patch.object(settings, "ADMIN_USER_IDS", [user["id"]]):
-            self.assertEqual(auth.login_with_tokens(email, "Passw0rd123")[0]["role"], "admin")
+            self.assertEqual(auth.login_with_tokens(email, "Passw0rd123")[0]["role"], "student")
 
         import manage_roles
-        self.assertEqual(manage_roles._set_role(email, "admin"), 0)
-        self.assertEqual(auth.login_with_tokens(email, "Passw0rd123")[0]["role"], "admin")
-        self.assertEqual(manage_roles._set_role(email, "student"), 0)
+        self.assertNotIn("admin", manage_roles.ROLES)
+        self.assertEqual(manage_roles._set_role(email, "counselor"), 0)
+        self.assertEqual(auth.login_with_tokens(email, "Passw0rd123")[0]["role"], "counselor")
+        container.db_manager.set_user_role(user["id"], "admin")  # an old admin role left in the database
         self.assertEqual(auth.login_with_tokens(email, "Passw0rd123")[0]["role"], "student")
-        self.assertEqual(manage_roles._set_role("nobody_" + email, "admin"), 1)
+        self.assertEqual(manage_roles._set_role(email, "student"), 0)
+        self.assertEqual(manage_roles._set_role("nobody_" + email, "counselor"), 1)
 
 
 if __name__ == "__main__":

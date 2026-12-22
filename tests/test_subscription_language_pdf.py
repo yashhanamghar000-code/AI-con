@@ -176,11 +176,9 @@ class TestSubscriptionGate(_Base):
 
     def test_admin_grant_and_bypass(self):
         student = self.register("granted")
-        admin = self.register("ops")
-        with mock.patch.object(settings, "ADMIN_USER_IDS", [admin["user"]["id"]]):
-            login = self.client.post("/api/auth/login", json={"email": admin["user"]["email"], "password": "Passw0rd123"}).json()
-            ah = self.h(login)
-            self.assertEqual(self.client.get("/api/journey/events", headers=ah).status_code, 200, "admins are exempt")
+        from tests.admin_login import admin_headers
+        if True:
+            ah = admin_headers(self, self.client)
             g = self.client.post(f"/api/admin/users/{student['user']['id']}/subscription",
                                  json={"plan_id": "monthly", "days": 7}, headers=ah)
             self.assertEqual(g.status_code, 200, g.text)

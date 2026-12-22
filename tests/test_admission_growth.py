@@ -377,8 +377,8 @@ class CounsellorTests(_Student):
         ins = self.client.get("/api/counsellor/insights", headers=self.h(c)).json()
         self.assertIn("popular_questions", ins)
         self.assertNotIn("payments", ins)
-        admin = self.staff("admin")
-        self.assertIn("payments", self.client.get("/api/counsellor/insights", headers=self.h(admin)).json())
+        from tests.admin_login import admin_headers
+        self.assertIn("payments", self.client.get("/api/counsellor/insights", headers=admin_headers(self, self.client)).json())
 
 
 class WhatsAppTests(_Base):

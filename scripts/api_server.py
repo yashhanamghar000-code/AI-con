@@ -133,6 +133,11 @@ async def lifespan(_app: FastAPI):
     if settings.is_production and get_cache_service().backend != "redis":
         logger.warning("Production is running WITHOUT Redis: rate limits, token revocation and PDF "
                        "reports are per-process. Set REDIS_URL.")
+    try:
+        if container.admin_auth.ensure_super_admin() is None:
+            logger.warning("Admin panel login is OFF: set ADMIN_EMAIL and ADMIN_PASSWORD_HASH (or ADMIN_PASSWORD).")
+    except Exception as e:  # pragma: no cover - never block start-up on this
+        logger.error("Could not apply the admin login from the environment: %s", e)
     if settings.WARM_ON_STARTUP:
         # Background thread: the server accepts requests (and health checks) immediately while the
         # pipeline, ML model and data load; the first student no longer waits ~10 s for a cold start.
@@ -200,8 +205,15 @@ def _uid_from_token(raw: str) -> Optional[str]:
 
 
 def _role_from_token(raw: str) -> Optional[str]:
+    """Role used to let staff through maintenance mode. Only a real admin-panel session counts as admin."""
+    from admiro_backend.core.security import effective_user_role
     try:
-        return container.token_provider.decode_token(raw).get("role")
+        return effective_user_role(container.token_provider.decode_token(raw).get("role"))
+    except Exception:
+        pass
+    try:
+        container.admin_auth.session(raw)
+        return "admin"
     except Exception:
         return None
 

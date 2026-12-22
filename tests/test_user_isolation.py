@@ -89,10 +89,10 @@ class ProfileHistoryIsolation(_Iso):
         self.assertEqual(r.json()["user_id"], bid)
         own = self.client.get(f"/api/onboarding/profile/{aid}", headers=self.h(a)).json()
         self.assertEqual(json.dumps(own).count("91.5"), 1)
-        # Admin may read any tenant.
-        admin = self.staff("admin")
-        self.assertEqual(self.client.get(f"/api/onboarding/profile/{aid}", headers=self.h(admin)).status_code, 200)
-        self.assertEqual(self.client.get(f"/api/chat/history/{aid}", headers=self.h(admin)).status_code, 200)
+        # A student account with an old "admin" role is just a student: it cannot read other tenants.
+        old_admin = self.staff("admin")
+        self.assertIn(self.client.get(f"/api/onboarding/profile/{aid}", headers=self.h(old_admin)).status_code, (402, 403))
+        self.assertIn(self.client.get(f"/api/chat/history/{aid}", headers=self.h(old_admin)).status_code, (402, 403))
 
     def test_export_contains_only_own_data(self):
         a, b = self.subscribed("isoexa", 88.8), self.subscribed("isoexb")
@@ -144,7 +144,8 @@ class ChatIsolation(_Iso):
         with mock.patch("scripts.pdf_generator.generate_college_list_pdf", return_value=b"%PDF-1.4 iso"):
             self.assertEqual(self.client.get(url, headers=self.h(b)).status_code, 404)
             self.assertEqual(self.client.get(url, headers=self.h(a)).status_code, 200)
-            self.assertEqual(self.client.get(url, headers=self.h(self.staff("admin"))).status_code, 200)
+            self.assertIn(self.client.get(url, headers=self.h(self.staff("admin"))).status_code, (402, 404),
+                          "an old admin user role grants nothing")
 
     def test_uploaded_documents_are_owner_only(self):
         a, b = self.subscribed("isoda"), self.subscribed("isodb")
@@ -237,7 +238,10 @@ class StaffAndFamilyIsolation(_Iso):
         self.assertEqual(self.client.get(f"/api/counsellor/students/{admin['user']['id']}", headers=self.h(c)).status_code, 404)
         self.assertEqual(self.client.post(f"/api/counsellor/students/{admin['user']['id']}/notes", headers=self.h(c),
                                           json={"note": "hello admin"}).status_code, 404)
-        self.assertEqual(self.client.get(f"/api/counsellor/students/{c['user']['id']}", headers=self.h(admin)).status_code, 200)
+        self.assertEqual(self.client.get(f"/api/counsellor/students/{c['user']['id']}", headers=self.h(admin)).status_code, 403,
+                         "an old admin user role is not staff")
+        from tests.admin_login import admin_headers
+        self.assertEqual(self.client.get(f"/api/counsellor/students/{aid}", headers=admin_headers(self, self.client)).status_code, 200)
 
     def test_admin_routes_are_admin_only(self):
         b, c = self.subscribed("isoadm"), self.staff("counselor")

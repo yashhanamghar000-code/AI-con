@@ -24,7 +24,8 @@ from admiro_backend.core.interfaces.repository_interface import IUserRepository
 
 logger = logging.getLogger("admiro.auth")
 
-ROLES = ("student", "parent", "counselor", "admin")
+# User account roles. There is no "admin" user role: admin access comes only from the ADMIN_EMAIL login.
+ROLES = ("student", "parent", "counselor")
 
 
 def _public_user(user: Dict[str, Any]) -> Dict[str, Any]:
@@ -51,9 +52,7 @@ class AuthService:
 
     # ------------------------------------------------------------- internals
     def _role_for(self, user: Dict[str, Any]) -> str:
-        # Never derive privileges from the email address: it is user-chosen and unverified.
-        if user.get("id") and user["id"] in settings.ADMIN_USER_IDS:
-            return "admin"
+        # Never derive privileges from the email address or ADMIN_USER_IDS; an old "admin" role counts as student.
         role = user.get("role") or "student"
         return role if role in ROLES else "student"
 

@@ -107,60 +107,19 @@ cd admiro-web && npm run build                            # web typecheck + buil
 
 ---
 
-## Admin panel (super admin)
+## Admin panel
 
 The website has an admin panel at **`/admin`**: users, feature switches, stop app (maintenance), app versions,
-announcements, chat quality, data status, audit log and an admin team. It has its own login (`admin.admiro`, with
-two-step login). **Full guide: [docs/ADMIN.md](docs/ADMIN.md)**, including Google login setup.
+announcements, chat quality, data status and the audit log. The **only** admin login is the email and password set
+in the server's environment (`ADMIN_EMAIL` + `ADMIN_PASSWORD_HASH`), with two-step login. Student accounts can never
+become admins. **Full guide: [docs/ADMIN.md](docs/ADMIN.md)**, including Google login setup.
 
 ```bash
-python scripts/manage_admins.py create-super     # set the super admin password (asked on screen, never stored in git)
+python scripts/manage_admins.py hash     # make ADMIN_PASSWORD_HASH (the password is typed, never stored in git)
+python scripts/manage_admins.py check    # is admin login on?
 ```
 
-### Older admin API (student accounts with the `admin` role)
-
-These endpoints still work. They need a student account with the `admin` role, which you call with a tool such as `curl`,
-Postman or the built-in API docs page.
-
-### Step 1: make an account admin
-Roles are **never** granted based on an email address, because sign-up doesn't verify email ownership. Instead:
-
-1. Register a normal account in the website or app.
-2. On the server (or locally), run:
-   ```bash
-   python scripts/manage_roles.py promote you@example.com    # make admin
-   python scripts/manage_roles.py list                       # see all admins / counsellors
-   python scripts/manage_roles.py demote you@example.com     # remove admin
-   ```
-   In Docker: `docker compose exec api python scripts/manage_roles.py promote you@example.com`
-   Alternatively, put the account's user id in the `ADMIN_USER_IDS` environment variable.
-3. **Log in again.** The role is included in the login token.
-
-### Step 2: get an admin token
-```bash
-curl -X POST http://localhost:8000/api/auth/login \
-  -H "Content-Type: application/json" \
-  -d '{"email":"you@example.com","password":"YourPassword1"}'
-# copy "access_token" from the response (valid 30 minutes)
-```
-
-### Step 3: use the admin endpoints
-| Endpoint | What it does |
-|---|---|
-| `GET  /api/admin/stats` | User count, database type, schema version, cache stats |
-| `POST /api/admin/cache/invalidate` `{"prefix": "v2.3:cutoff:"}` | Clear cached results (for example after loading a new CAP round). Omit `prefix` to clear everything. |
-| `POST /api/admin/users/{user_id}/role` `{"role": "counselor"}` | Change a user's role (`student`, `parent`, `counselor`, `admin`). The user is logged out. |
-| `POST /api/journey/admin/events` | Add or update an official admission event (the source must be an official https URL) |
-| `GET  /metrics` | Prometheus metrics (needs `Authorization: Bearer <METRICS_TOKEN>` when that is set) |
-
-```bash
-curl -H "Authorization: Bearer <access_token>" http://localhost:8000/api/admin/stats
-```
-
-**Easiest locally:** open `http://localhost:8000/docs`, click **Authorize**, paste the access token, and try any
-endpoint from the browser. The docs page is off in production unless you set `DOCS_ENABLED=true`.
-
-All admin actions are recorded in the `audit_events` table.
+Counsellor and parent roles for user accounts: `python scripts/manage_roles.py promote <email> --role counselor`.
 
 ---
 
@@ -179,8 +138,8 @@ deploy/                      Nginx and Kubernetes configs     tests/   Automated
 ### Useful scripts
 | Command | Purpose |
 |---|---|
-| `python scripts/manage_admins.py …` | Super admin password, 2FA reset, unlock (admin panel) |
-| `python scripts/manage_roles.py …` | Grant or revoke admin and other roles |
+| `python scripts/manage_admins.py …` | Admin password hash, check, 2FA reset, unlock (admin panel) |
+| `python scripts/manage_roles.py …` | Give user accounts the counsellor or parent role |
 | `python scripts/backup_db.py` | Back up the database (SQLite or Postgres), with verification and retention |
 | `python scripts/journey_refresh.py --year 2026-27` | Pull official CAP notices from the CET Cell site into the Journey page |
 | `python scripts/build_vector_index.py …` | Rebuild the college search index |

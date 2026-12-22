@@ -13,7 +13,7 @@ from admiro_backend.core.exceptions import EntityNotFoundError, ValidationError
 from admiro_backend.services.admin.admin_repository import AdminRepository
 
 USER_STATUSES = ("active", "suspended", "banned")
-USER_ROLES = ("student", "parent", "counselor", "admin")
+USER_ROLES = ("student", "parent", "counselor")  # no "admin": only the ADMIN_EMAIL login is an admin
 
 
 def session_cutoff_key(user_id: str) -> str:

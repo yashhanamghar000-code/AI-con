@@ -1,46 +1,60 @@
 # Admiro admin panel and Google login
 
-This guide covers the super admin panel at **`/admin`** on the website and Google sign-in for students.
+This guide covers the admin panel at **`/admin`** on the website and Google sign-in for students.
 It is written for the repository owner and Om. Both of you can follow it on a laptop or on the server.
 
 ---
 
-## 1. Create the super admin (once)
+## 1. The admin login (email + password from the server)
 
-The super admin username is **`admin.admiro`** (change it with `ADMIN_SUPER_USERNAME`).
-**The password is never stored in the code or in git.** The server only keeps a one-way hash of it.
-There are two ways to set it:
+There is **one administrator login**, and it comes **only from the server's environment variables**:
 
-**A. On the machine that runs the backend (simplest):**
-```bash
-python scripts/manage_admins.py create-super
-```
-It asks for the password twice and does not show it on screen. Use at least 10 characters with letters and numbers.
-In Docker: `docker compose exec api python scripts/manage_admins.py create-super`.
+| Variable | Example | Meaning |
+|---|---|---|
+| `ADMIN_EMAIL` | `admin@admiro.live` | The email you type on the admin login page |
+| `ADMIN_PASSWORD_HASH` | `pbkdf2_sha256$600000$...` | One-way hash of the admin password (recommended) |
+| `ADMIN_PASSWORD` | (plain password) | Allowed instead of the hash, e.g. on your laptop; 10+ characters, letters and numbers |
 
-**B. With an environment variable (Kubernetes, Hugging Face, anything without a shell):**
-```bash
-python scripts/manage_admins.py hash        # type the password; prints pbkdf2_sha256$...
-```
-Put the printed value in the server's secrets as `ADMIN_SUPER_PASSWORD_HASH=...`. The super admin is created when
-the backend starts. Changing the password later in the panel overrides this hash. To force the env hash again (for
-example after you forgot the password), start once with `ADMIN_SUPER_RESET=true`, then remove it.
+- **Student accounts can never be admins.** Registering with the admin email, changing a role in the database,
+  `ADMIN_USER_IDS`, an API request or editing the website: none of these give admin access. Every admin API on the
+  server checks for an admin session made with the email and password above; anything else gets 401 or 403.
+- **Nothing is hardcoded.** If `ADMIN_EMAIL` or the password is missing, nobody can log in as admin.
+- The admin password is **never** sent to the website or the app, returned by the API or written to logs.
+  Never put it in a `VITE_*` variable: those end up in the website's files.
+- **To change the email or password:** change the environment and restart the server. All admin sessions end.
+  (The panel has no "change password" button for this login on purpose.)
+
+### Set it up
+1. Make the hash (it asks for the password twice and doesn't show it):
+   ```bash
+   python scripts/manage_admins.py hash
+   ```
+   In Docker: `docker compose exec api python scripts/manage_admins.py hash`.
+2. Put both values in the server's environment (secret store, or the server's `.env` file, never in git):
+   ```
+   ADMIN_EMAIL=admin@admiro.live
+   ADMIN_PASSWORD_HASH=pbkdf2_sha256$600000$...
+   ```
+   On your own laptop you can use `ADMIN_PASSWORD=...` in `.env` instead of the hash.
+3. Restart the backend. Check it with:
+   ```bash
+   python scripts/manage_admins.py check      # "Admin login is ON for admin@admiro.live"
+   ```
 
 ### First login
 1. Open `https://<your site>/admin` (locally `http://localhost:5173/admin`).
-2. Log in with `admin.admiro` and your password.
+2. Log in with the admin email and password.
 3. **Two-step login** is required on every real server (`ADMIN_REQUIRE_2FA=true` is the default outside tests).
    The panel shows a setup key. Add it in Google Authenticator / Microsoft Authenticator / Authy
    (choose *Enter a setup key*, time-based), then type the 6-digit code. From then on every login asks for a code.
-4. If a password was ever shared in a chat or a message, change it now in **My account → Change password**.
 
 ### If something goes wrong
 | Problem | Fix (on the server) |
 |---|---|
-| Forgot the password | `python scripts/manage_admins.py create-super` (sets a new password; 2FA is kept) |
-| Lost the phone with the authenticator | `python scripts/manage_admins.py reset-2fa admin.admiro`, then set it up again at next login |
-| "Too many wrong passwords" | Wait 15 minutes, or `python scripts/manage_admins.py unlock admin.admiro` |
-| See all admin accounts | `python scripts/manage_admins.py list` |
+| Forgot the password | Make a new hash (`manage_admins.py hash`), put it in `ADMIN_PASSWORD_HASH`, restart |
+| Lost the phone with the authenticator | `python scripts/manage_admins.py reset-2fa admin@admiro.live` (or start once with `ADMIN_RESET_2FA=true`), then set it up again at next login |
+| "Too many wrong passwords" | Wait 15 minutes, or `python scripts/manage_admins.py unlock admin@admiro.live` |
+| Is admin login on? | `python scripts/manage_admins.py check` |
 
 Five wrong passwords lock an admin account for 15 minutes (`ADMIN_MAX_FAILED_LOGINS`, `ADMIN_LOCK_MINUTES`).
 An admin session lasts 2 hours (`ADMIN_SESSION_MINUTES`) and ends when the browser tab is closed.
@@ -61,22 +75,25 @@ An admin session lasts 2 hours (`ADMIN_SESSION_MINUTES`) and ends when the brows
 | **Data status** | Which cutoff years are loaded (with college counts and dates), data files, cache stats, and a button to clear the cache after loading new CAP data. |
 | **Audit log** | Every admin action, admin login, student login, block and account change, with filters. |
 | **Admin team** | Give teammates their own login with limited rights (only the super admin can do this). |
-| **My account** | Change password, set up two-step login. |
+| **My account** | Two-step login (the admin password itself is set on the server). |
 
-### Team roles
+### Team roles (off by default)
+Only the `ADMIN_EMAIL` login works unless you set `ADMIN_TEAM_ENABLED=true`. With it on, the admin can create extra
+logins with fewer rights on the **Admin team** page:
+
 | Role | Can open |
 |---|---|
-| **super** (only `admin.admiro`) | Everything |
+| **super** (only the `ADMIN_EMAIL` login) | Everything |
 | **support** | Overview, Users (view and manage, not delete or read chats), Chat quality |
 | **content** | Overview, Announcements, Chat quality, Data status |
 | **viewer** | Overview, Users (view only), Chat quality, Data status |
 
-New teammates must set up two-step login at their first login. The super admin cannot be changed or disabled
-from the panel (use `manage_admins.py`).
+New teammates must set up two-step login at their first login. The `ADMIN_EMAIL` login cannot be changed or
+disabled from the panel. Team logins never reach the older `/api/admin/*` endpoints.
 
 ### Notes
-- Admin logins are separate from student logins: an admin token does not work on the student app and a student
-  token (even with the old `admin` role) does not open the panel.
+- Admin logins are separate from student logins: an admin session does not work on the student app, and a student
+  session (even one with an old `admin` role in the database) does not open the panel or any admin API.
 - Feature switches, maintenance and announcements are cached for up to 5 seconds on the server, and the apps re-read
   them every minute (and right away when the server says "maintenance" or "switched off").
 - The panel is English only (it is an internal tool). Everything students see is in English, Marathi and Hindi.
@@ -130,10 +147,16 @@ the website. The mobile app needs a new build only the first time (it includes t
 
 | Variable | Default | Meaning |
 |---|---|---|
-| `ADMIN_SUPER_USERNAME` | `admin.admiro` | Super admin username |
-| `ADMIN_SUPER_PASSWORD_HASH` | (empty) | Hash from `manage_admins.py hash`; creates the super admin at start-up |
-| `ADMIN_SUPER_RESET` | `false` | Start once with `true` to reset the super admin password (and 2FA) to the env hash |
+| `ADMIN_EMAIL` | (empty) | The admin login email. Empty = no admin login at all |
+| `ADMIN_PASSWORD_HASH` | (empty) | Hash from `manage_admins.py hash` (recommended) |
+| `ADMIN_PASSWORD` | (empty) | Plain password instead of the hash (local use) |
+| `ADMIN_RESET_2FA` | `false` | Start once with `true` to clear the admin's two-step login, then remove it |
+| `ADMIN_TEAM_ENABLED` | `false` | Allow extra team logins made in the panel |
 | `ADMIN_REQUIRE_2FA` | `true` (except tests) | Every admin must use two-step login |
 | `ADMIN_SESSION_MINUTES` | `120` | Admin session length |
 | `ADMIN_MAX_FAILED_LOGINS` / `ADMIN_LOCK_MINUTES` | `5` / `15` | Lockout after wrong passwords |
 | `GOOGLE_WEB_CLIENT_ID` / `GOOGLE_ANDROID_CLIENT_ID` / `GOOGLE_IOS_CLIENT_ID` | (empty) | Google sign-in; the button is hidden while empty |
+
+Older names still work: `ADMIN_SUPER_USERNAME` = `ADMIN_EMAIL`, `ADMIN_SUPER_PASSWORD_HASH` = `ADMIN_PASSWORD_HASH`,
+`ADMIN_SUPER_RESET` = `ADMIN_RESET_2FA`. `ADMIN_USER_IDS` and `ADMIN_EMAILS` are ignored (they used to make student
+accounts admins).

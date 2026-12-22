@@ -44,11 +44,12 @@ class AdminPanelBase(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         cls.client = TestClient(api.app)
-        cls.username = f"super_{uuid.uuid4().hex[:8]}"
+        cls.username = f"admin_{uuid.uuid4().hex[:8]}@example.in"
         cls.patches = [
-            mock.patch.object(settings, "ADMIN_SUPER_USERNAME", cls.username),
-            mock.patch.object(settings, "ADMIN_SUPER_PASSWORD_HASH",
-                              Pbkdf2PasswordHasher(1000).hash_password(SUPER_PASSWORD)),
+            mock.patch.object(settings, "ADMIN_EMAIL", cls.username),
+            mock.patch.object(settings, "ADMIN_PASSWORD", ""),
+            mock.patch.object(settings, "ADMIN_PASSWORD_HASH", Pbkdf2PasswordHasher(1000).hash_password(SUPER_PASSWORD)),
+            mock.patch.object(settings, "ADMIN_TEAM_ENABLED", True),  # these tests also cover the optional team logins
             mock.patch.object(settings, "ADMIN_REQUIRE_2FA", False),
             mock.patch.object(settings, "SUBSCRIPTION_REQUIRED", False),
         ]
@@ -115,6 +116,13 @@ class TestAdminLogin(AdminPanelBase):
         h = self.login()
         self.assertEqual(self.client.post(f"{PANEL}/auth/logout", headers=h).status_code, 200)
         self.assertEqual(self.client.get(f"{PANEL}/me", headers=h).status_code, 401)
+
+    def test_admin_password_cannot_be_changed_in_the_panel(self):
+        h = self.login()
+        r = self.client.post(f"{PANEL}/me/password", headers=h,
+                             json={"current_password": SUPER_PASSWORD, "new_password": "AnotherPass2027"})
+        self.assertEqual(r.status_code, 403)
+        self.assertIn("ADMIN_PASSWORD", r.json()["detail"])
 
     def test_change_password_ends_old_sessions(self):
         h = self.login()
@@ -401,3 +409,152 @@ class TestInsights(AdminPanelBase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class TestEnvironmentOnlyAdmin(unittest.TestCase):
+    """Only ADMIN_EMAIL + ADMIN_PASSWORD(_HASH) from the environment can act as administrator."""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.client = TestClient(api.app)
+
+    def env(self, email, password="", pw_hash="", team=False):
+        return [mock.patch.object(settings, "ADMIN_EMAIL", email), mock.patch.object(settings, "ADMIN_PASSWORD", password),
+                mock.patch.object(settings, "ADMIN_PASSWORD_HASH", pw_hash),
+                mock.patch.object(settings, "ADMIN_TEAM_ENABLED", team), mock.patch.object(settings, "ADMIN_REQUIRE_2FA", False),
+                mock.patch.object(settings, "SUBSCRIPTION_REQUIRED", False)]
+
+    def run_with(self, patches, fn):
+        for p in patches:
+            p.start()
+        try:
+            return fn()
+        finally:
+            for p in reversed(patches):
+                p.stop()
+
+    def login(self, email, password):
+        return self.client.post(f"{PANEL}/auth/login", json={"username": email, "password": password})
+
+    def student(self, role=None):
+        email = f"{uuid.uuid4().hex[:10]}@example.in"
+        r = self.client.post("/api/auth/register", json={"name": "S", "email": email, "password": "Passw0rd123", "consent": True})
+        body = r.json()
+        if role:
+            container.db_manager.set_user_role(body["user"]["id"], role)
+            body = self.client.post("/api/auth/login", json={"email": email, "password": "Passw0rd123"}).json()
+        return body, {"Authorization": f"Bearer {body['access_token']}"}
+
+    def test_configured_plain_password_works_and_wrong_ones_fail(self):
+        email = f"admin_{uuid.uuid4().hex[:6]}@example.in"
+
+        def check():
+            ok = self.login(email, "EnvPass2026abc")
+            self.assertEqual(ok.status_code, 200, ok.text)
+            self.assertEqual(ok.json()["admin"]["username"], email)
+            self.assertNotIn("EnvPass2026abc", ok.text)
+            self.assertEqual(self.login(email.upper(), "EnvPass2026abc").status_code, 200, "email is case-insensitive")
+            self.assertEqual(self.login(email, "EnvPass2026abX").status_code, 401)
+            self.assertEqual(self.login("someone@example.in", "EnvPass2026abc").status_code, 401)
+            self.assertEqual(self.login("", "EnvPass2026abc").status_code, 422)
+        self.run_with(self.env(email, password="EnvPass2026abc"), check)
+
+    def test_changing_the_environment_changes_the_login_and_ends_sessions(self):
+        email = f"admin_{uuid.uuid4().hex[:6]}@example.in"
+        token = self.run_with(self.env(email, password="FirstPass2026a"), lambda: self.login(email, "FirstPass2026a").json()["token"])
+        h = {"Authorization": f"Bearer {token}"}
+        new_email = f"boss_{uuid.uuid4().hex[:6]}@example.in"
+
+        def check():
+            self.assertEqual(self.client.get(f"{PANEL}/me", headers=h).status_code, 401, "old session ends")
+            self.assertEqual(self.login(email, "FirstPass2026a").status_code, 401, "old email/password no longer work")
+            self.assertEqual(self.login(new_email, "SecondPass2026b").status_code, 200)
+        self.run_with(self.env(new_email, password="SecondPass2026b"), check)
+
+    def test_no_environment_means_no_admin_login(self):
+        email = f"admin_{uuid.uuid4().hex[:6]}@example.in"
+        self.run_with(self.env(email, password="ThirdPass2026c"), lambda: self.login(email, "ThirdPass2026c"))
+
+        def check():
+            self.assertEqual(self.login(email, "ThirdPass2026c").status_code, 401)
+        self.run_with(self.env("", password=""), check)
+
+    def test_weak_or_non_hash_environment_values_are_refused(self):
+        email = f"admin_{uuid.uuid4().hex[:6]}@example.in"
+        self.run_with(self.env(email, password="short"), lambda: self.assertEqual(self.login(email, "short").status_code, 401))
+        self.run_with(self.env(email, pw_hash="not-a-hash"),
+                      lambda: self.assertEqual(self.login(email, "not-a-hash").status_code, 401))
+
+    def test_team_logins_are_off_unless_enabled(self):
+        email = f"admin_{uuid.uuid4().hex[:6]}@example.in"
+        hashed = Pbkdf2PasswordHasher(1000).hash_password("TeamBoss2026x")
+
+        def make_member():
+            h = {"Authorization": f"Bearer {self.login(email, 'TeamBoss2026x').json()['token']}"}
+            r = self.client.post(f"{PANEL}/team", headers=h, json={"username": f"t_{uuid.uuid4().hex[:6]}", "role": "viewer",
+                                                                   "password": "ViewerPass123"})
+            self.assertEqual(r.status_code, 200, r.text)
+            return r.json()["admin"]["username"], h
+        name, _ = self.run_with(self.env(email, pw_hash=hashed, team=True), make_member)
+
+        def check():
+            self.assertEqual(self.login(name, "ViewerPass123").status_code, 401, "team login refused when disabled")
+            h = {"Authorization": f"Bearer {self.login(email, 'TeamBoss2026x').json()['token']}"}
+            r = self.client.post(f"{PANEL}/team", headers=h, json={"username": "t_new", "role": "viewer", "password": "ViewerPass123"})
+            self.assertEqual(r.status_code, 403)
+        self.run_with(self.env(email, pw_hash=hashed), check)
+
+    def test_student_accounts_never_get_admin_access(self):
+        email = f"admin_{uuid.uuid4().hex[:6]}@example.in"
+
+        def check():
+            # Registering with the admin email gives a normal student account, nothing more.
+            r = self.client.post("/api/auth/register", json={"name": "Fake", "email": email, "password": "EnvPass2026abc",
+                                                             "consent": True})
+            self.assertEqual(r.json()["user"]["role"], "student")
+            fake = {"Authorization": f"Bearer {r.json()['access_token']}"}
+            # An old "admin" role in the database, or ADMIN_USER_IDS, grants nothing.
+            _, old_admin = self.student(role="admin")
+            body, plain = self.student()
+            with mock.patch.object(settings, "ADMIN_USER_IDS", [body["user"]["id"]]):
+                listed = self.client.post("/api/auth/login", json={"email": body["user"]["email"], "password": "Passw0rd123"})
+                self.assertEqual(listed.json()["user"]["role"], "student")
+            for h in (fake, old_admin, plain, {}):
+                self.assertIn(self.client.get("/api/admin/stats", headers=h).status_code, (401, 403))
+                self.assertEqual(self.client.get(f"{PANEL}/overview", headers=h).status_code, 401)
+                self.assertIn(self.client.post(f"/api/admin/users/{body['user']['id']}/role", headers=h,
+                                               json={"role": "counselor"}).status_code, (401, 403))
+                self.assertIn(self.client.get(f"/api/chat/history/{body['user']['id']}", headers=h).status_code,
+                              (200, 401, 403) if h is plain else (401, 403))
+            # Nobody can be given the admin role any more, not even by the real admin.
+            ah = {"Authorization": f"Bearer {self.login(email, 'EnvPass2026abc').json()['token']}"}
+            self.assertEqual(self.client.post(f"{PANEL}/users/{body['user']['id']}/role", headers=ah,
+                                              json={"role": "admin"}).status_code, 422)
+            self.assertEqual(self.client.post(f"/api/admin/users/{body['user']['id']}/role", headers=ah,
+                                              json={"role": "admin"}).status_code, 422)
+            # A forged token with role=admin is rejected (wrong signature).
+            forged = r.json()["access_token"].rsplit(".", 1)[0] + ".AAAA"
+            self.assertEqual(self.client.get("/api/admin/stats", headers={"Authorization": f"Bearer {forged}"}).status_code, 401)
+        self.run_with(self.env(email, password="EnvPass2026abc"), check)
+
+    def test_admin_session_works_on_the_older_admin_api(self):
+        email = f"admin_{uuid.uuid4().hex[:6]}@example.in"
+
+        def check():
+            h = {"Authorization": f"Bearer {self.login(email, 'EnvPass2026abc').json()['token']}"}
+            self.assertEqual(self.client.get("/api/admin/stats", headers=h).status_code, 200)
+            body, _ = self.student()
+            r = self.client.post(f"/api/admin/users/{body['user']['id']}/role", headers=h, json={"role": "counselor"})
+            self.assertEqual(r.status_code, 200, r.text)
+        self.run_with(self.env(email, password="EnvPass2026abc"), check)
+
+    def test_two_step_setup_token_cannot_use_admin_api(self):
+        email = f"admin_{uuid.uuid4().hex[:6]}@example.in"
+
+        def check():
+            with mock.patch.object(settings, "ADMIN_REQUIRE_2FA", True):
+                r = self.login(email, "EnvPass2026abc")
+                self.assertTrue(r.json().get("two_factor_setup_required"))
+                h = {"Authorization": f"Bearer {r.json()['token']}"}
+                self.assertEqual(self.client.get("/api/admin/stats", headers=h).status_code, 401)
+        self.run_with(self.env(email, password="EnvPass2026abc"), check)

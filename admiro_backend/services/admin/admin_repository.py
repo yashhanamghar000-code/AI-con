@@ -68,7 +68,7 @@ class AdminRepository:
             f"failed_attempts, created_by, created_at) VALUES ({ph}, {ph}, {ph}, {ph}, {ph}, 'active', 0, 0, 0, {ph}, {ph})",
             (admin_id, username.strip().lower(), name.strip(), password_hash, role, created_by, utcnow()))
 
-    _ADMIN_FIELDS = {"name", "password_hash", "role", "status", "totp_secret", "totp_enabled", "failed_attempts",
+    _ADMIN_FIELDS = {"username", "name", "password_hash", "role", "status", "totp_secret", "totp_enabled", "failed_attempts",
                      "locked_until", "last_login_at"}
 
     def update_admin(self, admin_id: str, bump_token_version: bool = False, **fields: Any) -> int:

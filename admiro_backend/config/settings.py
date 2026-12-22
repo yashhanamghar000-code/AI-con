@@ -153,27 +153,33 @@ class Settings:
             "ALLOW_DEMO_TOKENS", not self.is_production
         ) and not self.is_production
         self.PASSWORD_MIN_LENGTH: int = _env_int("PASSWORD_MIN_LENGTH", 8)
-        # Admins are identified by server-generated user ids (or the DB `role` column, see
-        # scripts/manage_roles.py). Emails are NOT trusted: sign-up does not verify email ownership,
-        # so anyone could register an admin's address first and inherit the role.
+        # Admin access comes ONLY from the admin login set in this server's environment (ADMIN_EMAIL +
+        # ADMIN_PASSWORD or ADMIN_PASSWORD_HASH), used at /admin. Student accounts never become admins:
+        # the old ``admin`` user role, ADMIN_USER_IDS and ADMIN_EMAILS grant nothing any more.
         self.ADMIN_USER_IDS: List[str] = _env_list("ADMIN_USER_IDS", [])
         self.ADMIN_EMAILS: List[str] = [e.lower() for e in _env_list("ADMIN_EMAILS", [])]
-        if self.ADMIN_EMAILS:
-            _log.error("ADMIN_EMAILS is no longer honoured (email ownership is not verified). "
-                       "Promote admins with `python scripts/manage_roles.py promote <email>` "
-                       "or list their user ids in ADMIN_USER_IDS.")
+        if self.ADMIN_USER_IDS or self.ADMIN_EMAILS:
+            _log.error("ADMIN_USER_IDS / ADMIN_EMAILS are ignored: student accounts cannot be admins. "
+                       "Set ADMIN_EMAIL and ADMIN_PASSWORD (or ADMIN_PASSWORD_HASH) and log in at /admin.")
 
-        # --- HTTP / transport --------------------------------------------------
-        # Super admin panel (/admin). The password is never stored in code: put a hash made with
-        # `python scripts/manage_admins.py hash` in ADMIN_SUPER_PASSWORD_HASH, or run `create-super` once.
-        self.ADMIN_SUPER_USERNAME: str = (_env("ADMIN_SUPER_USERNAME", "admin.admiro") or "admin.admiro").strip().lower()
-        self.ADMIN_SUPER_PASSWORD_HASH: str = _env("ADMIN_SUPER_PASSWORD_HASH", "") or ""
-        self.ADMIN_SUPER_RESET: bool = _env_bool("ADMIN_SUPER_RESET", False)  # recovery: re-apply hash, clear 2FA
+        # --- Admin panel (/admin) --------------------------------------------
+        # The only administrator login. Never hardcoded: without ADMIN_EMAIL and a password nobody can log
+        # in as admin. ADMIN_PASSWORD_HASH (from `python scripts/manage_admins.py hash`) is preferred over
+        # a plain ADMIN_PASSWORD; either is re-applied at every start, so the environment is the source of truth.
+        # ADMIN_SUPER_USERNAME / ADMIN_SUPER_PASSWORD_HASH are older names for the same settings.
+        self.ADMIN_EMAIL: str = (_env("ADMIN_EMAIL") or _env("ADMIN_SUPER_USERNAME") or "").strip().lower()
+        self.ADMIN_PASSWORD: str = _env("ADMIN_PASSWORD", "") or ""
+        self.ADMIN_PASSWORD_HASH: str = (_env("ADMIN_PASSWORD_HASH") or _env("ADMIN_SUPER_PASSWORD_HASH") or "").strip()
+        # Recovery: start once with ADMIN_RESET_2FA=true to clear the admin's two-step login, then remove it.
+        self.ADMIN_RESET_2FA: bool = _env_bool("ADMIN_RESET_2FA", _env_bool("ADMIN_SUPER_RESET", False))
         self.ADMIN_REQUIRE_2FA: bool = _env_bool("ADMIN_REQUIRE_2FA", self.ENVIRONMENT != "test")
+        # Extra admin logins (support / content / viewer) made in the panel. Off: only ADMIN_EMAIL can log in.
+        self.ADMIN_TEAM_ENABLED: bool = _env_bool("ADMIN_TEAM_ENABLED", False)
         self.ADMIN_SESSION_MINUTES: int = _env_int("ADMIN_SESSION_MINUTES", 120)
         self.ADMIN_MAX_FAILED_LOGINS: int = _env_int("ADMIN_MAX_FAILED_LOGINS", 5)
         self.ADMIN_LOCK_MINUTES: int = _env_int("ADMIN_LOCK_MINUTES", 15)
 
+        # --- HTTP / transport --------------------------------------------------
         # Google sign-in. Client IDs are public values from Google Cloud Console (OAuth client IDs).
         # The web ID is sent to the web app through /api/config; Android/iOS IDs are only checked here.
         self.GOOGLE_WEB_CLIENT_ID: str = _env("GOOGLE_WEB_CLIENT_ID", "") or ""

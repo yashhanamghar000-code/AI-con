@@ -194,7 +194,7 @@ function AdminLogin({ onToken }: { onToken: (t: string) => Promise<void> }) {
           </>
         ) : (
           <>
-            <Input label="Username" autoComplete="username" value={username} onChange={(e) => setUsername(e.target.value)} autoFocus required />
+            <Input label="Admin email" type="email" autoComplete="username" value={username} onChange={(e) => setUsername(e.target.value)} autoFocus required />
             <Input label="Password" type="password" autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} required />
           </>
         )}
@@ -261,6 +261,16 @@ function AccountPage() {
         <p className="mt-1 text-body-s text-muted">Two-step login: {admin.two_factor ? 'on' : 'off'} · last login {admin.last_login_at || '—'}</p>
       </Card>
       {!admin.two_factor && <TwoFactorSetup />}
+      {admin.role === 'super' ? (
+        <Card title="Password">
+          <p className="text-body-s text-ink-2">
+            The admin email and password are set on the server (<code>ADMIN_EMAIL</code> and <code>ADMIN_PASSWORD_HASH</code>),
+            never in the website. To change the password, make a new hash with
+            <code className="mx-1">python scripts/manage_admins.py hash</code>, put it in the server&apos;s environment and restart.
+            All admin sessions end when it changes.
+          </p>
+        </Card>
+      ) : (
       <Card title="Change password">
         <form className="flex max-w-md flex-col gap-3" onSubmit={async (e) => {
           e.preventDefault(); setErr(''); setOk('');
@@ -281,6 +291,7 @@ function AccountPage() {
           <Btn type="submit" disabled={busy}>Change password</Btn>
         </form>
       </Card>
+      )}
       {busy && <Loading />}
     </div>
   );

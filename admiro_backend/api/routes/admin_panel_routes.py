@@ -13,6 +13,7 @@ from fastapi import APIRouter, Depends, Header, Query, Request
 from pydantic import BaseModel, Field
 
 from admiro_backend.api.dependencies import get_client_ip
+from admiro_backend.config.settings import settings
 from admiro_backend.container import container
 from admiro_backend.core.exceptions import AuthorizationError, EntityNotFoundError, ValidationError
 from admiro_backend.services.admin.admin_auth import ROLE_PERMISSIONS, public_admin
@@ -86,7 +87,6 @@ def admin_logout(ctx: AdminContext = Depends(require_admin(allow_setup=True))):
 
 @router.get("/me")
 def admin_me(ctx: AdminContext = Depends(require_admin(allow_setup=True))):
-    from admiro_backend.config.settings import settings
     return {"success": True, "admin": public_admin(ctx.admin),
             "two_factor_setup_required": bool(settings.ADMIN_REQUIRE_2FA and not ctx.admin.get("totp_enabled"))}
 
@@ -109,7 +109,6 @@ def admin_2fa_enable(body: CodeBody, ctx: AdminContext = Depends(require_admin(a
 
 @router.post("/me/2fa/disable")
 def admin_2fa_disable(body: DisableTwoFactorBody, ctx: AdminContext = Depends(require_admin())):
-    from admiro_backend.config.settings import settings
     if settings.ADMIN_REQUIRE_2FA:
         raise ValidationError("Two-step login is required on this server. Set it up again on a new phone instead "
                               "(ask the super admin to reset it).")
@@ -129,7 +128,7 @@ class StatusBody(BaseModel):
 
 
 class RoleBody(BaseModel):
-    role: Literal["student", "parent", "counselor", "admin"]
+    role: Literal["student", "parent", "counselor"]
 
 
 class GrantBody(BaseModel):
@@ -171,8 +170,6 @@ def admin_user_logout(user_id: str, ctx: AdminContext = Depends(require_admin("u
 
 @router.post("/users/{user_id}/role")
 def admin_user_role(user_id: str, body: RoleBody, ctx: AdminContext = Depends(require_admin("users.manage"))):
-    if body.role == "admin" and ctx.admin["role"] != "super":
-        raise AuthorizationError("Only the super admin can give the admin role.")
     return {"success": True, "user": container.user_admin.set_role(user_id, body.role, ctx.id)}
 
 
@@ -375,7 +372,7 @@ class TeamUpdateBody(BaseModel):
 
 @router.get("/team")
 def admin_team(ctx: AdminContext = Depends(require_admin("team"))):
-    return {"success": True, "admins": container.admin_auth.list_team(),
+    return {"success": True, "admins": container.admin_auth.list_team(), "team_enabled": settings.ADMIN_TEAM_ENABLED,
             "roles": {k: list(v) for k, v in ROLE_PERMISSIONS.items()}}
 
 

@@ -166,7 +166,7 @@ export const adminApi = {
     return call<{ events: AuditEvent[]; total: number; page: number; page_size: number }>(`/audit?${qs}`);
   },
 
-  team: () => call<{ admins: Admin[]; roles: Record<string, Permission[]> }>('/team'),
+  team: () => call<{ admins: Admin[]; roles: Record<string, Permission[]>; team_enabled: boolean }>('/team'),
   createMember: (m: { username: string; name: string; role: string; password: string }) =>
     call<{ admin: Admin }>('/team', { method: 'POST', body: json(m) }),
   updateMember: (id: string, m: { role?: string; status?: string; password?: string; reset_2fa?: boolean }) =>

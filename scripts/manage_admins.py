@@ -1,22 +1,23 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 """
-Admin panel accounts from the server side (needs database access). Passwords are typed in, never put in code.
+Admin panel login, from the server side (needs database access). Passwords are typed in, never put in code.
 
-  python scripts/manage_admins.py create-super            # create or reset the super admin (asks for a password)
-  python scripts/manage_admins.py hash                    # print a hash for ADMIN_SUPER_PASSWORD_HASH (deployments)
+The ONLY administrator login is ADMIN_EMAIL + ADMIN_PASSWORD_HASH (or ADMIN_PASSWORD) in the server's
+environment. To set or change the admin password, change the environment and restart the server.
+
+  python scripts/manage_admins.py hash                    # type a password, get ADMIN_PASSWORD_HASH=... for the environment
+  python scripts/manage_admins.py check                   # apply the environment now and show whether admin login is on
   python scripts/manage_admins.py list                    # show admin accounts
-  python scripts/manage_admins.py unlock <username>       # clear a lockout after too many wrong passwords
-  python scripts/manage_admins.py reset-2fa <username>    # lost phone: turn two-step login off so it can be set up again
+  python scripts/manage_admins.py unlock <email>          # clear a lockout after too many wrong passwords
+  python scripts/manage_admins.py reset-2fa <email>       # lost phone: turn two-step login off so it can be set up again
 
-The super admin's username is ADMIN_SUPER_USERNAME (default "admin.admiro").
 Every change ends the account's open sessions and is written to the audit log.
 """
 
 import argparse
 import getpass
 import sys
-import uuid
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -48,29 +49,31 @@ def _ask_password(username: str) -> str:
 
 
 def cmd_hash(_args) -> int:
-    hashed = Pbkdf2PasswordHasher().hash_password(_ask_password(settings.ADMIN_SUPER_USERNAME))
+    hashed = Pbkdf2PasswordHasher().hash_password(_ask_password(settings.ADMIN_EMAIL))
     print("\nPut this in the server's environment (it is a one-way hash, not the password):")
-    print(f"ADMIN_SUPER_PASSWORD_HASH={hashed}")
+    print(f"ADMIN_PASSWORD_HASH={hashed}")
     return 0
 
 
-def cmd_create_super(args) -> int:
-    repo = AdminRepository(db_manager)
-    username = (args.username or settings.ADMIN_SUPER_USERNAME).strip().lower()
-    hashed = Pbkdf2PasswordHasher().hash_password(_ask_password(username))
-    existing = repo.get_admin_by_username(username)
-    if existing:
-        repo.update_admin(existing["id"], bump_token_version=True, password_hash=hashed, role="super", status="active",
-                          failed_attempts=0, locked_until=None,
-                          **({"totp_enabled": 0, "totp_secret": None} if args.reset_2fa else {}))
-        db_manager.record_audit_event("admin_super_reset", existing["id"], detail="manage_admins.py create-super")
-        print(f"Updated super admin '{username}'." + (" Two-step login was reset." if args.reset_2fa else ""))
-    else:
-        admin_id = f"adm_{uuid.uuid4().hex[:12]}"
-        repo.create_admin(admin_id, username, "Super admin", hashed, "super", created_by="manage_admins.py")
-        db_manager.record_audit_event("admin_super_created", admin_id, detail=username)
-        print(f"Created super admin '{username}'. Log in at /admin.")
+def cmd_check(_args) -> int:
+    service = AdminAuthService(db_manager, Pbkdf2PasswordHasher(), token_provider=None)
+    if not service.env_configured():
+        print("Admin login is OFF. Set ADMIN_EMAIL and ADMIN_PASSWORD_HASH (or ADMIN_PASSWORD) and restart.")
+        return 1
+    row = service.ensure_super_admin()
+    if row is None:
+        print("Admin login is OFF: the password in the environment was refused (see the error above).")
+        return 1
+    print(f"Admin login is ON for {row['username']} (two-step login {'on' if row['totp_enabled'] else 'not set up yet'}).")
     return 0
+
+
+def cmd_create_super(_args) -> int:
+    print("The admin login now comes only from the server environment:\n"
+          "  ADMIN_EMAIL=admin@yourdomain\n"
+          "  ADMIN_PASSWORD_HASH=<output of: python scripts/manage_admins.py hash>\n"
+          "Set them, restart the server, then run: python scripts/manage_admins.py check")
+    return 1
 
 
 def cmd_list(_args) -> int:
@@ -112,10 +115,8 @@ def main(argv=None) -> int:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     sub = parser.add_subparsers(dest="cmd", required=True)
     sub.add_parser("hash").set_defaults(fn=cmd_hash)
-    p = sub.add_parser("create-super")
-    p.add_argument("--username", default=None)
-    p.add_argument("--reset-2fa", action="store_true")
-    p.set_defaults(fn=cmd_create_super)
+    sub.add_parser("check").set_defaults(fn=cmd_check)
+    sub.add_parser("create-super").set_defaults(fn=cmd_create_super)
     sub.add_parser("list").set_defaults(fn=cmd_list)
     for name, fn in (("unlock", cmd_unlock), ("reset-2fa", cmd_reset_2fa)):
         p = sub.add_parser(name)

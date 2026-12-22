@@ -3,12 +3,13 @@
 """
 Grant or revoke roles from the server side (requires database access, not an HTTP login).
 
-  python scripts/manage_roles.py promote founder@example.in            # -> admin
-  python scripts/manage_roles.py promote ops@example.in --role counselor
-  python scripts/manage_roles.py demote founder@example.in             # -> student
+  python scripts/manage_roles.py promote ops@example.in                # -> counselor
+  python scripts/manage_roles.py promote parent@example.in --role parent
+  python scripts/manage_roles.py demote ops@example.in                 # -> student
   python scripts/manage_roles.py list                                  # show non-student accounts
 
-This is the bootstrap path for the first admin. Roles are never derived from an email address,
+Student accounts can never become admins: the administrator logs in at /admin with ADMIN_EMAIL and
+ADMIN_PASSWORD from the server environment (see docs/ADMIN.md). Roles are never derived from an email address,
 because sign-up does not verify email ownership. Run it only AFTER the person has registered and
 you have confirmed the account is theirs (e.g. they logged in and told you their user id).
 Every change bumps the user's token version (forcing re-login) and is written to the audit log.
@@ -25,7 +26,7 @@ for p in (str(ROOT), str(ROOT / "scripts")):
 
 from db import db_manager  # noqa: E402
 
-ROLES = ("student", "parent", "counselor", "admin")
+ROLES = ("student", "parent", "counselor")  # no "admin": admins log in at /admin with ADMIN_EMAIL
 
 
 def _set_role(identifier: str, role: str) -> int:
@@ -53,9 +54,9 @@ def _list() -> int:
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     sub = ap.add_subparsers(dest="cmd", required=True)
-    pr = sub.add_parser("promote", help="grant a role (default: admin)")
+    pr = sub.add_parser("promote", help="grant a role (default: counselor)")
     pr.add_argument("user", help="email or user id")
-    pr.add_argument("--role", choices=ROLES, default="admin")
+    pr.add_argument("--role", choices=ROLES, default="counselor")
     dm = sub.add_parser("demote", help="reset to student")
     dm.add_argument("user", help="email or user id")
     sub.add_parser("list", help="list non-student accounts")
