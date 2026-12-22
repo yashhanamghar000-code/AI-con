@@ -106,7 +106,7 @@ class ChatIsolation(_Iso):
     def setUp(self):
         svc = container.chat_service
         self._p1 = mock.patch.object(svc, "_orchestrator", object())
-        self._p2 = mock.patch.object(svc, "_run_orchestrator", side_effect=lambda q, ctx, sid, uid: {
+        self._p2 = mock.patch.object(svc, "_run_orchestrator", side_effect=lambda q, ctx, sid, uid, **_kw: {
             **FAKE_SHORTLIST, "offer_pdf": True, "message": f"for {(ctx or {}).get('percentile')}"})
         self._p1.start()
         self.run = self._p2.start()

@@ -67,6 +67,7 @@ async def stream_chat_message(
         task = asyncio.ensure_future(run_in_threadpool(
             chat_service.answer_query, query, principal.user_id, None, req.session_id, principal.claims,
             language=req.language, uploaded_doc_id=req.uploaded_doc_id,
+            feasibility_filter=req.feasibility_filter,
         ))
         stages = ["Searching official CAP cutoff records…", "Ranking colleges for your profile…",
                   "Preparing your answer…"]

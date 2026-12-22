@@ -4,12 +4,9 @@ Verifies that Reach colleges are excluded BEFORE ranking, pagination, result cou
 """
 import os
 import sys
-import types
 import unittest
 
 sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "..")))
-if "jwt" not in sys.modules:
-    sys.modules["jwt"] = types.ModuleType("jwt")
 
 from scripts.query_intelligence import QueryIntelligenceParser
 from scripts.agents.cutoff_agent import CutoffAgent
@@ -95,3 +92,41 @@ class TestFeasibilityFilter(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class TestFeasibilityFilterApi(unittest.TestCase):
+    """The filter must reach the chat engine from both chat endpoints and must not share cached answers."""
+
+    def test_cache_key_depends_on_filter(self):
+        from admiro_backend.services.chat.chat_service import ChatService
+        key = ChatService._answer_cache_key
+        base = key("u1", "en", "best colleges for 93", {"percentile": 93})
+        self.assertEqual(base, key("u1", "en", "best colleges for 93", {"percentile": 93}, None))
+        self.assertEqual(base, key("u1", "en", "best colleges for 93", {"percentile": 93}, "all"))
+        self.assertNotEqual(base, key("u1", "en", "best colleges for 93", {"percentile": 93}, "safe_only"))
+        self.assertNotEqual(key("u1", "en", "q", {}, "match_only"), key("u1", "en", "q", {}, "safe_only"))
+
+    def test_stream_endpoint_passes_filter(self):
+        from unittest import mock
+        from fastapi.testclient import TestClient
+        from admiro_backend.container import container
+        from scripts.api_server import app
+
+        seen = {}
+
+        def fake_answer(*args, **kwargs):
+            seen.update(kwargs)
+            return {"success": True, "message": "ok", "structured_answer": None, "status": "answered"}
+
+        import uuid
+        client = TestClient(app)
+        reg = client.post("/api/auth/register", json={"name": "Filter Test", "email": f"filter_{uuid.uuid4().hex[:8]}@example.com",
+                                                     "password": "FilterTest123", "consent": True})
+        self.assertEqual(reg.status_code, 200, reg.text[:300])
+        container.subscription_service.grant(reg.json()["user"]["id"], "monthly", granted_by="test")
+        headers = {"Authorization": f"Bearer {reg.json()['token']}"}
+        with mock.patch.object(container.chat_service, "answer_query", side_effect=fake_answer):
+            r = client.post("/api/chat/stream", headers=headers,
+                            json={"query": "safe colleges for 93", "feasibility_filter": "safe_only"})
+        self.assertEqual(r.status_code, 200, r.text[:300])
+        self.assertEqual(seen.get("feasibility_filter"), "safe_only")

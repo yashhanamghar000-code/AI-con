@@ -1,4 +1,4 @@
-# Admiro (AI-CON) robots.txt
+# Admiro robots.txt
 # Public informational pages are crawlable; private student dashboards, auth, and API routes are disallowed.
 # Note: Private routes are also protected by server-side JWT authentication and X-Robots-Tag: noindex, nofollow.
 

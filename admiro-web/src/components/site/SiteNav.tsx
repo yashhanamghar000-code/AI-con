@@ -7,6 +7,7 @@ import { Button } from '@/components/ui/Button';
 import { Icon } from '@/components/ui/Icon';
 import { trackAppDownloadEvent } from '@/lib/appDownload';
 import { cn } from '@/lib/cn';
+import { useLanguage } from '@/lib/i18n';
 import { ease } from '@/lib/motion';
 
 const links = [
@@ -20,6 +21,7 @@ const links = [
 export function SiteNav() {
   const [open, setOpen] = useState(false);
   const [downloadOpen, setDownloadOpen] = useState(false);
+  const { t } = useLanguage();
   const [scrolled, setScrolled] = useState(false);
   const { scrollY } = useScroll();
   useMotionValueEvent(scrollY, 'change', (y) => setScrolled(y > 80));
@@ -54,7 +56,7 @@ export function SiteNav() {
               }}
               className="hidden rounded-pill border border-ink-3 px-3.5 py-2 text-label-m text-paper transition-colors hover:border-volt hover:text-volt sm:inline-flex"
             >
-              Download App
+              {t('dl.button')}
             </button>
             <Link to="/login" className="hidden px-2 text-label-m text-paper hover:text-volt sm:block">Log in</Link>
             <Button size="M" arrow to="/signup">Get started</Button>
@@ -96,7 +98,7 @@ export function SiteNav() {
                 }}
                 className="w-full rounded-pill border border-ink-3 py-3 text-center text-label-m text-paper transition-colors hover:border-volt hover:text-volt"
               >
-                Download App
+                {t('dl.button')}
               </button>
               <Button variant="ghost" full to="/login">Log in</Button>
               <Button full arrow to="/signup">Get started</Button>

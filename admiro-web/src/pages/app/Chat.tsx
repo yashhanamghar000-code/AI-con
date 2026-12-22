@@ -711,19 +711,20 @@ export default function Chat() {
 
       <div className="mb-2 flex flex-wrap items-center gap-1.5 px-1">
         {([
-          { id: 'all', label: 'All Colleges' },
-          { id: 'match_safe', label: 'Match + Safe' },
-          { id: 'match_only', label: 'Match Only' },
-          { id: 'safe_only', label: 'Safe Only' },
+          { id: 'all', label: t('chat.filterAll') },
+          { id: 'match_safe', label: t('chat.filterMatchSafe') },
+          { id: 'match_only', label: t('chat.filterMatch') },
+          { id: 'safe_only', label: t('chat.filterSafe') },
         ] as const).map((opt) => (
           <button
             key={opt.id}
             type="button"
             onClick={() => setFeasibilityFilter(opt.id)}
+            aria-pressed={feasibilityFilter === opt.id}
             className={`rounded-full px-3 py-1 font-mono text-[11px] uppercase tracking-wider transition ${
               feasibilityFilter === opt.id
                 ? 'bg-ink text-white'
-                : 'border border-line bg-white text-ink-soft hover:border-ink/40'
+                : 'border border-line bg-white text-muted hover:border-ink/40'
             }`}
           >
             {opt.label}

@@ -606,7 +606,7 @@ class ChatService:
         cache_key = None
         if (is_authenticated and not pdf and not profile_note and settings.CHAT_CACHE_TTL_SECONDS > 0
                 and _is_self_contained(pipeline_query)):
-            cache_key = self._answer_cache_key(effective_uid, lang, clean_query, student_context)
+            cache_key = self._answer_cache_key(effective_uid, lang, clean_query, student_context, feasibility_filter)
             hit = self.cache.get(cache_key) if cache_key else None
             if isinstance(hit, dict) and hit.get("structured_answer"):
                 self.chat_repo.add_message(user_id=effective_uid, role="assistant", content=hit.get("message") or "",
@@ -786,13 +786,16 @@ class ChatService:
         }
 
     @staticmethod
-    def _answer_cache_key(user_id: str, lang: str, query: str, student_context: Optional[Dict[str, Any]]) -> str:
-        """Same user + same question (case/space-insensitive) + same language + same profile => same answer."""
+    def _answer_cache_key(user_id: str, lang: str, query: str, student_context: Optional[Dict[str, Any]],
+                          feasibility_filter: Optional[str] = None) -> str:
+        """Same user + same question (case/space-insensitive) + same language + same profile + same
+        Match/Safe filter => same answer."""
         import hashlib
         import json as _json
         norm = re.sub(r"\s+", " ", (query or "").strip().lower())
         ctx = _json.dumps(student_context or {}, sort_keys=True, default=str)
-        digest = hashlib.sha256(f"{lang}|{norm}|{ctx}".encode("utf-8")).hexdigest()[:32]
+        tier = f"|tier={feasibility_filter}" if feasibility_filter and feasibility_filter != "all" else ""
+        digest = hashlib.sha256(f"{lang}|{norm}|{ctx}{tier}".encode("utf-8")).hexdigest()[:32]
         return f"chat_answer:{user_id}:{digest}"
 
     def warm_up(self) -> Dict[str, Any]:
