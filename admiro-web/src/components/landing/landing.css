@@ -138,6 +138,10 @@
   .nl .rv,.nl h1 .wd,.nl .bu{opacity:1;transform:none}.nl .trk{animation:none}
 }
 
+/* "Download app" button in the landing nav: text on wide screens, a round icon on phones */
+.nl .nl-dl{display:inline-flex;align-items:center;gap:6px;height:40px;padding:0 14px;border:2px solid #14261C;border-radius:99px;background:transparent;color:#14261C;font:inherit;font-weight:700;font-size:14px;cursor:pointer;white-space:nowrap}
+.nl .nl-dl:hover{background:#14261C;color:#F6F0E3}
+@media(max-width:1100px){.nl .nl-dl{width:40px;padding:0;justify-content:center}.nl .nl-dl b{display:none}}
 /* language pill + sign-in link in the landing nav */
 .nl .nl-signin{font-weight:700;font-size:15px;color:#14261C;padding:0 6px;white-space:nowrap}
 @media(max-width:600px){

@@ -1,0 +1,15 @@
+{
+  "name": "Admiro – MHT-CET CAP admissions",
+  "short_name": "Admiro",
+  "description": "MHT-CET college choices from official CAP cutoffs, in English, Marathi and Hindi.",
+  "start_url": "/app",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#F6F0E3",
+  "theme_color": "#14261C",
+  "lang": "en-IN",
+  "icons": [
+    { "src": "/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" }
+  ]
+}

@@ -1,61 +1,40 @@
 # Admiro robots.txt
-# Public informational pages are crawlable; private student dashboards, auth, and API routes are disallowed.
-# Note: Private routes are also protected by server-side JWT authentication and X-Robots-Tag: noindex, nofollow.
+# Public pages are open to search engines and AI answer engines. Student, parent and admin areas are private
+# (they also need a login and send noindex).
 
 User-agent: *
 Allow: /
-Allow: /parents
-Allow: /pricing
-Allow: /family
-Disallow: /app/
+Allow: /llms.txt
 Disallow: /app
 Disallow: /onboarding
 Disallow: /login
 Disallow: /signup
 Disallow: /subscribe
-Disallow: /admin/
+Disallow: /family
 Disallow: /admin
 Disallow: /api/
 
-# AI Search & Answer Engines (GEO / AEO)
+# AI search and answer engines (GEO / AEO): same rules, named so they are clearly welcome.
 User-agent: GPTBot
-Allow: /
-Allow: /parents
-Allow: /pricing
-Allow: /family
-Allow: /llms.txt
-Disallow: /app/
-Disallow: /admin/
-Disallow: /api/
-
 User-agent: OAI-SearchBot
-Allow: /
-Allow: /parents
-Allow: /pricing
-Allow: /family
-Allow: /llms.txt
-Disallow: /app/
-Disallow: /admin/
-Disallow: /api/
-
+User-agent: ChatGPT-User
+User-agent: ClaudeBot
+User-agent: Claude-SearchBot
+User-agent: Claude-User
 User-agent: PerplexityBot
-Allow: /
-Allow: /parents
-Allow: /pricing
-Allow: /family
-Allow: /llms.txt
-Disallow: /app/
-Disallow: /admin/
-Disallow: /api/
-
+User-agent: Perplexity-User
 User-agent: Google-Extended
+User-agent: Applebot-Extended
+User-agent: Bingbot
 Allow: /
-Allow: /parents
-Allow: /pricing
-Allow: /family
 Allow: /llms.txt
-Disallow: /app/
-Disallow: /admin/
+Disallow: /app
+Disallow: /onboarding
+Disallow: /login
+Disallow: /signup
+Disallow: /subscribe
+Disallow: /family
+Disallow: /admin
 Disallow: /api/
 
-Sitemap: /sitemap.xml
+Sitemap: https://admiro.live/sitemap.xml

@@ -37,6 +37,13 @@ export function DownloadAppModal({ open, onClose }: Props) {
     };
   }, [platform]);
 
+  useEffect(() => {
+    if (!open) return;
+    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose(); };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [open, onClose]);
+
   if (!open) return null;
 
   const { androidPlayUrl, androidApkUrl, androidApkVersion, androidApkSize, iosAppStoreUrl } = APP_DOWNLOAD_CONFIG;

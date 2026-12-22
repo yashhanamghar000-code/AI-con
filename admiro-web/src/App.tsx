@@ -5,6 +5,7 @@ import { AppShell } from '@/components/app/Shell';
 import { AccessProvider, RequireAccess } from '@/lib/access';
 import { AppConfigProvider, FeatureOff, MaintenanceGate, useAppConfig } from '@/lib/appConfig';
 import { LanguageProvider } from '@/lib/i18n';
+import { RouteSeo } from '@/lib/seo';
 import { StudentProvider } from '@/lib/StudentContext';
 import Pricing from '@/pages/Pricing';
 import Landing from '@/pages/Landing';
@@ -60,6 +61,7 @@ export default function App() {
     <AccessProvider>
     <StudentProvider>
       <ScrollTop />
+      <RouteSeo />
       <AnimatePresence mode="wait" initial={false}>
         <motion.div key={group} initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} transition={{ duration: 0.25 }}>
           <Routes location={location}>

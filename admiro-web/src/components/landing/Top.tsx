@@ -4,6 +4,8 @@ import { LogoMark } from '@/components/brand/Logo';
 import { useAccess } from '@/lib/access';
 import { LanguageSwitcher, useLanguage } from '@/lib/i18n';
 import { worries } from './data';
+import { DownloadAppModal } from '@/components/site/DownloadAppModal';
+import { trackAppDownloadEvent } from '@/lib/appDownload';
 
 const links = [
   ['Discover', '#discover'],
@@ -23,9 +25,11 @@ export function Brand() {
 
 export function Nav() {
   const [open, setOpen] = useState(false);
+  const [downloadOpen, setDownloadOpen] = useState(false);
   const { t } = useLanguage();
   const { signedIn, subscribed } = useAccess();
   return (
+    <>
     <nav className="glass" aria-label="Main">
       <Brand />
       <ul className={open ? 'open' : ''}>
@@ -39,6 +43,20 @@ export function Nav() {
       </ul>
       <div className="nr">
         <LanguageSwitcher className="nl-lang" />
+        <button
+          type="button"
+          className="nl-dl"
+          aria-label={t('dl.button')}
+          onClick={() => {
+            trackAppDownloadEvent('open_modal', 'landing_nav');
+            setDownloadOpen(true);
+          }}
+        >
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+            <path d="M12 4V16M7 11L12 16L17 11M4 20H20" />
+          </svg>
+          <b>{t('dl.button')}</b>
+        </button>
         {!signedIn && (
           <Link className="nl-signin" to="/login">
             {t('common.signIn')}
@@ -53,6 +71,8 @@ export function Nav() {
         </button>
       </div>
     </nav>
+    <DownloadAppModal open={downloadOpen} onClose={() => setDownloadOpen(false)} />
+    </>
   );
 }
 

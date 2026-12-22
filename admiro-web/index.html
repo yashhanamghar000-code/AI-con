@@ -7,6 +7,10 @@
     <meta name="robots" content="index, follow, max-snippet:-1, max-image-preview:large" />
     <link rel="canonical" href="https://admiro.live/" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <link rel="manifest" href="/manifest.webmanifest" />
+    <!-- Search Console / Bing verification tags are added at build time from VITE_GOOGLE_SITE_VERIFICATION and
+         VITE_BING_SITE_VERIFICATION (vite.config.ts), only when set. -->
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@500;700;800&family=Caveat:wght@700&family=DM+Sans:wght@400;500;700&family=Instrument+Serif:ital@1&display=swap" rel="stylesheet" />
@@ -24,10 +28,15 @@
     <meta property="og:description" content="Discover MHT-CET engineering colleges across Maharashtra backed by official CAP cutoffs, Safety/Match/Reach tiers, and transparent ML predictions." />
     <meta property="og:url" content="https://admiro.live/" />
     <meta property="og:locale" content="en_IN" />
+    <meta property="og:image" content="https://admiro.live/og-image.png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="Admiro logo: MHT-CET college choices from official CAP cutoffs" />
 
     <!-- Twitter Card -->
     <meta name="twitter:card" content="summary_large_image" />
     <meta name="twitter:title" content="Admiro – Maharashtra Engineering Admissions &amp; MHT-CET CAP Counselling" />
+    <meta name="twitter:image" content="https://admiro.live/og-image.png" />
     <meta name="twitter:description" content="Evidence-grounded MHT-CET college discovery, official CAP cutoff analysis, and ML admission predictions for Maharashtra engineering aspirants." />
 
     <!-- Structured Data (JSON-LD) for Search & AI Answer Engines -->
@@ -39,12 +48,15 @@
             "@type": "Organization",
             "name": "Admiro",
             "url": "https://admiro.live/",
+            "logo": "https://admiro.live/icon-512.png",
+            "areaServed": "Maharashtra, India",
             "description": "Evidence-grounded Maharashtra engineering admissions counselling platform powered by official State CET Cell CAP cutoff records."
           },
           {
             "@type": "WebSite",
             "name": "Admiro",
-            "url": "https://admiro.live/"
+            "url": "https://admiro.live/",
+            "inLanguage": ["en-IN", "mr-IN", "hi-IN"]
           },
           {
             "@type": "SoftwareApplication",

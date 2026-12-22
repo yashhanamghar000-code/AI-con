@@ -58,6 +58,17 @@ export function SiteNav() {
             >
               {t('dl.button')}
             </button>
+            <button
+              type="button"
+              aria-label={t('dl.button')}
+              onClick={() => {
+                trackAppDownloadEvent('open_modal', 'mobile_nav');
+                setDownloadOpen(true);
+              }}
+              className="flex h-11 w-11 items-center justify-center rounded-pill border border-ink-3 text-paper hover:border-volt hover:text-volt sm:hidden"
+            >
+              <Icon name="download" />
+            </button>
             <Link to="/login" className="hidden px-2 text-label-m text-paper hover:text-volt sm:block">Log in</Link>
             <Button size="M" arrow to="/signup">Get started</Button>
             <button type="button" aria-label="Open menu" onClick={() => setOpen(true)} className="flex h-11 w-11 items-center justify-center rounded-pill text-paper lg:hidden">
