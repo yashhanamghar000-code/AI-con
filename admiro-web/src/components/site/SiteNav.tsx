@@ -2,8 +2,10 @@ import { AnimatePresence, motion, useScroll, useMotionValueEvent } from 'framer-
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Logo } from '@/components/brand/Logo';
+import { DownloadAppModal } from '@/components/site/DownloadAppModal';
 import { Button } from '@/components/ui/Button';
 import { Icon } from '@/components/ui/Icon';
+import { trackAppDownloadEvent } from '@/lib/appDownload';
 import { cn } from '@/lib/cn';
 import { ease } from '@/lib/motion';
 
@@ -17,6 +19,7 @@ const links = [
 
 export function SiteNav() {
   const [open, setOpen] = useState(false);
+  const [downloadOpen, setDownloadOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
   const { scrollY } = useScroll();
   useMotionValueEvent(scrollY, 'change', (y) => setScrolled(y > 80));
@@ -43,6 +46,16 @@ export function SiteNav() {
             ))}
           </ul>
           <div className="flex items-center gap-2 sm:gap-4">
+            <button
+              type="button"
+              onClick={() => {
+                trackAppDownloadEvent('open_modal', 'desktop_nav');
+                setDownloadOpen(true);
+              }}
+              className="hidden rounded-pill border border-ink-3 px-3.5 py-2 text-label-m text-paper transition-colors hover:border-volt hover:text-volt sm:inline-flex"
+            >
+              Download App
+            </button>
             <Link to="/login" className="hidden px-2 text-label-m text-paper hover:text-volt sm:block">Log in</Link>
             <Button size="M" arrow to="/signup">Get started</Button>
             <button type="button" aria-label="Open menu" onClick={() => setOpen(true)} className="flex h-11 w-11 items-center justify-center rounded-pill text-paper lg:hidden">
@@ -74,12 +87,25 @@ export function SiteNav() {
               ))}
             </ul>
             <div className="mt-auto flex flex-col gap-3">
+              <button
+                type="button"
+                onClick={() => {
+                  trackAppDownloadEvent('open_modal', 'mobile_drawer');
+                  setOpen(false);
+                  setDownloadOpen(true);
+                }}
+                className="w-full rounded-pill border border-ink-3 py-3 text-center text-label-m text-paper transition-colors hover:border-volt hover:text-volt"
+              >
+                Download App
+              </button>
               <Button variant="ghost" full to="/login">Log in</Button>
               <Button full arrow to="/signup">Get started</Button>
             </div>
           </motion.div>
         )}
       </AnimatePresence>
+
+      <DownloadAppModal open={downloadOpen} onClose={() => setDownloadOpen(false)} />
     </>
   );
 }

@@ -502,20 +502,58 @@ if FRONTEND_DIR.is_dir():
         raise HTTPException(status_code=404, detail="favicon.svg not found")
 
 
-def _spa_index():
+def _public_or_dist_file(filename: str) -> Optional[Path]:
+    for base in (FRONTEND_DIR, PROJECT_ROOT / "admiro-web" / "public"):
+        candidate = base / filename
+        if candidate.is_file():
+            return candidate
+    return None
+
+
+@app.get("/robots.txt", include_in_schema=False)
+def serve_robots():
+    target = _public_or_dist_file("robots.txt")
+    if target is not None:
+        return FileResponse(str(target), media_type="text/plain", headers={"Cache-Control": "public, max-age=3600"})
+    raise HTTPException(status_code=404, detail="robots.txt not found")
+
+
+@app.get("/sitemap.xml", include_in_schema=False)
+def serve_sitemap():
+    target = _public_or_dist_file("sitemap.xml")
+    if target is not None:
+        return FileResponse(str(target), media_type="application/xml", headers={"Cache-Control": "public, max-age=3600"})
+    raise HTTPException(status_code=404, detail="sitemap.xml not found")
+
+
+@app.get("/llms.txt", include_in_schema=False)
+def serve_llms_txt():
+    target = _public_or_dist_file("llms.txt")
+    if target is not None:
+        return FileResponse(str(target), media_type="text/plain; charset=utf-8", headers={"Cache-Control": "public, max-age=3600"})
+    raise HTTPException(status_code=404, detail="llms.txt not found")
+
+
+def _spa_index(noindex: bool = False):
     index_file = FRONTEND_DIR / "index.html"
     if index_file.is_file():
-        return FileResponse(str(index_file), headers={"Cache-Control": "no-cache"})
+        headers = {"Cache-Control": "no-cache"}
+        if noindex:
+            headers["X-Robots-Tag"] = "noindex, nofollow"
+        return FileResponse(str(index_file), headers=headers)
     return None
 
 
 @app.get("/", include_in_schema=False)
 def serve_index():
-    resp = _spa_index()
+    resp = _spa_index(noindex=False)
     if resp is not None:
         return resp
     return {"service": "Admiro College Consultant", "status": "online",
             "documentation": "/docs" if settings.DOCS_ENABLED else None}
+
+
+_NOINDEX_PREFIXES = ("app", "onboarding", "login", "signup", "admin", "subscribe")
 
 
 @app.get("/{full_path:path}", include_in_schema=False)
@@ -523,7 +561,9 @@ def serve_spa_fallback(full_path: str):
     """Serve the SPA index for client-side routes (never for /api/*)."""
     if full_path.startswith("api/"):
         raise HTTPException(status_code=404, detail="API endpoint not found")
-    resp = _spa_index()
+    first_seg = full_path.lstrip("/").split("/", 1)[0].lower()
+    is_noindex = first_seg in _NOINDEX_PREFIXES
+    resp = _spa_index(noindex=is_noindex)
     if resp is not None:
         return resp
     raise HTTPException(status_code=404, detail="Frontend build not found")

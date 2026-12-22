@@ -1,0 +1,61 @@
+# Admiro (AI-CON) robots.txt
+# Public informational pages are crawlable; private student dashboards, auth, and API routes are disallowed.
+# Note: Private routes are also protected by server-side JWT authentication and X-Robots-Tag: noindex, nofollow.
+
+User-agent: *
+Allow: /
+Allow: /parents
+Allow: /pricing
+Allow: /family
+Disallow: /app/
+Disallow: /app
+Disallow: /onboarding
+Disallow: /login
+Disallow: /signup
+Disallow: /subscribe
+Disallow: /admin/
+Disallow: /admin
+Disallow: /api/
+
+# AI Search & Answer Engines (GEO / AEO)
+User-agent: GPTBot
+Allow: /
+Allow: /parents
+Allow: /pricing
+Allow: /family
+Allow: /llms.txt
+Disallow: /app/
+Disallow: /admin/
+Disallow: /api/
+
+User-agent: OAI-SearchBot
+Allow: /
+Allow: /parents
+Allow: /pricing
+Allow: /family
+Allow: /llms.txt
+Disallow: /app/
+Disallow: /admin/
+Disallow: /api/
+
+User-agent: PerplexityBot
+Allow: /
+Allow: /parents
+Allow: /pricing
+Allow: /family
+Allow: /llms.txt
+Disallow: /app/
+Disallow: /admin/
+Disallow: /api/
+
+User-agent: Google-Extended
+Allow: /
+Allow: /parents
+Allow: /pricing
+Allow: /family
+Allow: /llms.txt
+Disallow: /app/
+Disallow: /admin/
+Disallow: /api/
+
+Sitemap: /sitemap.xml
